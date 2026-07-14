@@ -15,8 +15,15 @@ Expected molecules/<mol_id>.json:
   "ligand_keywords": ["tolyl", "aryl"],
   "basis": "cc-pVTZ-DK", "rel_method": "DKH",
   "nprocs": 16, "maxcore_mb": 4000,
-  "max_attempts": 6
+  "max_attempts": 6,
+  "do_soc": false, "do_ssc": false
 }
+
+do_soc / do_ssc default off. Enable do_soc for molecules with expected
+strong spin-orbit coupling (4d/5d metals, g-tensor or SOC-dominated ZFS
+targets); enable do_ssc when spin-spin coupling is suspected to be strong
+(S >= 1 systems where the SS contribution to zero-field splitting matters,
+notably 3d metals).
 """
 
 from __future__ import annotations
@@ -78,4 +85,7 @@ def init_state(mol_id: str) -> MoleculeState:
         rel_method=meta.get("rel_method"),
         nprocs=meta.get("nprocs", 16),
         maxcore_mb=meta.get("maxcore_mb", 4000),
+        do_nevpt2=meta.get("do_nevpt2", True),
+        do_soc=meta.get("do_soc", False),
+        do_ssc=meta.get("do_ssc", False),
     )

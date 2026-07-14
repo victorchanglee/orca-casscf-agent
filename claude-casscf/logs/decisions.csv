@@ -1,3 +1,6 @@
 timestamp,mol_id,attempt,diagnosis,action_taken,reasoning
 2026-07-14T17:24:47+00:00,Cr_otolyl_4,1,slurm_failure,resubmit_increase_resources,"SLURM-level failure (FAILED), not a chemistry problem; bumping mem/time +50% and resubmitting identically otherwise."
 2026-07-14T17:37:35+00:00,Cr_otolyl_4,2,unhandled,flag_needs_review,no SLURM failure but no parseable ORCA output either; not covered by the ladder.
+2026-07-14T18:43:47+00:00,Cr_otolyl_4,3,casscf_not_converged_clean_orbitals,reduce_maxrot,CASSCF not converged but active-space occupations look chemically reasonable; reducing MaxRot.
+2026-07-14T18:48:50+00:00,Cr_otolyl_4,3,converged_clean,mark_converged,CORRECTION of previous row: parser missed ORCA 6.1 convergence marker; attempt 3 actually converged cleanly (rule G).
+2026-07-14T18:53:35+00:00,Cr_otolyl_4,3,buildup_stage_transition,rotate_and_expand_8_8,"protocol stage 2: rotate Cr-d/ligand bonding orbitals 98,99,100 into window (swap with pure-pi 106,107,108), expand (2,5)->(8,8), from converged attempt_03 gbw"

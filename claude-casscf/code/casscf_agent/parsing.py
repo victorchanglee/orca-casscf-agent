@@ -17,7 +17,9 @@ from pathlib import Path
 
 SCF_CONVERGED_RE = re.compile(r"SCF CONVERGED")
 SCF_NOT_CONVERGED_RE = re.compile(r"SCF NOT CONVERGED")
-CASSCF_CONVERGED_RE = re.compile(r"THE CASSCF CALCULATION HAS CONVERGED")
+# ORCA 6.1 prints "THE CAS-SCF ENERGY   HAS CONVERGED"; older versions/docs
+# say "THE CASSCF CALCULATION HAS CONVERGED". Match both.
+CASSCF_CONVERGED_RE = re.compile(r"THE CAS-?SCF (?:CALCULATION|ENERGY)\s+HAS CONVERGED")
 # Evidence the CASSCF iterations actually started — the bare word "CASSCF"
 # is not enough, it appears in ORCA's contributor banner on every run.
 CASSCF_STARTED_RE = re.compile(r"(CAS-?SCF ITERATIONS|MACRO-ITERATION)", re.IGNORECASE)
@@ -31,13 +33,14 @@ ERROR_RE = re.compile(
 )
 TERMINATED_NORMALLY_RE = re.compile(r"ORCA TERMINATED NORMALLY")
 
-# "STATE  n:  ... E= <energy> Eh" — CASSCF state-energy summary line.
+# ORCA 6.1 prints "ROOT   0:  E=   -2126.8120070831 Eh"; older formats use
+# "STATE  n: ... E= <energy> Eh". Match both.
 STATE_ENERGY_RE = re.compile(
-    r"STATE\s+(\d+).*?E\s*=\s*(-?\d+\.\d+)\s*Eh", re.IGNORECASE
+    r"(?:ROOT|STATE)\s+(\d+)\s*:.*?E\s*=\s*(-?\d+\.\d+)\s*Eh", re.IGNORECASE
 )
 
-# A line beginning with the "N(Occ)" label, followed by space-separated floats.
-NOON_LINE_RE = re.compile(r"N\(Occ\)\s*[:=]?\s*((?:-?\d+\.\d+\s*)+)")
+# ORCA 6.1 prints "   N(occ)=  0.60086 0.59290 ..." (lowercase occ).
+NOON_LINE_RE = re.compile(r"N\(occ\)\s*[:=]?\s*((?:-?\d+\.\d+\s*)+)", re.IGNORECASE)
 
 # Loewdin/Mulliken-style per-orbital composition rows, e.g.
 #   "  12   1.9834   Mo  d  62.3 %   C  p  20.1 % ..."

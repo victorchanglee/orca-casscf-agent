@@ -9,9 +9,17 @@ found", not filled in with a guess, per the CLAUDE.md policy.
 from __future__ import annotations
 
 import csv
+import re
 from dataclasses import dataclass
 
 from . import config
+
+HARTREE_TO_EV = 27.211386
+
+# One line of the pasted ORCA state table in low_lying_states_eV:
+#   "   0:    0    3  -5127.999384    EDIAG[0]  -5127.999383573"
+# fields: state index, root within mult block, mult, absolute energy in Eh.
+STATE_TABLE_LINE_RE = re.compile(r"^\s*\d+:\s+(\d+)\s+(\d+)\s+(-?\d+\.\d+)", re.MULTILINE)
 
 
 def load_literature(csv_path=None) -> list[dict]:
@@ -57,11 +65,68 @@ class CrossCheckNote:
     message: str
 
 
+def parse_energy_list(field: str) -> list[float] | None:
+    """Parse a triplet/singlet_energies_eV field: semicolon-separated
+    relative energies in eV. Returns None for empty or PLACEHOLDER-marked
+    entries — those must never be compared against, per the
+    never-fabricate-literature-values policy."""
+    field = (field or "").strip()
+    if not field or "PLACEHOLDER" in field.upper():
+        return None
+    try:
+        return [float(x) for x in field.split(";") if x.strip()]
+    except ValueError:
+        return None
+
+
+def parse_state_energy_block(field: str) -> list[tuple[int, float]] | None:
+    """Parse the pasted ORCA state table format used in low_lying_states_eV
+    (root, mult, absolute energy in Eh per line). Returns [(mult, e_eh), ...]
+    or None if the field doesn't contain that table."""
+    matches = STATE_TABLE_LINE_RE.findall(field or "")
+    if not matches:
+        return None
+    return [(int(mult), float(e_eh)) for _root, mult, e_eh in matches]
+
+
+def lit_relative_energies_eV(row: dict) -> list[float]:
+    """All literature state energies of a row as eV relative to its ground
+    state. Tries the absolute-Eh state table in low_lying_states_eV first,
+    then the legacy semicolon columns (triplet/singlet_energies_eV).
+    PLACEHOLDER-marked or unparseable data yields [] — never a guess."""
+    block = row.get("low_lying_states_eV", "") or ""
+    if "PLACEHOLDER" not in block.upper():
+        states = parse_state_energy_block(block)
+        if states:
+            e0 = min(e for _m, e in states)
+            return [(e - e0) * HARTREE_TO_EV for _m, e in states]
+    energies: list[float] = []
+    for col in ("triplet_energies_eV", "singlet_energies_eV"):
+        parsed = parse_energy_list(row.get(col, ""))
+        if parsed:
+            energies.extend(parsed)
+    return energies
+
+
+def find_by_structure(records: list[dict], structure_name: str) -> list[dict]:
+    """Rows whose structure_file matches (basename, extension-insensitive).
+    The strongest match the database offers: the entry documents this exact
+    structure, not just an analogous compound."""
+    stem = structure_name.rsplit("/", 1)[-1].rsplit(".", 1)[0].lower()
+    return [
+        r for r in records
+        if (r.get("structure_file", "") or "").rsplit(".", 1)[0].strip().lower() == stem
+    ]
+
+
 def cross_check(
     active_space_norb: int,
     ground_state_mult: int,
     comparable: list[dict],
     norb_mismatch_threshold: int = 4,
+    computed_rel_energies_eV: list[float] | None = None,
+    soc_enabled: bool | None = None,
+    ssc_enabled: bool | None = None,
 ) -> list[CrossCheckNote]:
     """Heuristic sanity-check notes per the CLAUDE.md literature cross-check.
 
@@ -91,6 +156,45 @@ def cross_check(
                 "flag",
                 f"[{entry}] literature ground-state multiplicity is {lit_mult}, this run used {ground_state_mult}.",
             ))
+
+        # SOC comparability: an energy comparison against a SOC-including
+        # reference is only apples-to-apples if this run also included SOC.
+        # Mismatch is worth knowing but never a flag on its own.
+        for col, run_flag, label in (
+            ("soc_included", soc_enabled, "SOC"),
+            ("ss_included", ssc_enabled, "spin-spin coupling"),
+        ):
+            lit_val = (row.get(col, "") or "").strip().lower()
+            if run_flag is not None and lit_val in ("yes", "no"):
+                if (lit_val == "yes") != run_flag:
+                    notes.append(CrossCheckNote(
+                        "info",
+                        f"[{entry}] literature calculation {'includes' if lit_val == 'yes' else 'excludes'} {label} "
+                        f"but this run {'includes' if run_flag else 'excludes'} it — state-energy comparisons "
+                        "are approximate (ZFS-scale differences expected).",
+                    ))
+
+        # Energy ballpark check (sanity, not a hard constraint): compare the
+        # lowest computed excitation against the lowest nonzero literature
+        # state energy across the singlet/triplet columns. Only flags an
+        # order-of-magnitude-level disagreement; smaller differences are
+        # expected between non-identical systems and only noted as info.
+        lit_gaps = sorted(e for e in lit_relative_energies_eV(row) if e > 1e-6)
+        comp_gaps = sorted(e for e in (computed_rel_energies_eV or []) if e > 1e-6)
+        if lit_gaps and comp_gaps:
+            lit_gap, comp_gap = lit_gaps[0], comp_gaps[0]
+            ratio = max(comp_gap, lit_gap) / max(min(comp_gap, lit_gap), 1e-6)
+            if ratio > 5.0:
+                notes.append(CrossCheckNote(
+                    "flag",
+                    f"[{entry}] lowest excitation {comp_gap:.3f} eV vs literature {lit_gap:.3f} eV "
+                    f"({ratio:.0f}x apart) — wrong ballpark.",
+                ))
+            else:
+                notes.append(CrossCheckNote(
+                    "info",
+                    f"[{entry}] lowest excitation {comp_gap:.3f} eV vs literature {lit_gap:.3f} eV — same ballpark.",
+                ))
 
     if not notes:
         notes.append(CrossCheckNote("info", f"Consistent with {len(comparable)} comparable literature entr{'y' if len(comparable)==1 else 'ies'}."))

@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "Read(//gpfs/projects/p32664/**)"
+      "Read(//gpfs/projects/p32664/**)",
+      "Bash(python3 -m py_compile casscf_agent/*.py)",
+      "Bash(.venv/bin/python -)"
     ]
   }
 }

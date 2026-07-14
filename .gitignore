@@ -10,3 +10,6 @@ __pycache__/
 *.tmp
 *.gbw
 *.densities
+
+# Console output from background agent runs
+claude-casscf/logs/nohup_*.log

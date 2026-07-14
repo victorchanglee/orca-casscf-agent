@@ -150,10 +150,30 @@ def decide(
                 f"SLURM failure ({slurm_state}) recurred a 3rd time; not resubmitting again.",
                 stop=True,
             )
+        # Bump only the resource that was actually exhausted: more walltime
+        # won't fix an OOM, and a blanket time bump can exceed the partition
+        # cap and get the resubmission rejected outright.
+        if slurm_state.startswith("OUT_OF_MEMORY"):
+            bump, what = "mem", "bumping --mem +50%"
+        elif slurm_state.startswith("TIMEOUT"):
+            from .resources import bump_walltime, walltime_to_seconds
+            current = state.walltime or "48:00:00"
+            bumped = bump_walltime(current, max_walltime=config.MAX_WALLTIME)
+            if walltime_to_seconds(bumped) <= walltime_to_seconds(current):
+                return Decision(
+                    Diagnosis.SLURM_FAILURE, Action.FLAG_NEEDS_REVIEW,
+                    f"TIMEOUT at {current}, already at the partition walltime cap "
+                    f"({config.MAX_WALLTIME}) — more time isn't available; needs more "
+                    "cores, a smaller calculation, or a different partition.",
+                    stop=True,
+                )
+            bump, what = "time", "bumping --time +50% (clamped to the partition cap)"
+        else:
+            bump, what = "none", "resubmitting unchanged (transient node/system failure)"
         return Decision(
             Diagnosis.SLURM_FAILURE, Action.RESUBMIT_INCREASE_RESOURCES,
-            f"SLURM-level failure ({slurm_state}), not a chemistry problem; bumping mem/time +50% and resubmitting identically otherwise.",
-            state_updates={"_bump_resources": True},
+            f"SLURM-level failure ({slurm_state}), not a chemistry problem; {what}, otherwise identical.",
+            state_updates={"_bump_resources": bump},
         )
 
     if orca is None:

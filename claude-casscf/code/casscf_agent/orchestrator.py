@@ -45,6 +45,9 @@ def _build_input_context(mol_id: str, st: MoleculeState, xyz_filename: str) -> d
         "charge": st.charge,
         "mult_ground": st.mult_ground,
         "xyz_filename": xyz_filename,
+        "do_nevpt2": st.do_nevpt2,
+        "do_soc": st.do_soc,
+        "do_ssc": st.do_ssc,
     }
     missing = [k for k in REQUIRED_INPUT_FIELDS if ctx.get(k) is None]
     if missing:
@@ -98,8 +101,13 @@ def _apply_state_updates(st: MoleculeState, updates: dict) -> None:
         elif key == "active_space.nel":
             st.active_space.nel = value
         elif key == "_bump_resources":
-            st.mem = resources.bump_mem(st.mem or "64G")
-            st.walltime = resources.bump_walltime(st.walltime or "48:00:00")
+            if value == "mem":
+                st.mem = resources.bump_mem(st.mem or "64G")
+            elif value == "time":
+                st.walltime = resources.bump_walltime(
+                    st.walltime or "48:00:00", max_walltime=config.MAX_WALLTIME
+                )
+            # "none": transient failure, resubmit identically
         elif hasattr(st, key):
             setattr(st, key, value)
         else:
@@ -111,31 +119,40 @@ def run_cycle(mol_id: str, poll_interval: int = config.POLL_INTERVAL_SECONDS) ->
     if st.status != "running":
         return st
 
-    attempt_no = st.attempt + 1
-    adir = attempt_dir(mol_id, attempt_no)
-    adir.mkdir(parents=True, exist_ok=True)
+    if st.current_job_id:
+        # Re-attach: a previous process died after submitting (session
+        # crash). The attempt is already in flight or finished — wait on
+        # it instead of submitting a duplicate.
+        attempt_no = st.attempt
+        adir = attempt_dir(mol_id, attempt_no)
+        job_id = st.current_job_id
+        output_file = f"{mol_id}.out"
+    else:
+        attempt_no = st.attempt + 1
+        adir = attempt_dir(mol_id, attempt_no)
+        adir.mkdir(parents=True, exist_ok=True)
 
-    xyz_src = molecule_setup.xyz_path(mol_id)
-    xyz_dst = adir / xyz_src.name
-    xyz_dst.write_text(xyz_src.read_text())
+        xyz_src = molecule_setup.xyz_path(mol_id)
+        xyz_dst = adir / xyz_src.name
+        xyz_dst.write_text(xyz_src.read_text())
 
-    input_file = f"{mol_id}.inp"
-    output_file = f"{mol_id}.out"
-    sbatch_file = f"{mol_id}.sbatch"
+        input_file = f"{mol_id}.inp"
+        output_file = f"{mol_id}.out"
+        sbatch_file = f"{mol_id}.sbatch"
 
-    rendering.render_to_file(config.INPUT_TEMPLATE, _build_input_context(mol_id, st, xyz_dst.name), adir / input_file)
-    rendering.render_to_file(config.SBATCH_TEMPLATE, _build_sbatch_context(mol_id, st, input_file, output_file), adir / sbatch_file)
+        rendering.render_to_file(config.INPUT_TEMPLATE, _build_input_context(mol_id, st, xyz_dst.name), adir / input_file)
+        rendering.render_to_file(config.SBATCH_TEMPLATE, _build_sbatch_context(mol_id, st, input_file, output_file), adir / sbatch_file)
 
-    # moinp_override and rotate_pairs only apply to the attempt they were
-    # set for — re-applying a rotation to an already-rotated .gbw would
-    # swap the orbitals back.
-    st.moinp_override = None
-    st.rotate_pairs = None
+        # moinp_override and rotate_pairs only apply to the attempt they were
+        # set for — re-applying a rotation to an already-rotated .gbw would
+        # swap the orbitals back.
+        st.moinp_override = None
+        st.rotate_pairs = None
 
-    job_id = slurm.submit_job(adir, sbatch_file)
-    st.current_job_id = job_id
-    st.attempt = attempt_no
-    state.save_state(st)
+        job_id = slurm.submit_job(adir, sbatch_file)
+        st.current_job_id = job_id
+        st.attempt = attempt_no
+        state.save_state(st)
 
     sacct_state = slurm.wait_for_job(job_id, poll_interval, work_dir=adir)
 
@@ -157,7 +174,16 @@ def run_cycle(mol_id: str, poll_interval: int = config.POLL_INTERVAL_SECONDS) ->
     if orca_result and orca_result.casscf_converged and st.metal_center and st.mult_ground is not None:
         records = literature.load_literature()
         comparable = literature.find_comparable(records, st.metal_center, st.d_electron_count, st.ligand_keywords)
-        lit_notes = literature.cross_check(st.active_space.norb, st.mult_ground, comparable)
+        rel_energies_eV = None
+        if orca_result.state_energies:
+            e0 = min(orca_result.state_energies)
+            rel_energies_eV = [(e - e0) * 27.211386 for e in orca_result.state_energies]
+        lit_notes = literature.cross_check(
+            st.active_space.norb, st.mult_ground, comparable,
+            computed_rel_energies_eV=rel_energies_eV,
+            soc_enabled=st.do_soc,
+            ssc_enabled=st.do_ssc,
+        )
 
     decision = decide(st, sacct_state, orca_result, lit_notes, st.metal_center)
 

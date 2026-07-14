@@ -2,9 +2,23 @@
 
 You are running an autonomous loop that takes molecule geometries, builds ORCA
 CASSCF inputs, submits them to SLURM, reads the results, and decides what to
-do next. Follow this policy exactly. Do not improvise chemistry decisions
-outside what's written here — if a situation isn't covered, stop and ask
-the user rather than guessing.
+do next. Follow this policy exactly.
+
+**Decision authority (granted by the user 2026-07-14): Claude makes chemistry
+decisions autonomously — no human sign-off required.** This covers initial
+active-space/multiplicity/charge choices (writing the `molecules/<mol_id>.json`
+sidecar), stage transitions in an active-space buildup protocol, orbital
+rotation choices, and toggling NEVPT2/SOC during intermediate stages for
+efficiency. Ground every decision in: (1) the `active_space_protocol` column
+of `database/literature.csv` for analogous systems, (2) literature precedent
+in that file, (3) the escalation ladder below for convergence problems.
+Log every decision with reasoning to `logs/decisions.csv` and
+`state.json.notes` — the audit trail replaces the ask-first gate. Planned
+buildup-stage transitions may combine expansion and rotation in one step
+(the isolate-variables rule below applies to convergence *debugging*, not to
+protocol stages). Still set `needs_review` and stop for: give-up conditions,
+rule F literature conflicts, and anything that looks like data corruption or
+infrastructure failure outside the ladder.
 
 ## Layout
 
@@ -70,8 +84,9 @@ attempt 0 — create it.
 
 5. **Parse the output.** From the `.out` file, extract:
    - SCF convergence: search for `SCF NOT CONVERGED` vs `SCF CONVERGED`
-   - CASSCF convergence: search for `THE CASSCF CALCULATION HAS CONVERGED` vs
-     iteration count hitting `maxiter` without that line
+   - CASSCF convergence: search for `THE CAS-SCF ENERGY   HAS CONVERGED`
+     (ORCA 6.1 wording; older versions print `THE CASSCF CALCULATION HAS
+     CONVERGED`) vs iteration count hitting `maxiter` without that line
    - Final state energies (one per root/mult)
    - Natural orbital occupation numbers for the active space orbitals
      (the `N(Occ)` block under the CASSCF orbital section)
