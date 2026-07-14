@@ -13,3 +13,6 @@ __pycache__/
 
 # Console output from background agent runs
 claude-casscf/logs/nohup_*.log
+
+# Separate project with its own git repo
+claude-casscf-data_mining/
