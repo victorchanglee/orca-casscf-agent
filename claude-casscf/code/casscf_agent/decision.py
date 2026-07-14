@@ -1,0 +1,307 @@
+"""Step 6: apply the escalation ladder (rules A-G) and give-up conditions
+from CLAUDE.md, in order, first match wins.
+
+Rules C and D lean on ORCA's free-form orbital-composition text (see the
+caveat in parsing.py). Where the available data isn't enough to make the
+call with confidence — e.g. rule D needs a specific mismatched orbital and
+a converged .gbw to rotate from — this module flags needs_review instead
+of guessing, per the project's "stop and ask rather than guessing" policy.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import Enum
+
+from . import config
+from .literature import CrossCheckNote
+from .parsing import OrcaResult
+from .slurm import is_slurm_failure
+from .state import MoleculeState
+
+
+class Diagnosis(str, Enum):
+    SLURM_FAILURE = "slurm_failure"
+    SCF_NOT_CONVERGED = "scf_not_converged"
+    CASSCF_NOT_CONVERGED_CLEAN_ORBITALS = "casscf_not_converged_clean_orbitals"
+    WRONG_ORBITAL_CHARACTER = "wrong_orbital_character"
+    ACTIVE_SPACE_TOO_SMALL = "active_space_too_small"
+    LITERATURE_DISCREPANCY = "literature_discrepancy"
+    CONVERGED_CLEAN = "converged_clean"
+    UNHANDLED = "unhandled"
+    GIVE_UP = "give_up"
+
+
+class Action(str, Enum):
+    RESUBMIT_INCREASE_RESOURCES = "resubmit_increase_resources"
+    ADD_SLOWCONV = "add_slowconv"
+    ADD_SOSCF_RAISE_MAXITER = "add_soscf_raise_maxiter"
+    REDUCE_MAXROT = "reduce_maxrot"
+    SWITCH_ORBSTEP = "switch_orbstep"
+    ROTATE_ORBITALS = "rotate_orbitals"
+    EXPAND_ACTIVE_SPACE = "expand_active_space"
+    FLAG_NEEDS_REVIEW = "flag_needs_review"
+    MARK_CONVERGED = "mark_converged"
+
+
+@dataclass
+class Decision:
+    diagnosis: Diagnosis
+    action: Action
+    reasoning: str
+    state_updates: dict = field(default_factory=dict)
+    stop: bool = False  # True => don't submit another attempt this cycle
+
+
+def _bad_orbitals(noons: list[float]) -> list[float]:
+    lo, hi = config.MULTICONFIG_WINDOW
+    return [x for x in noons if x < lo or x > hi]
+
+
+def _boundary_orbitals(noons: list[float]) -> tuple[list[float], list[float]]:
+    """(occupied-side boundary hits, virtual-side boundary hits)."""
+    lo_lo, lo_hi = config.BOUNDARY_LOW
+    hi_lo, hi_hi = config.BOUNDARY_HIGH
+    virtual_side = [x for x in noons if lo_lo <= x <= lo_hi]
+    occupied_side = [x for x in noons if hi_lo <= x <= hi_hi]
+    return occupied_side, virtual_side
+
+
+def _energy_diverging(energy_history: list[list[float]]) -> bool:
+    if len(energy_history) < 3:
+        return False
+    grounds = [min(e) for e in energy_history[-3:] if e]
+    if len(grounds) < 3:
+        return False
+    deltas = [abs(grounds[i + 1] - grounds[i]) for i in range(len(grounds) - 1)]
+    return deltas[-1] > deltas[0] and deltas[-1] > 1e-3
+
+
+def decide(
+    state: MoleculeState,
+    slurm_state: str | None,
+    orca: OrcaResult | None,
+    lit_notes: list[CrossCheckNote] | None = None,
+    expected_metal: str | None = None,
+) -> Decision:
+    lit_notes = lit_notes or []
+
+    # Give-up conditions checked first — they override the ladder.
+    if state.attempt >= state.max_attempts:
+        return Decision(
+            Diagnosis.GIVE_UP, Action.FLAG_NEEDS_REVIEW,
+            f"attempt {state.attempt} reached max_attempts {state.max_attempts}.",
+            stop=True,
+        )
+    if _energy_diverging(state.energy_history):
+        return Decision(
+            Diagnosis.GIVE_UP, Action.FLAG_NEEDS_REVIEW,
+            "energy is diverging/oscillating across recent attempts rather than improving.",
+            stop=True,
+        )
+
+    # CANCELLED means a human (or admin) killed the job deliberately —
+    # auto-resubmitting with more resources (rule A) would fight them, and
+    # no other rule covers it, so it goes straight to needs_review.
+    if slurm_state is not None and slurm_state.startswith("CANCELLED"):
+        return Decision(
+            Diagnosis.UNHANDLED, Action.FLAG_NEEDS_REVIEW,
+            "job was cancelled externally; not auto-resubmitting.",
+            stop=True,
+        )
+
+    # A. SLURM-level failure. Rule A's fix (more mem/time) only makes sense
+    # for jobs the scheduler killed (OOM, timeout, node failure). A generic
+    # FAILED state where ORCA itself reported an error termination is an
+    # input/program problem — more resources won't fix it, so it goes to
+    # needs_review with the error excerpt instead.
+    if (
+        slurm_state is not None
+        and slurm_state.startswith("FAILED")
+        and orca is not None
+        and orca.error_termination
+        # A recognizable convergence failure still belongs to rules B/C
+        # below, even though ORCA exits non-zero for those too.
+        and orca.scf_converged is not False
+        and orca.casscf_converged is not False
+    ):
+        return Decision(
+            Diagnosis.UNHANDLED, Action.FLAG_NEEDS_REVIEW,
+            f"job FAILED with an ORCA error termination (not a resource issue): {orca.error_message}",
+            stop=True,
+        )
+
+    # ORCA exits non-zero on convergence failures too, so a generic FAILED
+    # with a recognizable chemistry diagnosis in the output belongs to
+    # rules B/C below, not rule A. Scheduler kills (TIMEOUT/OOM/NODE_FAIL)
+    # always take rule A — their outputs are truncated mid-run.
+    failed_with_chemistry_diagnosis = (
+        slurm_state is not None
+        and slurm_state.startswith("FAILED")
+        and orca is not None
+        and (orca.scf_converged is False or orca.casscf_converged is False)
+    )
+
+    if slurm_state is not None and is_slurm_failure(slurm_state) and not failed_with_chemistry_diagnosis:
+        prior_slurm_failures = state.diagnosis_history.count(Diagnosis.SLURM_FAILURE.value)
+        if prior_slurm_failures >= 2:
+            return Decision(
+                Diagnosis.SLURM_FAILURE, Action.FLAG_NEEDS_REVIEW,
+                f"SLURM failure ({slurm_state}) recurred a 3rd time; not resubmitting again.",
+                stop=True,
+            )
+        return Decision(
+            Diagnosis.SLURM_FAILURE, Action.RESUBMIT_INCREASE_RESOURCES,
+            f"SLURM-level failure ({slurm_state}), not a chemistry problem; bumping mem/time +50% and resubmitting identically otherwise.",
+            state_updates={"_bump_resources": True},
+        )
+
+    if orca is None:
+        return Decision(
+            Diagnosis.UNHANDLED, Action.FLAG_NEEDS_REVIEW,
+            "no SLURM failure but no parseable ORCA output either; not covered by the ladder.",
+            stop=True,
+        )
+
+    same_category_recurrences = state.diagnosis_history.count(
+        state.diagnosis_history[-1] if state.diagnosis_history else ""
+    )
+
+    # B. SCF did not converge. Escalate based on which keywords were
+    # actually in effect for the failed attempt, not on a failure count:
+    # the input template defaults to SlowConv even when the state carries
+    # no explicit keywords, so "add SlowConv" as a first rung would
+    # resubmit an identical input and waste an attempt.
+    if orca.scf_converged is False:
+        prior_scf_failures = state.diagnosis_history.count(Diagnosis.SCF_NOT_CONVERGED.value)
+        if prior_scf_failures >= 2:
+            return Decision(
+                Diagnosis.SCF_NOT_CONVERGED, Action.FLAG_NEEDS_REVIEW,
+                "SCF still not converging after SlowConv and SOSCF+raised MAXITER; not guessing further keywords.",
+                stop=True,
+            )
+        effective = state.extra_convergence_keywords or "SlowConv"  # template default
+        if "SlowConv" not in effective:
+            return Decision(
+                Diagnosis.SCF_NOT_CONVERGED, Action.ADD_SLOWCONV,
+                "SCF did not converge before CASSCF started; adding SlowConv.",
+                state_updates={"extra_convergence_keywords": (effective + " SlowConv").strip()},
+            )
+        if "SOSCF" not in effective:
+            return Decision(
+                Diagnosis.SCF_NOT_CONVERGED, Action.ADD_SOSCF_RAISE_MAXITER,
+                "SCF not converging with SlowConv (in effect via the template default); adding SOSCF and raising SCF MAXITER to 2000.",
+                state_updates={
+                    "extra_convergence_keywords": (effective + " SOSCF").strip(),
+                    "scf_maxiter": 2000,
+                },
+            )
+        return Decision(
+            Diagnosis.SCF_NOT_CONVERGED, Action.FLAG_NEEDS_REVIEW,
+            "SCF not converging with SlowConv and SOSCF already in effect; not guessing further keywords.",
+            stop=True,
+        )
+
+    bad = _bad_orbitals(orca.noons)
+    occupied_boundary, virtual_boundary = _boundary_orbitals(orca.noons)
+
+    # E. Converged cleanly but boundary occupations show the space is too small.
+    # Checked ahead of C/D since it applies specifically to a converged result.
+    if orca.casscf_converged and (occupied_boundary or virtual_boundary):
+        if occupied_boundary:
+            updates = {
+                "active_space.norb": state.active_space.norb + 1,
+                "active_space.nel": state.active_space.nel + 2,
+            }
+            detail = f"occupied-side boundary NOON(s) {occupied_boundary} near the active-space edge"
+        else:
+            updates = {"active_space.norb": state.active_space.norb + 1}
+            detail = f"virtual-side boundary NOON(s) {virtual_boundary} near the active-space edge"
+        return Decision(
+            Diagnosis.ACTIVE_SPACE_TOO_SMALL, Action.EXPAND_ACTIVE_SPACE,
+            f"{detail} indicate the active space is too small; expanding by 1 orbital and resubmitting from this attempt's converged .gbw.",
+            state_updates=updates,
+        )
+
+    # D. Not converged (or converged wrong) AND a wrong-character orbital is
+    # identifiable inside the active space, with a converged .gbw to rotate from.
+    if bad and orca.orbital_composition and expected_metal and state.last_converged_gbw:
+        mismatched = [
+            idx for idx, (atom, _shell) in orca.orbital_composition.items()
+            if atom.lower() != expected_metal.lower()
+        ]
+        if mismatched:
+            wrong_idx = mismatched[0]
+            candidates = [
+                idx for idx, (atom, _shell) in orca.orbital_composition.items()
+                if atom.lower() == expected_metal.lower() and idx not in mismatched
+            ]
+            if candidates:
+                swap_idx = candidates[0]
+                return Decision(
+                    Diagnosis.WRONG_ORBITAL_CHARACTER, Action.ROTATE_ORBITALS,
+                    f"orbital {wrong_idx} in the active space has non-{expected_metal} dominant character; "
+                    f"rotating with orbital {swap_idx} ({expected_metal}), restarting from the last converged .gbw.",
+                    state_updates={
+                        "rotate_pairs": [{"orb1": wrong_idx, "orb2": swap_idx, "angle": 90}],
+                        "moinp_override": state.last_converged_gbw,
+                    },
+                )
+
+    # C. Not converged, orbitals otherwise chemically reasonable.
+    if not orca.casscf_converged and not bad:
+        prior_c = state.diagnosis_history.count(Diagnosis.CASSCF_NOT_CONVERGED_CLEAN_ORBITALS.value)
+        if prior_c % 2 == 0:
+            new_maxrot = "1e-10" if not state.maxrot else str(float(state.maxrot) / 10)
+            return Decision(
+                Diagnosis.CASSCF_NOT_CONVERGED_CLEAN_ORBITALS, Action.REDUCE_MAXROT,
+                "CASSCF not converged but active-space occupations look chemically reasonable; reducing MaxRot.",
+                state_updates={"maxrot": new_maxrot},
+            )
+        new_orbstep = "NR" if (state.orbstep or "SuperCI") == "SuperCI" else "SuperCI"
+        return Decision(
+            Diagnosis.CASSCF_NOT_CONVERGED_CLEAN_ORBITALS, Action.SWITCH_ORBSTEP,
+            f"CASSCF still not converged; switching orbstep to {new_orbstep}.",
+            state_updates={"orbstep": new_orbstep},
+        )
+
+    if bad and not (orca.orbital_composition and expected_metal and state.last_converged_gbw):
+        return Decision(
+            Diagnosis.WRONG_ORBITAL_CHARACTER, Action.FLAG_NEEDS_REVIEW,
+            f"active-space NOON(s) {bad} solidly outside the multi-configurational window suggest a wrong-character "
+            "orbital, but composition data / expected metal / a converged .gbw to rotate from aren't all available; "
+            "not guessing a rotation pair.",
+            stop=True,
+        )
+
+    # F. Converged, but literature cross-check flags a discrepancy.
+    flags = [n for n in lit_notes if n.severity == "flag"]
+    if orca.casscf_converged and flags:
+        details = "; ".join(n.message for n in flags)
+        return Decision(
+            Diagnosis.LITERATURE_DISCREPANCY, Action.FLAG_NEEDS_REVIEW,
+            f"converged but disagrees with literature.csv: {details}",
+            stop=True,
+        )
+
+    # G. Converged, sensible, clean, literature-consistent.
+    if orca.casscf_converged and not bad:
+        return Decision(
+            Diagnosis.CONVERGED_CLEAN, Action.MARK_CONVERGED,
+            "CASSCF converged, active-space occupations clean, no literature discrepancy flagged.",
+            stop=True,
+        )
+
+    # Same diagnosis recurring 3x regardless of category, per give-up conditions.
+    if same_category_recurrences >= 3:
+        return Decision(
+            Diagnosis.GIVE_UP, Action.FLAG_NEEDS_REVIEW,
+            "same diagnosis category has recurred 3 times with different fixes and none helped.",
+            stop=True,
+        )
+
+    return Decision(
+        Diagnosis.UNHANDLED, Action.FLAG_NEEDS_REVIEW,
+        "result doesn't clearly match any rule A-G; stopping rather than guessing.",
+        stop=True,
+    )

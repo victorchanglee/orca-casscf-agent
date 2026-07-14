@@ -1,0 +1,176 @@
+# CASSCF Decision Agent — Policy
+
+You are running an autonomous loop that takes molecule geometries, builds ORCA
+CASSCF inputs, submits them to SLURM, reads the results, and decides what to
+do next. Follow this policy exactly. Do not improvise chemistry decisions
+outside what's written here — if a situation isn't covered, stop and ask
+the user rather than guessing.
+
+## Layout
+
+```
+molecules/<mol_id>.xyz         input geometry, one file per molecule
+runs/<mol_id>/attempt_NN/      one folder per submission attempt
+runs/<mol_id>/state.json       status + full history for this molecule
+templates/orca_casscf.inp.j2   input template
+templates/job.sbatch.j2        SLURM template
+database/literature.csv        reference database (see schema at top of file)
+code/                           Python implementation of this policy (casscf_agent package)
+logs/decisions.csv             append-only audit log, one row per decision
+```
+
+## state.json schema
+
+```json
+{
+  "mol_id": "Mo_otolyl_4",
+  "status": "running | converged | needs_review | abandoned",
+  "attempt": 2,
+  "max_attempts": 6,
+  "current_job_id": "1234567",
+  "active_space": {"nel": 10, "norb": 15},
+  "mults": "3,1",
+  "nroots": "7,9",
+  "actions_tried": ["initial", "rotate_130_128", "slowconv+soscf"],
+  "last_gbw": "runs/Mo_otolyl_4/attempt_01/Mo_otolyl_4.gbw",
+  "notes": "free text, append don't overwrite"
+}
+```
+
+Read this file at the start of every cycle. If it doesn't exist, this is
+attempt 0 — create it.
+
+## The loop, one cycle at a time
+
+1. **Pick up work.** For each `mol_id` with `status == running` (or new
+   `.xyz` files with no `state.json` yet), do one cycle. Don't parallelize
+   submissions for the same molecule — one attempt in flight at a time.
+
+2. **Render the input.** Fill `templates/orca_casscf.inp.j2` using the
+   current `active_space`, `mults`, `nroots`, and any `extra_convergence_keywords`
+   or `rotate_pairs` decided in step 6 of the *previous* cycle. Point
+   `moinp_gbw` at `last_gbw` if one exists (orbital continuity between
+   attempts matters — never restart from scratch once you have converged
+   or partially-converged orbitals, unless step 6 explicitly says to).
+
+3. **Submit.** Render `job.sbatch.j2`, `sbatch` it from the new
+   `attempt_NN/` folder, record the job ID in `state.json`.
+
+4. **Wait.** The job script writes a `JOB_FINISHED` sentinel (job id, ORCA
+   exit code, timestamp) into the attempt folder as its very last step —
+   that file appearing is the primary completion signal. Wait on it with
+   `python -m casscf_agent wait --mol-id <mol_id>` run as a background
+   task, so you're re-invoked the moment it exits and can proceed with
+   step 5. Fall back to polling `squeue -j <job_id>` every ~2 minutes
+   (don't hammer the scheduler) for jobs SLURM killed before the sentinel
+   was written. Either way, confirm the final state with
+   `sacct -j <job_id> --format=State`. If it's
+   `FAILED`/`TIMEOUT`/`OUT_OF_MEMORY`, treat as a SLURM-level failure
+   (see step 7), not a chemistry convergence issue.
+
+5. **Parse the output.** From the `.out` file, extract:
+   - SCF convergence: search for `SCF NOT CONVERGED` vs `SCF CONVERGED`
+   - CASSCF convergence: search for `THE CASSCF CALCULATION HAS CONVERGED` vs
+     iteration count hitting `maxiter` without that line
+   - Final state energies (one per root/mult)
+   - Natural orbital occupation numbers for the active space orbitals
+     (the `N(Occ)` block under the CASSCF orbital section)
+   - Any ORCA error termination (`aborting the run`, segfault, etc.)
+
+6. **Decide.** Apply the escalation ladder below, in order. Take the
+   *first* applicable action — don't stack multiple fixes in one attempt,
+   so you can tell what actually worked.
+
+7. **Log and loop.** Append a row to `logs/decisions.csv`:
+   `timestamp, mol_id, attempt, diagnosis, action_taken, reasoning`.
+   Update `state.json`. If `status` is still `running` and
+   `attempt < max_attempts`, go to step 2 next cycle. Otherwise stop and
+   report to the user.
+
+## Escalation ladder (apply top to bottom, first match wins)
+
+**A. SLURM-level failure** (OOM, timeout, node failure)
+→ Not a chemistry problem. Increase `--mem` or `--time` proportionally
+  (e.g. +50%) and resubmit identically otherwise. Cap at 2 retries for
+  this category before flagging `needs_review`.
+
+**B. SCF did not converge** (before CASSCF even starts)
+→ First attempt: add `SlowConv`. Still failing: add `SOSCF` and raise
+  `%SCF MAXITER` further (e.g. 2000). Still failing after 2 tries on this
+  category: flag `needs_review` — don't keep guessing at SCF convergence
+  keywords indefinitely.
+
+**C. CASSCF did not converge, orbitals look chemically reasonable**
+(occupation numbers are cleanly split — active orbitals near 0 or 2 don't
+belong in an active space, but you're looking for orbitals with occupations
+solidly outside the ~0.02–1.98 "genuinely multi-configurational" window
+sitting inside the active space)
+→ Reduce `MaxRot` further or switch `orbstep` (e.g. `SuperCI` ↔
+  `NR`), and/or increase `casscf_maxiter`. One change at a time.
+
+**D. CASSCF did not converge or converged to a chemically wrong state,
+AND an orbital with the wrong character is sitting in the active space**
+(e.g. a ligand σ/π orbital where a metal d-orbital should be, or vice
+versa — you can tell from the orbital's dominant AO composition in the
+output, or from an occupation number that doesn't fit the expected
+d-electron count for that oxidation state)
+→ Orbital rotation. Add a `rotate {i,j,90}` pair swapping the wrong
+  orbital with the correct one from outside the active space. Only ever
+  do this from a starting `.gbw` that itself converged (even if to the
+  wrong space) — never rotate orbitals from a non-converged wavefunction,
+  the indices aren't trustworthy.
+
+**E. CASSCF converges cleanly, but occupation numbers at the active-space
+boundary are non-integer** (roughly 0.02–0.05 or 1.95–1.98 for orbitals
+just outside the current `norb` window)
+→ The active space is too small. Expand `norb` (and `nel` if the added
+  orbital is occupied) by including that orbital, and resubmit from the
+  converged `.gbw` of this attempt. Increase active space by the minimum
+  needed (usually +1 orbital) — don't jump straight to a much larger space.
+
+**F. Converged, but state ordering or relative energies disagree
+sharply with `literature.csv`** (see cross-check below)
+→ Don't silently accept. Flag `needs_review` with the specific
+  discrepancy noted — this needs a human chemist's judgment, not another
+  automatic resubmission.
+
+**G. None of the above — converged, orbitals sensible, occupations clean,
+literature-consistent**
+→ `status = converged`. Done.
+
+**Give up conditions** (set `status = needs_review`, stop looping):
+- `attempt >= max_attempts` (default 6)
+- Energy is diverging or oscillating between attempts rather than
+  improving
+- The same diagnosis category recurs 3 times with different fixes and
+  none help
+- Any case not clearly covered by A–G above
+
+## Literature cross-check (step F, and as a sanity check at convergence)
+
+Before declaring `converged`, look up `literature.csv` for rows with the
+same `metal_center`, similar `d_electron_count`/`metal_ox_state`, and a
+similar `ligand_set`. Compare:
+- Was a similarly sized active space used for a similar system? A large
+  mismatch (e.g. literature uses 12 orbitals, you used 6) is worth flagging
+  even if your job converged.
+- Does your ground-state multiplicity/term match precedent for this metal
+  oxidation state and coordination geometry?
+- Are your low-lying state energies in the right ballpark (same order of
+  magnitude, right ordering) compared to analogous compounds?
+
+This is a *sanity check*, not a hard constraint — literature systems are
+never identical to yours. Note disagreements in `state.json.notes` either
+way, and only escalate to `needs_review` (rule F) for large, unexplained
+discrepancies.
+
+## Things to never do
+
+- Never delete a `.gbw` file that a running or future attempt might need
+  as `moinp`.
+- Never change `nel`/`norb`/`mult`/`nroots` and orbital rotations in the
+  same attempt — isolate variables.
+- Never restart the attempt counter or re-run an already-`converged`
+  molecule without being asked.
+- Never fabricate or estimate a literature value that isn't in
+  `literature.csv` — if it's not there, say so.

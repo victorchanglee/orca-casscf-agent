@@ -1,0 +1,3 @@
+timestamp,mol_id,attempt,diagnosis,action_taken,reasoning
+2026-07-14T17:24:47+00:00,Cr_otolyl_4,1,slurm_failure,resubmit_increase_resources,"SLURM-level failure (FAILED), not a chemistry problem; bumping mem/time +50% and resubmitting identically otherwise."
+2026-07-14T17:37:35+00:00,Cr_otolyl_4,2,unhandled,flag_needs_review,no SLURM failure but no parseable ORCA output either; not covered by the ladder.

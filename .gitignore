@@ -1,0 +1,12 @@
+# ORCA run outputs and runtime state — large and transient (3+ GB per run)
+claude-casscf/runs/
+
+# Python environments and bytecode
+claude-casscf/code/.venv/
+__pycache__/
+*.pyc
+
+# ORCA scratch files, wherever they land
+*.tmp
+*.gbw
+*.densities

@@ -1,0 +1,24 @@
+#!/bin/bash
+#SBATCH --account={{ account | default("p32664") }}
+#SBATCH --partition={{ partition | default("normal") }}
+#SBATCH --time={{ walltime | default("48:00:00") }}
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node={{ nprocs | default(16) }}
+#SBATCH --mem={{ mem | default("64G") }}
+#SBATCH --job-name={{ job_name }}
+#SBATCH --output=job.o%j
+#SBATCH --error=job.e%j
+
+module purge
+module load mpi/openmpi-4.1.6rc2-gcc-10.4.0
+
+/home/qyy1068/codes/orca_6_1_0_linux_x86-64_shared_openmpi418/orca {{ input_file }} > {{ output_file }}
+exit_code=$?
+
+# Completion sentinel: written the moment ORCA ends, so the agent reacts
+# immediately via a cheap filesystem check instead of polling the scheduler.
+# Not written if SLURM kills the job (timeout/OOM) - the agent falls back
+# to squeue/sacct for those cases.
+echo "${SLURM_JOB_ID} ${exit_code} $(date -Is)" > JOB_FINISHED
+
+exit ${exit_code}

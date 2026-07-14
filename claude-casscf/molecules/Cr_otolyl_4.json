@@ -1,0 +1,12 @@
+{
+  "nel": 2,
+  "norb": 5,
+  "mults": "3,1",
+  "nroots": "7,9",
+  "charge": 0,
+  "mult_ground": 3,
+  "metal_center": "Cr",
+  "d_electron_count": "d2",
+  "ligand_keywords": ["tolyl", "aryl"],
+  "max_attempts": 6
+}

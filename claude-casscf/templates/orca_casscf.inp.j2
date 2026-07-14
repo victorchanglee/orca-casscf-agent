@@ -1,0 +1,35 @@
+! {{ rel_method | default("DKH") }} {{ basis | default("cc-pVTZ-DK") }} AutoAux RIJCOSX NormalPrint DEFGRID2 TightSCF {{ extra_convergence_keywords | default("SlowConv") }}
+{% if moinp_gbw %}
+! MOREAD
+
+%moinp "{{ moinp_gbw }}"
+{% endif %}
+
+%PAL NPROCS {{ nprocs | default(16) }} END
+
+%maxcore {{ maxcore_mb | default(4000) }}
+
+{% if rotate_pairs %}
+%scf
+{% for pair in rotate_pairs %}
+   rotate {{ "{" }}{{ pair.orb1 }},{{ pair.orb2 }},{{ pair.angle | default(90) }}{{ "}" }} end
+{% endfor %}
+end
+{% endif %}
+
+%casscf
+nel {{ nel }}
+norb {{ norb }}
+mult {{ mults }}
+nroots {{ nroots }}
+maxiter {{ casscf_maxiter | default(500) }}
+etol {{ etol | default("1e-7") }}
+MaxRot {{ maxrot | default("1e-9") }}
+orbstep {{ orbstep | default("SuperCI") }}
+end
+
+%SCF
+  MAXITER {{ scf_maxiter | default(1000) }}
+END
+
+* xyzfile {{ charge | default(0) }} {{ mult_ground | default(3) }} {{ xyz_filename }}

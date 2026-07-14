@@ -1,0 +1,210 @@
+"""The loop itself: one cycle per call, per CLAUDE.md steps 1-7."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from . import config, literature, molecule_setup, parsing, rendering, resources, slurm, state
+from .decision import Action, Decision, decide
+from .logging_utils import log_decision
+from .state import MoleculeState, append_note
+
+
+def attempt_dir(mol_id: str, attempt_no: int) -> Path:
+    return config.RUNS_DIR / mol_id / f"attempt_{attempt_no:02d}"
+
+
+def _load_or_init(mol_id: str) -> MoleculeState:
+    existing = state.load_state(mol_id)
+    if existing is not None:
+        return existing
+    return molecule_setup.init_state(mol_id)
+
+
+REQUIRED_INPUT_FIELDS = ("nel", "norb", "mults", "nroots", "xyz_filename")
+
+
+def _build_input_context(mol_id: str, st: MoleculeState, xyz_filename: str) -> dict:
+    moinp = st.moinp_override or st.last_gbw
+    ctx = {
+        "rel_method": st.rel_method,
+        "basis": st.basis,
+        "extra_convergence_keywords": st.extra_convergence_keywords,
+        "moinp_gbw": moinp,
+        "nprocs": st.nprocs,
+        "maxcore_mb": st.maxcore_mb,
+        "rotate_pairs": st.rotate_pairs,
+        "nel": st.active_space.nel,
+        "norb": st.active_space.norb,
+        "mults": st.mults,
+        "nroots": st.nroots,
+        "casscf_maxiter": st.casscf_maxiter,
+        "maxrot": st.maxrot,
+        "orbstep": st.orbstep,
+        "scf_maxiter": st.scf_maxiter,
+        "charge": st.charge,
+        "mult_ground": st.mult_ground,
+        "xyz_filename": xyz_filename,
+    }
+    missing = [k for k in REQUIRED_INPUT_FIELDS if ctx.get(k) is None]
+    if missing:
+        raise ValueError(f"{mol_id}: state is missing required render field(s): {missing}")
+
+    # Drop Nones so the templates' bare `{% if x %}` checks and
+    # `| default(...)` filters fall back to their built-in behavior.
+    return {k: v for k, v in ctx.items() if v is not None}
+
+
+def _build_sbatch_context(mol_id: str, st: MoleculeState, input_file: str, output_file: str) -> dict:
+    ctx = {
+        "walltime": st.walltime,
+        "nprocs": st.nprocs,
+        "mem": st.mem,
+        "job_name": mol_id,
+        "input_file": input_file,
+        "output_file": output_file,
+    }
+    return {k: v for k, v in ctx.items() if v is not None}
+
+
+def _describe_action(decision: Decision) -> str:
+    u = decision.state_updates
+    if decision.action == Action.ADD_SLOWCONV:
+        return "slowconv"
+    if decision.action == Action.ADD_SOSCF_RAISE_MAXITER:
+        return "slowconv+soscf"
+    if decision.action == Action.REDUCE_MAXROT:
+        return f"reduce_maxrot_{u.get('maxrot')}"
+    if decision.action == Action.SWITCH_ORBSTEP:
+        return f"orbstep_{u.get('orbstep')}"
+    if decision.action == Action.ROTATE_ORBITALS:
+        pair = u["rotate_pairs"][0]
+        return f"rotate_{pair['orb1']}_{pair['orb2']}"
+    if decision.action == Action.EXPAND_ACTIVE_SPACE:
+        return f"expand_norb_{u.get('active_space.norb')}"
+    if decision.action == Action.RESUBMIT_INCREASE_RESOURCES:
+        return "bump_resources"
+    if decision.action == Action.FLAG_NEEDS_REVIEW:
+        return "needs_review"
+    if decision.action == Action.MARK_CONVERGED:
+        return "converged"
+    return decision.action.value
+
+
+def _apply_state_updates(st: MoleculeState, updates: dict) -> None:
+    for key, value in updates.items():
+        if key == "active_space.norb":
+            st.active_space.norb = value
+        elif key == "active_space.nel":
+            st.active_space.nel = value
+        elif key == "_bump_resources":
+            st.mem = resources.bump_mem(st.mem or "64G")
+            st.walltime = resources.bump_walltime(st.walltime or "48:00:00")
+        elif hasattr(st, key):
+            setattr(st, key, value)
+        else:
+            append_note(st, f"[unhandled state update key: {key}={value!r}]")
+
+
+def run_cycle(mol_id: str, poll_interval: int = config.POLL_INTERVAL_SECONDS) -> MoleculeState:
+    st = _load_or_init(mol_id)
+    if st.status != "running":
+        return st
+
+    attempt_no = st.attempt + 1
+    adir = attempt_dir(mol_id, attempt_no)
+    adir.mkdir(parents=True, exist_ok=True)
+
+    xyz_src = molecule_setup.xyz_path(mol_id)
+    xyz_dst = adir / xyz_src.name
+    xyz_dst.write_text(xyz_src.read_text())
+
+    input_file = f"{mol_id}.inp"
+    output_file = f"{mol_id}.out"
+    sbatch_file = f"{mol_id}.sbatch"
+
+    rendering.render_to_file(config.INPUT_TEMPLATE, _build_input_context(mol_id, st, xyz_dst.name), adir / input_file)
+    rendering.render_to_file(config.SBATCH_TEMPLATE, _build_sbatch_context(mol_id, st, input_file, output_file), adir / sbatch_file)
+
+    # moinp_override and rotate_pairs only apply to the attempt they were
+    # set for — re-applying a rotation to an already-rotated .gbw would
+    # swap the orbitals back.
+    st.moinp_override = None
+    st.rotate_pairs = None
+
+    job_id = slurm.submit_job(adir, sbatch_file)
+    st.current_job_id = job_id
+    st.attempt = attempt_no
+    state.save_state(st)
+
+    sacct_state = slurm.wait_for_job(job_id, poll_interval, work_dir=adir)
+
+    # Parse the output even on SLURM-reported failure: a FAILED state with
+    # an ORCA error termination in the .out is an input/program problem,
+    # which decide() must distinguish from a resource problem.
+    orca_result = None
+    out_path = adir / output_file
+    if out_path.exists():
+        orca_result = parsing.parse_orca_output(out_path)
+
+    gbw_path = adir / f"{mol_id}.gbw"
+    if gbw_path.exists():
+        st.last_gbw = str(gbw_path.resolve())
+        if orca_result and orca_result.casscf_converged:
+            st.last_converged_gbw = str(gbw_path.resolve())
+
+    lit_notes = []
+    if orca_result and orca_result.casscf_converged and st.metal_center and st.mult_ground is not None:
+        records = literature.load_literature()
+        comparable = literature.find_comparable(records, st.metal_center, st.d_electron_count, st.ligand_keywords)
+        lit_notes = literature.cross_check(st.active_space.norb, st.mult_ground, comparable)
+
+    decision = decide(st, sacct_state, orca_result, lit_notes, st.metal_center)
+
+    st.diagnosis_history.append(decision.diagnosis.value)
+    st.energy_history.append(orca_result.state_energies if orca_result else [])
+    st.actions_tried.append(_describe_action(decision))
+    append_note(st, f"attempt {attempt_no} ({sacct_state}): {decision.reasoning}")
+    for note in lit_notes:
+        if note.severity == "flag":
+            append_note(st, f"literature: {note.message}")
+
+    _apply_state_updates(st, decision.state_updates)
+
+    if decision.action == Action.MARK_CONVERGED:
+        st.status = "converged"
+    elif decision.action == Action.FLAG_NEEDS_REVIEW:
+        st.status = "needs_review"
+    else:
+        st.status = "running"
+
+    st.current_job_id = None
+    state.save_state(st)
+    log_decision(mol_id, attempt_no, decision.diagnosis.value, decision.action.value, decision.reasoning)
+    return st
+
+
+def run_all_once(poll_interval: int = config.POLL_INTERVAL_SECONDS) -> dict[str, MoleculeState]:
+    """One cycle for every mol_id that's running (or new), sequentially."""
+    mol_ids = state.discover_molecules()
+    results = {}
+    for mol_id in mol_ids:
+        st = state.load_state(mol_id)
+        if st is not None and st.status != "running":
+            continue
+        try:
+            results[mol_id] = run_cycle(mol_id, poll_interval)
+        except molecule_setup.MoleculeSetupError as e:
+            # e.g. missing metadata sidecar — skip this molecule so one
+            # unconfigured .xyz doesn't block the whole sweep.
+            print(f"skipping {mol_id}: {e}")
+    return results
+
+
+def run_until_done(poll_interval: int = config.POLL_INTERVAL_SECONDS) -> dict[str, MoleculeState]:
+    """Repeatedly sweep all molecules until none are left with status running."""
+    while True:
+        results = run_all_once(poll_interval)
+        still_running = [mid for mid, st in results.items() if st.status == "running"]
+        if not still_running:
+            return {mid: state.load_state(mid) for mid in state.discover_molecules()}

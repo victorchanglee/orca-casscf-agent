@@ -1,0 +1,81 @@
+"""Initial state creation for a new molecule (attempt 0, step 1).
+
+CLAUDE.md doesn't specify how the initial active space / multiplicities /
+charge are chosen — that's a chemistry judgment call, not something the
+escalation ladder covers. Rather than guess, this reads a metadata sidecar
+molecules/<mol_id>.json that a human (or a separate chemistry-reasoning
+step) is expected to provide alongside the .xyz file. If it's missing, we
+stop and ask instead of inventing an active space.
+
+Expected molecules/<mol_id>.json:
+{
+  "nel": 10, "norb": 15, "mults": "3,1", "nroots": "7,9",
+  "charge": 0, "mult_ground": 3,
+  "metal_center": "Mo", "d_electron_count": "d2",
+  "ligand_keywords": ["tolyl", "aryl"],
+  "basis": "cc-pVTZ-DK", "rel_method": "DKH",
+  "nprocs": 16, "maxcore_mb": 4000,
+  "max_attempts": 6
+}
+"""
+
+from __future__ import annotations
+
+import json
+
+from . import config
+from .state import ActiveSpace, MoleculeState
+
+
+class MoleculeSetupError(RuntimeError):
+    pass
+
+
+def metadata_path(mol_id: str):
+    return config.MOLECULES_DIR / f"{mol_id}.json"
+
+
+def xyz_path(mol_id: str):
+    return config.MOLECULES_DIR / f"{mol_id}.xyz"
+
+
+def init_state(mol_id: str) -> MoleculeState:
+    if not xyz_path(mol_id).exists():
+        raise MoleculeSetupError(f"no molecules/{mol_id}.xyz found.")
+
+    meta_path = metadata_path(mol_id)
+    if not meta_path.exists():
+        raise MoleculeSetupError(
+            f"molecules/{mol_id}.xyz has no matching {meta_path.name}. "
+            "Initial active space, multiplicities, and charge are a chemistry "
+            "judgment call not covered by the escalation ladder -- provide "
+            "this metadata rather than have the agent guess it."
+        )
+
+    with open(meta_path) as f:
+        meta = json.load(f)
+
+    required = ["nel", "norb", "mults", "nroots"]
+    missing = [k for k in required if k not in meta]
+    if missing:
+        raise MoleculeSetupError(f"{meta_path.name} is missing required field(s): {missing}")
+
+    return MoleculeState(
+        mol_id=mol_id,
+        status="running",
+        attempt=0,
+        max_attempts=meta.get("max_attempts", config.DEFAULT_MAX_ATTEMPTS),
+        active_space=ActiveSpace(nel=meta["nel"], norb=meta["norb"]),
+        mults=str(meta["mults"]),
+        nroots=str(meta["nroots"]),
+        actions_tried=["initial"],
+        charge=meta.get("charge", 0),
+        mult_ground=meta.get("mult_ground"),
+        metal_center=meta.get("metal_center"),
+        d_electron_count=meta.get("d_electron_count"),
+        ligand_keywords=meta.get("ligand_keywords", []),
+        basis=meta.get("basis"),
+        rel_method=meta.get("rel_method"),
+        nprocs=meta.get("nprocs", 16),
+        maxcore_mb=meta.get("maxcore_mb", 4000),
+    )

@@ -1,0 +1,117 @@
+"""Load/save runs/<mol_id>/state.json, matching the schema in CLAUDE.md."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field, asdict
+from pathlib import Path
+from typing import Any
+
+from . import config
+
+
+@dataclass
+class ActiveSpace:
+    nel: int
+    norb: int
+
+    def to_dict(self) -> dict:
+        return {"nel": self.nel, "norb": self.norb}
+
+
+@dataclass
+class MoleculeState:
+    mol_id: str
+    status: str = "running"  # running | converged | needs_review | abandoned
+    attempt: int = 0
+    max_attempts: int = config.DEFAULT_MAX_ATTEMPTS
+    current_job_id: str | None = None
+    active_space: ActiveSpace = field(default_factory=lambda: ActiveSpace(nel=0, norb=0))
+    mults: str = ""
+    nroots: str = ""
+    actions_tried: list[str] = field(default_factory=list)
+    last_gbw: str | None = None
+    notes: str = ""
+
+    # Distinct from last_gbw: the most recent attempt's .gbw whose CASSCF
+    # itself converged. Orbital rotation (rule D) must only ever start from
+    # here, never from a non-converged wavefunction.
+    last_converged_gbw: str | None = None
+
+    # One-shot: when rule D rotates orbitals, the next attempt must restart
+    # from last_converged_gbw specifically (not last_gbw). Cleared after use.
+    moinp_override: str | None = None
+
+    # Fields carried between cycles that aren't part of the persisted schema
+    # verbatim in CLAUDE.md but are needed to apply "one change at a time":
+    extra_convergence_keywords: str | None = None
+    rotate_pairs: list[dict] | None = None
+    casscf_maxiter: int | None = None
+    scf_maxiter: int | None = None
+    maxrot: str | None = None
+    orbstep: str | None = None
+    mem: str | None = None
+    walltime: str | None = None
+    diagnosis_history: list[str] = field(default_factory=list)
+    energy_history: list[list[float]] = field(default_factory=list)
+
+    # Molecule metadata used for the literature cross-check and for
+    # identifying expected orbital character (rule D). Set once from the
+    # molecule's metadata sidecar (see molecule_setup.py); not guessed.
+    metal_center: str | None = None
+    d_electron_count: str | None = None
+    ligand_keywords: list[str] = field(default_factory=list)
+    charge: int = 0
+    mult_ground: int | None = None
+    basis: str | None = None
+    rel_method: str | None = None
+    nprocs: int = 16
+    maxcore_mb: int = 4000
+
+    def to_dict(self) -> dict:
+        d = asdict(self)
+        d["active_space"] = self.active_space.to_dict()
+        return d
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "MoleculeState":
+        d = dict(d)
+        active_space = d.pop("active_space", {"nel": 0, "norb": 0})
+        known = {f for f in cls.__dataclass_fields__}
+        extra = {k: v for k, v in d.items() if k not in known}
+        d = {k: v for k, v in d.items() if k in known}
+        state = cls(active_space=ActiveSpace(**active_space), **d)
+        if extra:
+            state.notes += f"\n[unrecognized fields preserved: {extra}]"
+        return state
+
+
+def state_path(mol_id: str) -> Path:
+    return config.RUNS_DIR / mol_id / "state.json"
+
+
+def load_state(mol_id: str) -> MoleculeState | None:
+    path = state_path(mol_id)
+    if not path.exists():
+        return None
+    with open(path) as f:
+        return MoleculeState.from_dict(json.load(f))
+
+
+def save_state(state: MoleculeState) -> None:
+    path = state_path(state.mol_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w") as f:
+        json.dump(state.to_dict(), f, indent=2)
+        f.write("\n")
+
+
+def append_note(state: MoleculeState, note: str) -> None:
+    state.notes = (state.notes + "\n" + note).strip() if state.notes else note
+
+
+def discover_molecules() -> list[str]:
+    """mol_ids from molecules/*.xyz, in filename order."""
+    if not config.MOLECULES_DIR.exists():
+        return []
+    return sorted(p.stem for p in config.MOLECULES_DIR.glob("*.xyz"))

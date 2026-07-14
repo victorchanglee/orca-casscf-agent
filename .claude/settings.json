@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(squeue *)",
+      "Bash(sacct *)",
+      "Bash(sinfo *)",
+      "Bash(xxd *)",
+      "Bash(/gpfs/projects/p32664/claude/claude-casscf/code/.venv/bin/python -m casscf_agent *)",
+      "Bash(sbatch *)"
+    ]
+  }
+}
