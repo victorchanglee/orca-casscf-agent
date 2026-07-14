@@ -1,8 +1,8 @@
 # ORCA run outputs and runtime state — large and transient (3+ GB per run)
-claude-casscf/runs/
+runs/
 
 # Python environments and bytecode
-claude-casscf/code/.venv/
+code/.venv/
 __pycache__/
 *.pyc
 
@@ -12,7 +12,4 @@ __pycache__/
 *.densities
 
 # Console output from background agent runs
-claude-casscf/logs/nohup_*.log
-
-# Separate project with its own git repo
-claude-casscf-data_mining/
+logs/nohup_*.log
