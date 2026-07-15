@@ -39,8 +39,18 @@ STATE_ENERGY_RE = re.compile(
     r"(?:ROOT|STATE)\s+(\d+)\s*:.*?E\s*=\s*(-?\d+\.\d+)\s*Eh", re.IGNORECASE
 )
 
-# ORCA 6.1 prints "   N(occ)=  0.60086 0.59290 ..." (lowercase occ).
+# ORCA 6.1 prints "   N(occ)=  0.60086 0.59290 ..." (lowercase occ) once per
+# macro-iteration; only the last line reflects the converged wavefunction.
 NOON_LINE_RE = re.compile(r"N\(occ\)\s*[:=]?\s*((?:-?\d+\.\d+\s*)+)", re.IGNORECASE)
+
+# Final state energies: ORCA 6.1 prints one "SA-CASSCF TRANSITION ENERGIES"
+# block after convergence with the lowest root and DE for every SA state.
+LOWEST_ROOT_RE = re.compile(
+    r"LOWEST ROOT \(ROOT \d+\s*,\s*MULT \d+\)\s*=\s*(-?\d+\.\d+)\s*Eh"
+)
+TRANSITION_ROW_RE = re.compile(
+    r"^\s*\d+:\s+\d+\s+\d+\s+(\d+\.\d+)\s+\d+\.\d+", re.MULTILINE
+)
 
 # Loewdin/Mulliken-style per-orbital composition rows, e.g.
 #   "  12   1.9834   Mo  d  62.3 %   C  p  20.1 % ..."
@@ -94,12 +104,33 @@ def parse_orca_output(out_path: Path) -> OrcaResult:
         result.error_termination = True
         result.error_message = "output ends without 'ORCA TERMINATED NORMALLY' (no explicit error marker found)"
 
-    result.state_energies = [float(m.group(2)) for m in STATE_ENERGY_RE.finditer(text)]
+    # Energies and NOONs are printed once per macro-iteration; everything
+    # but the last occurrence is pre-convergence noise (taking the first
+    # N(occ) block caused the attempt-4 rule-E misdiagnosis, 2026-07-15).
+    lowest = None
+    for lowest in LOWEST_ROOT_RE.finditer(text):
+        pass
+    if lowest:
+        e0 = float(lowest.group(1))
+        des = [float(m.group(1))
+               for m in TRANSITION_ROW_RE.finditer(text[lowest.end():])]
+        result.state_energies = [e0] + [e0 + de for de in des]
+    else:
+        # No transition-energies block (e.g. non-converged run): fall back
+        # to the last macro-iteration's ROOT lines, deduplicated by root
+        # index restarting at 0.
+        roots: list[float] = []
+        for m in STATE_ENERGY_RE.finditer(text):
+            if int(m.group(1)) == 0 and roots:
+                roots = []
+            roots.append(float(m.group(2)))
+        result.state_energies = roots
 
-    noons: list[float] = []
-    for m in NOON_LINE_RE.finditer(text):
-        noons.extend(float(x) for x in m.group(1).split())
-    result.noons = noons
+    last_noon = None
+    for last_noon in NOON_LINE_RE.finditer(text):
+        pass
+    result.noons = ([float(x) for x in last_noon.group(1).split()]
+                    if last_noon else [])
 
     for m in COMPOSITION_ROW_RE.finditer(text):
         idx = int(m.group(1))
