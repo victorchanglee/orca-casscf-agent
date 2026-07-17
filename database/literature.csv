@@ -2,7 +2,7 @@ entry_id,structure_file,compound_name,formula,metal_center,metal_ox_state,d_elec
 mcdb-1,mcdb-1.xyz,Mo(o-tolyl)4,C28H28Mo,Mo,IV,d2,4x o-tolyl (aryl) sigma-donors,S4 (idealized),DFT-optimized,CASSCF/NEVPT2,ORCA 6.1,cc-pVTZ-DK,DKH2,yes,no,10,15,"5 Mo 4d + 5 correlating (ligand-to-metal donor/backbond character)
 1 Mo 5s + 1 correlating (Sigma bonding and sigma antibonding)
 3 Mo 4d ligand 2p (t2 orbitals)
-","started (2,5) Mo 4d only; rotated and expanded to (8,8) including pi bonds; expanded to (8,13); final (10,15) after rotating in sigma bonds","3,1","7,9",3,3A,"STATE   ROOT MULT  Energy/a.u.   MRCI SOC BLOCK INPUT (Eh)
+","started (2,5) Mo 4d only; rotated and expanded to (8,8) including pi bonds and adding double d shell; expanded to (8,13); final (10,15) after rotating in sigma bonds","3,1","7,9",3,3A,"STATE   ROOT MULT  Energy/a.u.   MRCI SOC BLOCK INPUT (Eh)
    0:    0    3  -5127.999384    EDIAG[0]  -5127.999383573
    1:    1    3  -5127.909430    EDIAG[1]  -5127.909429789
    2:    2    3  -5127.910165    EDIAG[2]  -5127.910164598

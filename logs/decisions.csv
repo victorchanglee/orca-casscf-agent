@@ -9,3 +9,4 @@ timestamp,mol_id,attempt,diagnosis,action_taken,reasoning
 2026-07-15T14:30:29+00:00,Cr_otolyl_4,5,stage3_submission,submit_8_13,"stage-3 (8,13) submitted as job 6998343, moinp attempt_04 gbw"
 2026-07-16T16:10:55+00:00,Cr_otolyl_4,5,stage3_orbitals_below_threshold,accept_8_8_production_run_nevpt2_soc,"stage-3 (8,13) added orbitals all NOON<0.02 (dynamic not static corr); revert to (8,8), enable NEVPT2+SOC for final production run, moinp attempt_04 gbw; grounded in Fe(TPP)X and Cu-O2 precedent"
 2026-07-16T16:10:56+00:00,Cr_otolyl_4,6,final_production,submit_8_8_nevpt2_soc,"final (8,8)+NEVPT2+SOC production run submitted as job 7145530, moinp attempt_04 gbw"
+2026-07-17T14:08:49+00:00,Cr_otolyl_4,6,converged_clean,mark_converged,"final (8,8)+NEVPT2+SOC production run converged: triplet ground, NEVPT2 first exc 2.135 eV, D=-0.098 cm-1; literature-consistent with Mo(o-tolyl)4 analog (both d2 triplet ground). Rule G."
