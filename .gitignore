@@ -13,3 +13,7 @@ __pycache__/
 
 # Console output from background agent runs
 logs/nohup_*.log
+
+# ORCA manual chapters — copyrighted, keep local only
+# (regenerate text/ with code/orca_manual_extract.py)
+orca_manual/

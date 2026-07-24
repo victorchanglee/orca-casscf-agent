@@ -46,6 +46,18 @@ class MoleculeState:
     # verbatim in CLAUDE.md but are needed to apply "one change at a time":
     extra_convergence_keywords: str | None = None
     rotate_pairs: list[dict] | None = None
+
+    # Free-form pass-throughs for keywords/blocks the template has no field
+    # for. Syntax must be verified against orca_manual/text/ first — see
+    # "ORCA manual" in CLAUDE.md. Both persist across attempts (like
+    # extra_convergence_keywords, unlike one-shot rotate_pairs); clear them
+    # in state.json when no longer wanted.
+    # extra_casscf_lines: rendered verbatim inside the %casscf block,
+    #   e.g. ["shiftup 2.0", "trafostep RI"].
+    # extra_input_blocks: whole %blocks rendered verbatim before %casscf,
+    #   e.g. ["%method\n   FrozenCore FC_NONE\nend"].
+    extra_casscf_lines: list[str] | None = None
+    extra_input_blocks: list[str] | None = None
     casscf_maxiter: int | None = None
     scf_maxiter: int | None = None
     maxrot: str | None = None

@@ -25,6 +25,12 @@ end
 {% endfor %}
 end
 {% endif %}
+{% if extra_input_blocks %}
+
+{% for block in extra_input_blocks %}
+{{ block }}
+{% endfor %}
+{% endif %}
 
 %casscf
 nel {{ nel }}
@@ -35,6 +41,9 @@ maxiter {{ casscf_maxiter | default(500) }}
 etol {{ etol | default("1e-7") }}
 MaxRot {{ maxrot | default("1e-9") }}
 orbstep {{ orbstep | default("SuperCI") }}
+{% for line in extra_casscf_lines | default([]) %}
+{{ line }}
+{% endfor %}
 {% if do_soc | default(false) or do_ssc | default(false) %}
 rel
 {% if do_soc | default(false) %}

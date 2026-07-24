@@ -34,6 +34,8 @@ def _build_input_context(mol_id: str, st: MoleculeState, xyz_filename: str) -> d
         "nprocs": st.nprocs,
         "maxcore_mb": st.maxcore_mb,
         "rotate_pairs": st.rotate_pairs,
+        "extra_casscf_lines": st.extra_casscf_lines,
+        "extra_input_blocks": st.extra_input_blocks,
         "nel": st.active_space.nel,
         "norb": st.active_space.norb,
         "mults": st.mults,
