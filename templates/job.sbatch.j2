@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --account={{ account | default("p32664") }}
-#SBATCH --partition={{ partition | default("normal") }}
+#SBATCH --partition={{ partition | default("normal") }}  ## Required: (buyin, short, normal, long, gengpu, genhimem, etc)
 #SBATCH --time={{ walltime | default("48:00:00") }}
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node={{ nprocs | default(16) }}

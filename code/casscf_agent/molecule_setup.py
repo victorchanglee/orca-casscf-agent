@@ -85,6 +85,8 @@ def init_state(mol_id: str) -> MoleculeState:
         rel_method=meta.get("rel_method"),
         nprocs=meta.get("nprocs", 16),
         maxcore_mb=meta.get("maxcore_mb", 4000),
+        partition=meta.get("partition"),
+        walltime=meta.get("walltime"),
         do_nevpt2=meta.get("do_nevpt2", True),
         do_soc=meta.get("do_soc", False),
         do_ssc=meta.get("do_ssc", False),

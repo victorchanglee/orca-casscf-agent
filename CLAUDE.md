@@ -186,6 +186,31 @@ never identical to yours. Note disagreements in `state.json.notes` either
 way, and only escalate to `needs_review` (rule F) for large, unexplained
 discrepancies.
 
+## SLURM partitions and walltime (Quest)
+
+Source: the Quest Slurm guide in `runs/<mol_id>/hpc_instructions/`.
+`--account`, `--partition` and `--time` are all required. General-access
+partitions accept only a **walltime band**, so time and partition must be
+chosen together — a job outside the band is rejected at submission:
+
+| partition | walltime band | nodes |
+| --- | --- | --- |
+| `short`  | up to 4h    | most nodes — starts soonest |
+| `normal` | 4h to 48h   | fewer than `short` |
+| `long`   | 48h to 168h | fewest |
+
+`resources.partition_for_walltime()` picks the shortest partition that fits
+and is applied automatically when rule A bumps a timeout. `buyin` (priority
+access) is never auto-selected — its limits follow the Slurm account's own
+policy — and an explicitly set `buyin`/account partition is left alone.
+
+Request only what the job needs: accurate wall time, cores and memory are
+what let Slurm backfill the job, and over-requesting also costs Fairshare
+priority. In practice that means **cheap CASSCF-only buildup stages belong
+on `short`**, and only the large final NEVPT2/SOC production run needs
+`normal`/`long`. Set `partition`/`walltime` in the molecule's metadata
+sidecar or in `state.json`.
+
 ## ORCA manual (keywords beyond the template)
 
 `orca_manual/` holds the relevant manual chapters (CASSCF/RAS-ORMAS 6.1,

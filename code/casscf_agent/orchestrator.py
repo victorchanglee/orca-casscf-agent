@@ -63,6 +63,7 @@ def _build_input_context(mol_id: str, st: MoleculeState, xyz_filename: str) -> d
 def _build_sbatch_context(mol_id: str, st: MoleculeState, input_file: str, output_file: str) -> dict:
     ctx = {
         "walltime": st.walltime,
+        "partition": st.partition,
         "nprocs": st.nprocs,
         "mem": st.mem,
         "job_name": mol_id,
@@ -109,6 +110,14 @@ def _apply_state_updates(st: MoleculeState, updates: dict) -> None:
                 st.walltime = resources.bump_walltime(
                     st.walltime or "48:00:00", max_walltime=config.MAX_WALLTIME
                 )
+                # Partitions accept only a walltime band (see resources.
+                # PARTITION_BANDS), so a bump that crosses a band boundary
+                # -- e.g. 4h on `short` -> 6h -- must move partition too, or
+                # the resubmission is rejected at sbatch time. Only retarget
+                # auto-selected general-access partitions; an explicitly set
+                # `buyin`/account partition is the user's choice to keep.
+                if st.partition in (None, "short", "normal", "long"):
+                    st.partition = resources.partition_for_walltime(st.walltime)
             # "none": transient failure, resubmit identically
         elif hasattr(st, key):
             setattr(st, key, value)
