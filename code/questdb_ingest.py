@@ -1,4 +1,4 @@
-"""Convert the QUESTDB repository into database/questdb.csv + questdb_structures/.
+"""Convert the QUESTDB repository into test/questdb/ for validation use.
 
 QUESTDB (https://github.com/pfloos/QUESTDB, CC BY-SA 4.0) is a benchmark set of
 highly accurate vertical excitation energies. Two parts of it are ingested here:
@@ -12,7 +12,12 @@ highly accurate vertical excitation energies. Two parts of it are ingested here:
                              method is measured against.
 
 Geometries for the ingested molecules are copied verbatim from geometries/xyz/
-(Angstrom, ORCA-ready) into database/questdb_structures/.
+(Angstrom, ORCA-ready) into test/questdb/structures/.
+
+This is a **validation set only**: it lives under test/ and must not be used
+to ground active-space or convergence decisions during a run. Benchmarking
+the agent against it is only meaningful if the agent did not consult it while
+deciding. See "Databases" in CLAUDE.md.
 
 Values are copied, never inferred. QUEST states its active spaces as orbitals
 per irrep, so `active_space_norb` is the sum of that tuple and
@@ -39,8 +44,9 @@ import tempfile
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parents[1]
-OUT_CSV = BASE_DIR / "database" / "questdb.csv"
-OUT_STRUCTURES = BASE_DIR / "database" / "questdb_structures"
+OUT_DIR = BASE_DIR / "test" / "questdb"
+OUT_CSV = OUT_DIR / "questdb.csv"
+OUT_STRUCTURES = OUT_DIR / "structures"
 
 QUESTDB_URL = "https://github.com/pfloos/QUESTDB.git"
 

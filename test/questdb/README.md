@@ -1,6 +1,6 @@
-# questdb.csv — QUEST benchmark active spaces and reference energies
+# QUEST benchmark set (held out for validation)
 
-`questdb.csv` and `questdb_structures/` are generated from the **QUEST database**
+`questdb.csv` and `structures/` are generated from the **QUEST database**
 (<https://github.com/pfloos/QUESTDB>) by `code/questdb_ingest.py`. Do not edit
 them by hand — regenerate instead:
 
@@ -13,10 +13,17 @@ QUEST is licensed **CC BY-SA 4.0**. Attribution is required wherever these
 numbers are reused, and derived data must be shared under the same licence.
 Cite the QUEST papers, not this file.
 
-This is a *reference table only* — nothing in the agent's decision loop reads it
-yet. It is deliberately kept separate from `literature.csv`: QUEST is small
-organics plus 11 metal diatomics with a different set of recorded fields, and
-merging it would swamp the metal-analogy lookup `literature.csv` exists for.
+**Held out.** This set lives under `test/` because it is a validation
+benchmark: the agent must not consult it while making active-space,
+expansion, or state-ordering decisions. Scoring the agent against QUEST only
+means something if QUEST was invisible to the agent while it decided —
+consulting it during a run would turn the benchmark into a self-fulfilling
+check. Use it after the fact, on finished results. See "Databases" in
+CLAUDE.md.
+
+If a QUEST value would have changed a decision, that fact belongs in
+`database/literature.csv` with its own primary citation — add it there rather
+than reaching into `test/`.
 
 ## What was ingested
 
@@ -27,7 +34,7 @@ merging it would swamp the metal-analogy lookup `literature.csv` exists for.
   Sc, Ti, Zn) — the near-FCI theoretical best estimates those methods are
   benchmarked against, plus coupled-cluster values.
 - **94 geometries** copied verbatim from `geometries/xyz/` into
-  `questdb_structures/`. Angstrom, ORCA-ready; line 2 carries QUEST's own
+  `structures/`. Angstrom, ORCA-ready; line 2 carries QUEST's own
   provenance (name, CAS number, level of theory the geometry was optimised at).
   QUEST asks that they be used without modification.
 
@@ -50,7 +57,7 @@ merging it would swamp the metal-analogy lookup `literature.csv` exists for.
 | `cc3_eV` … `ccsdtq_eV` | coupled-cluster values, eV (TM rows) |
 | `tbe_avtz_eV`, `tbe_method` | theoretical best estimate and the composite scheme behind it |
 | `safe` | `Y` if QUEST considers the TBE accurate to ~50 meV |
-| `structure_file` | file(s) in `questdb_structures/`; `;`-separated when QUEST deposits several geometries for one molecule |
+| `structure_file` | file(s) in `structures/`; `;`-separated when QUEST deposits several geometries for one molecule |
 | `source_file` | path within the QUESTDB repo the row came from |
 | `notes` | anything that had no column — see below |
 

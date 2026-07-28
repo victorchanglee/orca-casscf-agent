@@ -8,5 +8,9 @@
   "metal_center": "Cr",
   "d_electron_count": "d2",
   "ligand_keywords": ["tolyl", "aryl"],
-  "max_attempts": 6
+  "max_attempts": 6,
+
+  "partition": "short",
+  "walltime": "4:00:00",
+  "do_nevpt2": false
 }
