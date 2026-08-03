@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from . import config, literature, molecule_setup, parsing, rendering, resources, slurm, state
+from . import config, literature, molecule_setup, parsing, rendering, resources, site_config, slurm, state
 from .decision import Action, Decision, decide
 from .logging_utils import log_decision
 from .state import MoleculeState, append_note
@@ -62,8 +62,11 @@ def _build_input_context(mol_id: str, st: MoleculeState, xyz_filename: str) -> d
 
 def _build_sbatch_context(mol_id: str, st: MoleculeState, input_file: str, output_file: str) -> dict:
     ctx = {
+        "account": site_config.account(),
+        "partition": st.partition or site_config.default_partition(),
+        "orca_bin": site_config.orca_bin(),
+        "module_load_lines": site_config.module_load_lines(),
         "walltime": st.walltime,
-        "partition": st.partition,
         "nprocs": st.nprocs,
         "mem": st.mem,
         "job_name": mol_id,
@@ -108,16 +111,18 @@ def _apply_state_updates(st: MoleculeState, updates: dict) -> None:
                 st.mem = resources.bump_mem(st.mem or "64G")
             elif value == "time":
                 st.walltime = resources.bump_walltime(
-                    st.walltime or "48:00:00", max_walltime=config.MAX_WALLTIME
+                    st.walltime or "48:00:00", max_walltime=site_config.max_auto_walltime()
                 )
-                # Partitions accept only a walltime band (see resources.
-                # PARTITION_BANDS), so a bump that crosses a band boundary
-                # -- e.g. 4h on `short` -> 6h -- must move partition too, or
-                # the resubmission is rejected at sbatch time. Only retarget
-                # auto-selected general-access partitions; an explicitly set
-                # `buyin`/account partition is the user's choice to keep.
-                if st.partition in (None, "short", "normal", "long"):
-                    st.partition = resources.partition_for_walltime(st.walltime)
+                # Each partition accepts walltimes only up to its own cap
+                # (see site/config.json), so a bump that crosses a cap --
+                # e.g. 1h on `debug` -> 3h -- must move partition too, or the
+                # resubmission is rejected at sbatch time. Only retarget
+                # auto-selected partitions; an explicitly set priority/buyin
+                # partition is the user's choice to keep.
+                if st.partition in (None, *site_config.auto_select_partition_names()):
+                    st.partition = resources.partition_for_walltime(
+                        st.walltime, site_config.auto_select_bands()
+                    )
             # "none": transient failure, resubmit identically
         elif hasattr(st, key):
             setattr(st, key, value)

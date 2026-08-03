@@ -37,7 +37,3 @@ BOUNDARY_HIGH = (1.95, 1.98)
 MULTICONFIG_WINDOW = (0.02, 1.98)
 
 SLURM_FAILURE_STATES = {"FAILED", "TIMEOUT", "OUT_OF_MEMORY", "NODE_FAIL", "CANCELLED"}
-
-# Site-specific: max walltime of the partition jobs are submitted to
-# (Quest "normal" partition). Timeout bumps are clamped to this.
-MAX_WALLTIME = "2-00:00:00"

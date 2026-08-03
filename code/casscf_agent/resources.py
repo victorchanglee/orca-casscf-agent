@@ -47,39 +47,26 @@ def bump_walltime(walltime: str, factor: float = 1.5, max_walltime: str | None =
     return seconds_to_walltime(total)
 
 
-# Quest general-access partitions, from the Slurm guide in
-# runs/<mol_id>/hpc_instructions/. Each partition accepts only a walltime
-# band, so --time and --partition must be chosen together: a job whose time
-# falls outside the band is rejected at submission. Ordered shortest-first;
-# `short` has access to the most nodes and starts soonest, so the shortest
-# partition that fits the request is always the right pick.
-#   short   0 - 4h     most nodes, starts soonest
-#   normal  4h - 48h   fewer nodes than short
-#   long    48h - 168h fewest nodes
-# `buyin` (priority access) is deliberately not auto-selected: its limits are
-# governed by the Slurm account's own policy, not these bands.
-PARTITION_BANDS = (
-    ("short", 0, 4 * 3600),
-    ("normal", 4 * 3600, 48 * 3600),
-    ("long", 48 * 3600, 168 * 3600),
-)
+def partition_for_walltime(walltime: str, bands: list[tuple[str, int]]) -> str:
+    """Shortest auto-selectable partition whose cap covers `walltime`.
 
-
-def partition_for_walltime(walltime: str) -> str:
-    """Shortest general-access partition whose band contains `walltime`.
-
-    Requests longer than the `long` limit have no valid partition (Quest
-    asks users to contact support for those), so this raises rather than
-    silently submitting something the scheduler will reject.
+    `bands` is a list of (name, max_walltime_seconds) pairs, shortest cap
+    first -- see site_config.auto_select_partition_names() /
+    site/config.json for where these come from. Each partition accepts
+    walltimes only up to its own cap, so --time and --partition must be
+    chosen together: a job whose time exceeds the chosen partition's cap is
+    rejected at submission.
     """
     seconds = walltime_to_seconds(walltime)
-    for name, low, high in PARTITION_BANDS:
-        if low < seconds <= high:
-            return name
     if seconds <= 0:
         raise ValueError(f"walltime must be positive: {walltime!r}")
+    for name, max_seconds in bands:
+        if seconds <= max_seconds:
+            return name
+    longest = max(b[1] for b in bands) if bands else 0
     raise ValueError(
-        f"walltime {walltime} exceeds the longest general-access partition "
-        f"({seconds_to_walltime(PARTITION_BANDS[-1][2])} on 'long'); "
-        "split the job or request an exception from quest-help."
+        f"walltime {walltime} exceeds every auto-selectable partition in "
+        f"site/config.json (longest cap: {seconds_to_walltime(longest)}); "
+        "split the job, request more time on a priority/buyin partition set "
+        "explicitly, or contact this cluster's support for an exception."
     )

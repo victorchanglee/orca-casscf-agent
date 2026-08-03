@@ -14,6 +14,12 @@ __pycache__/
 # Console output from background agent runs
 logs/nohup_*.log
 
+# Per-checkout cluster config (account, ORCA binary path, module names,
+# partition table) -- site-specific, never portable across machines.
+# site/config.example.json stays tracked as the schema template; copy it to
+# site/config.json (gitignored) and fill in real values for this checkout.
+site/config.json
+
 # ORCA manual chapters are tracked (see manual/orca/README.md). They are
 # copyrighted by FACCTs GmbH / the ORCA developers and are kept here only
 # because this repository is private — do not make it public without first

@@ -202,30 +202,33 @@ If a QUEST number would have changed a decision, that is a sign the fact
 belongs in `literature.csv` with its own primary citation — add it there
 rather than reaching into `test/`.
 
-## SLURM partitions and walltime (Quest)
+## SLURM partitions and walltime
 
-Source: the Quest Slurm guide in `runs/hpc_instructions/`.
-`--account`, `--partition` and `--time` are all required. General-access
-partitions accept only a **walltime band**, so time and partition must be
-chosen together — a job outside the band is rejected at submission:
+`--account`, `--partition` and `--time` are all required. Partition names,
+their walltime caps, and which ones are eligible for automatic retargeting
+are **cluster-specific** and live in `site/config.json` (gitignored —
+`site/config.example.json` is the schema; see `site_config.py`), not in this
+file or in `templates/job.sbatch.j2`. That keeps this repo portable across
+clusters: a new checkout only needs a filled-in `site/config.json`, not code
+changes.
 
-| partition | walltime band | nodes |
-| --- | --- | --- |
-| `short`  | up to 4h    | most nodes — starts soonest |
-| `normal` | 4h to 48h   | fewer than `short` |
-| `long`   | 48h to 168h | fewest |
-
-`resources.partition_for_walltime()` picks the shortest partition that fits
-and is applied automatically when rule A bumps a timeout. `buyin` (priority
-access) is never auto-selected — its limits follow the Slurm account's own
-policy — and an explicitly set `buyin`/account partition is left alone.
+Each auto-selectable partition accepts walltimes only up to its own cap, so
+time and partition must be chosen together — a job whose walltime exceeds
+its partition's cap is rejected at submission.
+`resources.partition_for_walltime()` picks the shortest-capped
+auto-selectable partition that still covers the requested walltime, and is
+applied automatically when rule A bumps a timeout. Partitions marked
+`auto_select: false` in `site/config.json` (typically priority/buyin access)
+are never auto-selected — their limits follow the Slurm account's own
+policy — and an explicitly set partition of that kind is left alone.
 
 Request only what the job needs: accurate wall time, cores and memory are
 what let Slurm backfill the job, and over-requesting also costs Fairshare
 priority. In practice that means **cheap CASSCF-only buildup stages belong
-on `short`**, and only the large final NEVPT2/SOC production run needs
-`normal`/`long`. Set `partition`/`walltime` in the molecule's metadata
-sidecar or in `state.json`.
+on this cluster's fastest-turnaround auto-selectable partition**, and only
+the large final NEVPT2/SOC production run needs one with a longer cap. Set
+`partition`/`walltime` in the molecule's metadata sidecar or in
+`state.json`.
 
 ## ORCA manual (keywords beyond the template)
 

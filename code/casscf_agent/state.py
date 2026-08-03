@@ -64,10 +64,12 @@ class MoleculeState:
     orbstep: str | None = None
     mem: str | None = None
     walltime: str | None = None
-    # SLURM partition/queue. None -> template default ("normal"). Valid names
-    # per templates/job.sbatch.j2: buyin, short, normal, long, gengpu,
-    # genhimem. Cheap CASSCF-only buildup stages should use "short" for fast
-    # backfill; the large final NEVPT2/SOC production run uses "normal"/"long".
+    # SLURM partition/queue. None -> site_config.default_partition(). Valid
+    # names and their walltime caps are cluster-specific -- see
+    # site/config.json (not tracked; site/config.example.json is the
+    # schema). Cheap CASSCF-only buildup stages should target this cluster's
+    # fastest-turnaround partition; the large final NEVPT2/SOC production
+    # run needs whichever partition's cap covers its expected walltime.
     partition: str | None = None
     diagnosis_history: list[str] = field(default_factory=list)
     energy_history: list[list[float]] = field(default_factory=list)

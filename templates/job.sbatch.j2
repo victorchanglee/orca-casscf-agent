@@ -1,0 +1,25 @@
+#!/bin/bash
+#SBATCH --account={{ account }}
+#SBATCH --partition={{ partition }}
+#SBATCH --time={{ walltime | default("01:00:00") }}
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node={{ nprocs | default(16) }}
+#SBATCH --mem={{ mem | default("64G") }}
+#SBATCH --job-name={{ job_name }}
+#SBATCH --output=job.o%j
+#SBATCH --error=job.e%j
+
+{% for line in module_load_lines -%}
+{{ line }}
+{% endfor -%}
+
+{{ orca_bin }} {{ input_file }} > {{ output_file }}
+exit_code=$?
+
+# Completion sentinel: written the moment ORCA ends, so the agent reacts
+# immediately via a cheap filesystem check instead of polling the scheduler.
+# Not written if SLURM kills the job (timeout/OOM) - the agent falls back
+# to squeue/sacct for those cases.
+echo "${SLURM_JOB_ID} ${exit_code} $(date -Is)" > JOB_FINISHED
+
+exit ${exit_code}

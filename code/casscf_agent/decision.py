@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
 
-from . import config
+from . import config, site_config
 from .literature import CrossCheckNote
 from .parsing import OrcaResult
 from .slurm import is_slurm_failure
@@ -158,12 +158,13 @@ def decide(
         elif slurm_state.startswith("TIMEOUT"):
             from .resources import bump_walltime, walltime_to_seconds
             current = state.walltime or "48:00:00"
-            bumped = bump_walltime(current, max_walltime=config.MAX_WALLTIME)
+            max_walltime = site_config.max_auto_walltime()
+            bumped = bump_walltime(current, max_walltime=max_walltime)
             if walltime_to_seconds(bumped) <= walltime_to_seconds(current):
                 return Decision(
                     Diagnosis.SLURM_FAILURE, Action.FLAG_NEEDS_REVIEW,
                     f"TIMEOUT at {current}, already at the partition walltime cap "
-                    f"({config.MAX_WALLTIME}) — more time isn't available; needs more "
+                    f"({max_walltime}) — more time isn't available; needs more "
                     "cores, a smaller calculation, or a different partition.",
                     stop=True,
                 )

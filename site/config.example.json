@@ -1,0 +1,31 @@
+{
+  "_comment": "Template for the per-checkout SLURM/cluster config. Copy this file to site/config.json (gitignored) and fill in real values for the cluster this checkout runs on. Nothing in this example file is read by the agent -- only site/config.json is.",
+
+  "cluster": "example-cluster",
+
+  "account": "your-allocation-account",
+
+  "orca_bin": "/absolute/path/to/orca",
+
+  "module_load_lines": [
+    "module purge",
+    "module load openmpi/x.y.z"
+  ],
+
+  "default_partition": "name-of-a-general-purpose-partition",
+
+  "partitions": [
+    {
+      "name": "name-of-a-general-purpose-partition",
+      "max_walltime": "HH:MM:SS",
+      "auto_select": true,
+      "notes": "Included in resources.partition_for_walltime()'s automatic pick; list every partition eligible for automatic timeout-driven retargeting, shortest max_walltime first."
+    },
+    {
+      "name": "name-of-a-priority-or-specialized-partition",
+      "max_walltime": "HH:MM:SS",
+      "auto_select": false,
+      "notes": "auto_select: false partitions are never chosen automatically; an explicit user-set partition of this name is left alone on resubmission."
+    }
+  ]
+}
