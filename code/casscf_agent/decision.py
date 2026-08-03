@@ -335,8 +335,16 @@ def decide(
                     },
                 )
 
-    # C. Not converged, orbitals otherwise chemically reasonable.
-    if not orca.casscf_converged and not bad:
+    # C. Not converged. Rule D above has already taken the case where a
+    # wrong-character orbital is both identifiable and actionable; anything
+    # else that failed to converge is a convergence problem, and belongs here.
+    #
+    # This was previously guarded by `and not bad`, so a single NOON marginally
+    # outside the window diverted the run to D's needs_review stop instead. D
+    # cannot act without a metal to compare against, so every organic with a
+    # nearly-doubly-occupied sigma or lone pair -- which is most of them --
+    # lost access to the convergence-repair rungs entirely and could only stop.
+    if not orca.casscf_converged:
         prior_c = state.diagnosis_history.count(Diagnosis.CASSCF_NOT_CONVERGED_CLEAN_ORBITALS.value)
         new_maxrot = _next_maxrot(state.maxrot)
         if prior_c % 2 == 0 and new_maxrot is not None:
@@ -353,12 +361,19 @@ def decide(
             state_updates={"orbstep": new_orbstep},
         )
 
-    if bad and not (orca.orbital_composition and expected_metal and state.last_converged_gbw):
+    # D (stop). Only when there IS character evidence that cannot be acted on.
+    # An occupation number outside the window says the orbital is weakly
+    # correlated -- a spectator riding along in the active space -- not that it
+    # is the *wrong* orbital. Those are different claims, and only orbital
+    # composition can support the second. Firing on occupation alone made this
+    # a dead end for any molecule without a metal: no composition target, so no
+    # rotation possible, so an unconditional stop.
+    if bad and orca.orbital_composition and not (expected_metal and state.last_converged_gbw):
         return Decision(
             Diagnosis.WRONG_ORBITAL_CHARACTER, Action.FLAG_NEEDS_REVIEW,
-            f"active-space NOON(s) {bad} solidly outside the multi-configurational window suggest a wrong-character "
-            "orbital, but composition data / expected metal / a converged .gbw to rotate from aren't all available; "
-            "not guessing a rotation pair.",
+            f"active-space NOON(s) {bad} outside the multi-configurational window, and orbital "
+            "composition is available, but the expected character / a converged .gbw to rotate "
+            "from are not; not guessing a rotation pair.",
             stop=True,
         )
 
@@ -372,8 +387,25 @@ def decide(
             stop=True,
         )
 
-    # G. Converged, sensible, clean, literature-consistent.
-    if orca.casscf_converged and not bad:
+    # G. Converged, sensible, literature-consistent.
+    #
+    # `bad` here means only that an orbital sits outside the multi-configurational
+    # window while everything else is in order -- it is weakly correlated, a
+    # spectator the active space is carrying. That costs a little time and says
+    # the space could probably be trimmed, but it does not make the result
+    # wrong, and the ladder has no shrink action to offer anyway (rule E only
+    # expands). So the run is accepted and the observation recorded, rather than
+    # halting a converged calculation over a passenger orbital.
+    if orca.casscf_converged:
+        if bad:
+            return Decision(
+                Diagnosis.CONVERGED_CLEAN, Action.MARK_CONVERGED,
+                f"CASSCF converged, no literature discrepancy flagged. Note: NOON(s) {bad} lie "
+                "outside the multi-configurational window, so the active space is carrying "
+                "weakly-correlated orbital(s); the result stands, but a smaller space may give "
+                "the same answer more cheaply.",
+                stop=True,
+            )
         return Decision(
             Diagnosis.CONVERGED_CLEAN, Action.MARK_CONVERGED,
             "CASSCF converged, active-space occupations clean, no literature discrepancy flagged.",

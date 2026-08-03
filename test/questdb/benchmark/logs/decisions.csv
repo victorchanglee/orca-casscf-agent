@@ -1,2 +1,2 @@
 timestamp,mol_id,attempt,diagnosis,action_taken,reasoning
-2026-08-03T22:37:48+00:00,acetaldehyde,1,wrong_orbital_character,flag_needs_review,"active-space NOON(s) [1.98617] solidly outside the multi-configurational window suggest a wrong-character orbital, but composition data / expected metal / a converged .gbw to rotate from aren't all available; not guessing a rotation pair."
+2026-08-03T23:52:09+00:00,acetaldehyde,1,converged_clean,mark_converged,"CASSCF converged, no literature discrepancy flagged. Note: NOON(s) [1.98617] lie outside the multi-configurational window, so the active space is carrying weakly-correlated orbital(s); the result stands, but a smaller space may give the same answer more cheaply."
