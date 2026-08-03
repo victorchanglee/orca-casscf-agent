@@ -9,7 +9,7 @@ choice in the databases and the ORCA manual per CLAUDE.md, rather than the
 programmatic ladder in decision.py.
 
 Usage:
-    python submit_attempt.py --mol-id Cr_otolyl_4
+    python submit_attempt.py --mol-id <mol_id>
 """
 
 from __future__ import annotations

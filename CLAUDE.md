@@ -28,8 +28,9 @@ runs/<mol_id>/attempt_NN/      one folder per submission attempt
 runs/<mol_id>/state.json       status + full history for this molecule
 templates/orca_casscf.inp.j2   input template
 templates/job.sbatch.j2        SLURM template
-manual/orca/                   ORCA manual chapters (CASSCF, NEVPT2, DMRG) as
-                               PDF + greppable text/ (see "ORCA manual" below)
+manual/orca/text/              ORCA 6.1 manual chapters, greppable, marked by
+                               section (see "ORCA manual" below)
+manual/anvil/                  cluster job-submission notes
 database/literature.csv        reference database (see schema at top of file)
 test/questdb/                  QUEST benchmark set — HELD OUT for validation,
                                never consulted while deciding (see "Databases")
@@ -41,7 +42,7 @@ logs/decisions.csv             append-only audit log, one row per decision
 
 ```json
 {
-  "mol_id": "Mo_otolyl_4",
+  "mol_id": "<mol_id>",
   "status": "running | converged | needs_review | abandoned",
   "attempt": 2,
   "max_attempts": 6,
@@ -50,7 +51,7 @@ logs/decisions.csv             append-only audit log, one row per decision
   "mults": "3,1",
   "nroots": "7,9",
   "actions_tried": ["initial", "rotate_130_128", "slowconv+soscf"],
-  "last_gbw": "runs/Mo_otolyl_4/attempt_01/Mo_otolyl_4.gbw",
+  "last_gbw": "runs/<mol_id>/attempt_01/<mol_id>.gbw",
   "notes": "free text, append don't overwrite"
 }
 ```
@@ -232,11 +233,16 @@ the large final NEVPT2/SOC production run needs one with a longer cap. Set
 
 ## ORCA manual (keywords beyond the template)
 
-`manual/orca/` holds the relevant manual chapters (CASSCF/RAS-ORMAS 6.1,
-NEVPT2 6.1, DMRG 6.1, CASSCF 6.0) as PDFs plus extracted text in
-`manual/orca/text/` — plain UTF-8, one `<<<PAGE N>>>` marker per PDF page.
-Regenerate with `code/orca_manual_extract.py` if PDFs are added (needs
-pypdf; the mining project's venv has it).
+`manual/orca/text/` holds the relevant ORCA 6.1 chapters as greppable plain
+UTF-8 — the model chemistries (CASSCF/RAS-ORMAS, ICE-CI, DMRG, NEVPT2,
+CASPT2, CASDFT, MRCI) and the essential elements every input needs (input
+format, coordinates, basics, parallel, SCF, basis sets, RI, numerical
+integration, relativistic). Each file marks headings with
+`<<<SECTION n.n.n>>>` and fences input examples between `<<<INPUT>>>` and
+`<<<END INPUT>>>`, so a hit can be cited by section and the examples found
+directly. Add a chapter in `CHAPTERS` and re-run
+`code/orca_manual_fetch.py`. See `manual/orca/README.md` for provenance and
+for the legacy PDF copies.
 
 You are not limited to the keywords already in the template. When the
 escalation ladder's fix for a category isn't working, or a molecule needs
@@ -249,7 +255,7 @@ under two rules:
   use spellings/blocks/values the manual actually shows. If it's not in
   these chapters, don't invent it — that's a `needs_review`, not a guess.
 - **Cite it.** The decisions.csv reasoning for any manual-sourced option
-  names the source, e.g. `shiftup 2.0 (manual 3.13 p.4)`.
+  names the source by section, e.g. `shiftup 2.0 (manual 3.13.3.1)`.
 
 Three injection points, all in `state.json`:
 

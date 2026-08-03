@@ -1,10 +1,10 @@
 """CLI entry point.
 
 Usage:
-    python -m casscf_agent run --mol-id Mo_otolyl_4     # one cycle, one molecule
-    python -m casscf_agent run-all                      # one cycle each, all running molecules
-    python -m casscf_agent loop                         # sweep repeatedly until none are "running"
-    python -m casscf_agent wait --mol-id Mo_otolyl_4    # block until the in-flight job finishes
+    python -m casscf_agent run --mol-id <mol_id>     # one cycle, one molecule
+    python -m casscf_agent run-all                   # one cycle each, all running molecules
+    python -m casscf_agent loop                      # sweep repeatedly until none are "running"
+    python -m casscf_agent wait --mol-id <mol_id>    # block until the in-flight job finishes
 
 `wait` is the notification hook for an interactive agent: launch it as a
 background task, and when the process exits (the job's JOB_FINISHED sentinel

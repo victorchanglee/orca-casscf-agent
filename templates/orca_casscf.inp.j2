@@ -45,10 +45,10 @@ end
 %maxcore {{ maxcore_mb | default(4000) }}
 
 {% if rotate_pairs %}
-{# ONE rotate statement listing every pair (manual 3.13 FeCl6 example).
-    Repeating `rotate {...} end` per pair is undocumented. Confirmed against
-    real output in Cr_otolyl_4 attempt_02, which echoed all three rotations
-    at cos(t)=0, sin(t)=1. A pair may carry an explicit `angle` (default 90). #}
+{# ONE rotate statement listing every pair, as manual 3.13 shows; repeating
+    `rotate {...} end` per pair is undocumented. Each pair is
+    {orb1,orb2,angle} with angle defaulting to 90 (a swap); the manual's
+    5-field {i,j,angle,spin1,spin2} form adds explicit spin operators. #}
 %scf
    rotate{% for pair in rotate_pairs %} {{ "{" }}{{ pair.orb1 }},{{ pair.orb2 }},{{ pair.angle | default(90) }}{{ "}" }}{% endfor %} end
 end
