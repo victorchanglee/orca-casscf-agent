@@ -77,6 +77,48 @@ def _energy_diverging(energy_history: list[list[float]]) -> bool:
     return deltas[-1] > deltas[0] and deltas[-1] > 1e-3
 
 
+# MaxRot caps the orbital-rotation *step size* for SuperCI_PT (manual 3.13.3.1,
+# mirrored in manual/orca/text/). ORCA's documented default is 0.2 and the
+# manual's own tightening example is 0.05. Tightening means taking smaller
+# steps, not freezing rotation: drive MaxRot toward zero and the orbitals stop
+# moving, so the calculation can never converge. This ladder therefore steps
+# down through the documented range and stops, handing off to switch_orbstep
+# rather than shrinking without bound.
+MAXROT_LADDER = ("0.05", "0.02", "0.01")
+
+
+def _next_maxrot(current: str | None) -> str | None:
+    """Next tighter MaxRot, or None once the documented range is exhausted."""
+    if current is None:
+        return MAXROT_LADDER[0]
+    try:
+        current_value = float(current)
+    except (TypeError, ValueError):
+        return MAXROT_LADDER[0]
+    for step in MAXROT_LADDER:
+        if float(step) < current_value:
+            return step
+    return None
+
+
+# Orbital optimizers, in the order the manual recommends escalating them
+# (3.13.3.1 / 3.13.3.2): SuperCI_PT is ORCA's default and, unlike
+# SuperCI/DIIS/KDIIS, is robust to active orbitals sitting at exactly 2.0 or
+# 0.0. TRAH is the manual's explicit first recommendation when the default
+# struggles. NR converges hard near the minimum but is a wildcard when
+# started far from it, so it comes last.
+ORBSTEP_LADDER = ("SuperCI_PT", "TRAH", "NR")
+
+
+def _next_orbstep(current: str | None) -> str:
+    """Next optimizer in the escalation order, wrapping at the end."""
+    try:
+        index = [s.lower() for s in ORBSTEP_LADDER].index((current or "SuperCI_PT").lower())
+    except ValueError:
+        return ORBSTEP_LADDER[1]  # unrecognized/explicit choice -> try TRAH
+    return ORBSTEP_LADDER[(index + 1) % len(ORBSTEP_LADDER)]
+
+
 def decide(
     state: MoleculeState,
     slurm_state: str | None,
@@ -272,14 +314,15 @@ def decide(
     # C. Not converged, orbitals otherwise chemically reasonable.
     if not orca.casscf_converged and not bad:
         prior_c = state.diagnosis_history.count(Diagnosis.CASSCF_NOT_CONVERGED_CLEAN_ORBITALS.value)
-        if prior_c % 2 == 0:
-            new_maxrot = "1e-10" if not state.maxrot else str(float(state.maxrot) / 10)
+        new_maxrot = _next_maxrot(state.maxrot)
+        if prior_c % 2 == 0 and new_maxrot is not None:
             return Decision(
                 Diagnosis.CASSCF_NOT_CONVERGED_CLEAN_ORBITALS, Action.REDUCE_MAXROT,
-                "CASSCF not converged but active-space occupations look chemically reasonable; reducing MaxRot.",
+                "CASSCF not converged but active-space occupations look chemically reasonable; "
+                f"capping the orbital-rotation step at MaxRot {new_maxrot}.",
                 state_updates={"maxrot": new_maxrot},
             )
-        new_orbstep = "NR" if (state.orbstep or "SuperCI") == "SuperCI" else "SuperCI"
+        new_orbstep = _next_orbstep(state.orbstep)
         return Decision(
             Diagnosis.CASSCF_NOT_CONVERGED_CLEAN_ORBITALS, Action.SWITCH_ORBSTEP,
             f"CASSCF still not converged; switching orbstep to {new_orbstep}.",
