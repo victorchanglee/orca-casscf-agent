@@ -127,19 +127,26 @@ end
 {% for line in extra_casscf_lines | default([]) %}
 {{ line }}
 {% endfor %}
-{% if do_soc | default(false) or do_ssc | default(false) %}
-{# manual 3.13: magnetic properties are requested in the `rel` subblock of
-    %casscf -- DoSOC (spin-orbit coupling and ZFS), DoSSC (spin-spin
-    coupling), gtensor, DoDTensor. #}
+{% if do_soc | default(false) or do_ssc | default(false) or do_gtensor | default(false) or do_dtensor | default(false) %}
+{# manual 3.13: magnetic properties live in the `rel` subblock of %casscf.
+    Each is requested independently and every one defaults OFF -- DoSOC and
+    DoSSC turn on the underlying coupling, while gtensor and DoDTensor are
+    separate property calculations on top of it. Asking for SOC must not
+    silently also compute a g-tensor and a D-tensor. Note gtensor/DoDTensor
+    are only meaningful with the corresponding coupling enabled. #}
 rel
 {% if do_soc | default(false) %}
    dosoc true
-   gtensor true
 {% endif %}
 {% if do_ssc | default(false) %}
    DoSSC true
 {% endif %}
+{% if do_gtensor | default(false) %}
+   gtensor true
+{% endif %}
+{% if do_dtensor | default(false) %}
    DoDTensor true
+{% endif %}
 end
 {% endif %}
 end

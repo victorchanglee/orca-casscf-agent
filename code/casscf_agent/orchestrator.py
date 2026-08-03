@@ -50,6 +50,8 @@ def _build_input_context(mol_id: str, st: MoleculeState, xyz_filename: str) -> d
         "do_nevpt2": st.do_nevpt2,
         "do_soc": st.do_soc,
         "do_ssc": st.do_ssc,
+        "do_gtensor": st.do_gtensor,
+        "do_dtensor": st.do_dtensor,
     }
     missing = [k for k in REQUIRED_INPUT_FIELDS if ctx.get(k) is None]
     if missing:

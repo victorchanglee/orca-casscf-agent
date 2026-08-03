@@ -87,13 +87,19 @@ class MoleculeState:
     nprocs: int = 16
     maxcore_mb: int = 4000
     do_nevpt2: bool = True
-    # SOC and spin-spin coupling are opt-in per molecule: enable do_soc when
-    # strong spin-orbit effects are expected (heavier metals, g-tensor/ZFS
-    # targets), do_ssc when spin-spin coupling is expected to matter
-    # (S >= 1 with ZFS of interest, especially 3d metals where the SS
-    # contribution to D can rival SOC).
+    # Everything in the %casscf `rel` subblock is opt-in per molecule, and
+    # each is requested independently -- asking for a coupling must not
+    # silently also compute properties on top of it, since those cost time
+    # and change the output.
+    #   do_soc     spin-orbit coupling (heavier metals, ZFS/relativistic states)
+    #   do_ssc     spin-spin coupling (S >= 1 with ZFS of interest, especially
+    #              3d metals where the SS contribution to D can rival SOC)
+    #   do_gtensor EPR g-tensor      -- needs do_soc to be meaningful
+    #   do_dtensor ZFS D-tensor      -- needs do_soc and/or do_ssc
     do_soc: bool = False
     do_ssc: bool = False
+    do_gtensor: bool = False
+    do_dtensor: bool = False
 
     def to_dict(self) -> dict:
         d = asdict(self)

@@ -1,0 +1,22 @@
+{
+  "_provenance": "Active space chosen WITHOUT consulting test/questdb/questdb/questdb.csv, which is the held-out benchmark this run will be scored against. Grounded in literature.csv entry W2099962686-f (formaldehyde, Feixas/Vandenbussche/Bultinck/Matito/Sola, PCCP 2011, doi:10.1039/c1cp22239b): CAS(6,5) = C-O sigma/sigma* and pi/pi* pairs + one oxygen lone pair n. Acetaldehyde is formaldehyde with one H replaced by methyl, so the carbonyl chromophore that CAS spans is the same. Cross-checked against W4390897913-a (cyclobutanone, CAS(8,8)), which extends the same carbonyl core with ring C-C sigma bonds for Norrish photochemistry -- not needed here, where the target is the low-lying n->pi* and pi->pi* vertical excitations.",
+  "nel": 6,
+  "norb": 5,
+  "mults": "1",
+  "nroots": "3",
+  "charge": 0,
+  "mult_ground": 1,
+  "basis": "aug-cc-pVTZ",
+  "rel_method": "",
+  "nprocs": 1,
+  "maxcore_mb": 8000,
+  "mem": "12G",
+  "partition": "shared",
+  "walltime": "01:00:00",
+  "do_nevpt2": true,
+  "do_soc": false,
+  "do_ssc": false,
+  "_basis_note": "aug-cc-pVTZ: diffuse functions matter for the states just above the n->pi* valence transition. No relativistic treatment (C/H/O only), so rel_method is deliberately empty rather than the template's DKH default.",
+  "_geometry": "test/questdb/questdb/structures/acetaldehyde.xyz, whose header records CC3(Full)/aug-cc-pVTZ as its optimisation level.",
+  "_resources": "Serial (nprocs=1). Parallel runs abort in MPI_Win_allocate_shared with MPI_ERR_INTERN on this cluster, identically for ORCA 6.0.0+OpenMPI 4.1.6 (exactly matched) and 6.1.0+4.1.6, so it is the node's shared-memory/one-sided MPI environment rather than a version mismatch. These QUEST molecules are small enough that serial is viable; revisit MPI before attempting the larger ones (naphthalene, octatetraene). %maxcore raised to 8000 MB since it is now a single process."
+}

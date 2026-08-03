@@ -153,14 +153,19 @@ def decide(
         )
 
     # A. SLURM-level failure. Rule A's fix (more mem/time) only makes sense
-    # for jobs the scheduler killed (OOM, timeout, node failure). A generic
-    # FAILED state where ORCA itself reported an error termination is an
-    # input/program problem — more resources won't fix it, so it goes to
-    # needs_review with the error excerpt instead.
+    # for jobs the scheduler killed (OOM, timeout, node failure). An ORCA
+    # error termination is an input/program/environment problem — more
+    # resources won't fix it, so it goes to needs_review with the excerpt.
+    #
+    # Deliberately NOT conditioned on the SLURM state. ORCA can abort and
+    # still exit 0 (a broken `module load` leaves mpirun missing, ORCA dies
+    # in Startup, the job script records exit 0 and SLURM reports COMPLETED).
+    # Gating this on FAILED let such a run fall through to rule C, which read
+    # "no CASSCF convergence line" as a chemistry problem and started
+    # tightening MaxRot on a job that never actually ran — burning every
+    # attempt on a calculation that could not converge because it never began.
     if (
-        slurm_state is not None
-        and slurm_state.startswith("FAILED")
-        and orca is not None
+        orca is not None
         and orca.error_termination
         # A recognizable convergence failure still belongs to rules B/C
         # below, even though ORCA exits non-zero for those too.
@@ -169,7 +174,8 @@ def decide(
     ):
         return Decision(
             Diagnosis.UNHANDLED, Action.FLAG_NEEDS_REVIEW,
-            f"job FAILED with an ORCA error termination (not a resource issue): {orca.error_message}",
+            f"ORCA error termination (not a resource issue, SLURM said {slurm_state}): "
+            f"{orca.error_message}",
             stop=True,
         )
 

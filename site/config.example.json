@@ -7,9 +7,10 @@
 
   "orca_bin": "/absolute/path/to/orca",
 
+  "_module_load_lines_note": "Run verbatim in the job script, in order. If the cluster uses a hierarchical module system, load the compiler in the SAME line or before the MPI it provides -- `module purge` drops the compiler, after which the MPI module silently becomes unloadable and the job dies with 'mpirun: command not found'.",
   "module_load_lines": [
     "module purge",
-    "module load openmpi/x.y.z"
+    "module load compiler/x.y.z mpi/x.y.z"
   ],
 
   "default_partition": "name-of-a-general-purpose-partition",

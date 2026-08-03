@@ -17,9 +17,19 @@ from pathlib import Path
 
 SCF_CONVERGED_RE = re.compile(r"SCF CONVERGED")
 SCF_NOT_CONVERGED_RE = re.compile(r"SCF NOT CONVERGED")
-# ORCA 6.1 prints "THE CAS-SCF ENERGY   HAS CONVERGED"; older versions/docs
-# say "THE CASSCF CALCULATION HAS CONVERGED". Match both.
-CASSCF_CONVERGED_RE = re.compile(r"THE CAS-?SCF (?:CALCULATION|ENERGY)\s+HAS CONVERGED")
+# ORCA signals CASSCF convergence with several different nouns depending on
+# version and on which criterion was met:
+#   "THE CASSCF CALCULATION HAS CONVERGED"  (older versions / CLAUDE.md)
+#   "THE CAS-SCF ENERGY   HAS CONVERGED"    (energy criterion, ETol)
+#   "THE CAS-SCF GRADIENT HAS CONVERGED"    (gradient criterion, GTol)
+# All three mean converged -- manual 3.13.2.1 defines convergence as the
+# energy no longer changing OR the orbital gradient reaching GTol, so the
+# gradient banner is a success, not a partial result. Missing GRADIENT made
+# a real converged 6.1.0 run parse as casscf_converged=False, which sent a
+# finished calculation back around the escalation ladder.
+CASSCF_CONVERGED_RE = re.compile(
+    r"THE CAS-?SCF (?:CALCULATION|ENERGY|GRADIENT)\s+HAS CONVERGED"
+)
 # Evidence the CASSCF iterations actually started — the bare word "CASSCF"
 # is not enough, it appears in ORCA's contributor banner on every run.
 CASSCF_STARTED_RE = re.compile(r"(CAS-?SCF ITERATIONS|MACRO-ITERATION)", re.IGNORECASE)

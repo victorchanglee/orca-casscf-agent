@@ -14,16 +14,27 @@ Expected molecules/<mol_id>.json:
   "metal_center": "Mo", "d_electron_count": "d2",
   "ligand_keywords": ["tolyl", "aryl"],
   "basis": "cc-pVTZ-DK", "rel_method": "DKH",
-  "nprocs": 16, "maxcore_mb": 4000,
+  "nprocs": 16, "maxcore_mb": 4000, "mem": "64G",
   "max_attempts": 6,
-  "do_soc": false, "do_ssc": false
+  "do_soc": false, "do_ssc": false,
+  "do_gtensor": false, "do_dtensor": false
 }
 
-do_soc / do_ssc default off. Enable do_soc for molecules with expected
-strong spin-orbit coupling (4d/5d metals, g-tensor or SOC-dominated ZFS
-targets); enable do_ssc when spin-spin coupling is suspected to be strong
-(S >= 1 systems where the SS contribution to zero-field splitting matters,
-notably 3d metals).
+Keep `mem` consistent with nprocs * maxcore_mb plus headroom: ORCA's
+%maxcore is per process, so those two together are what the job actually
+needs. Over-requesting is not free -- on a non-exclusive partition the
+charge is the larger of cores requested and memory fraction, so an oversized
+--mem silently inflates both the cost and the queue wait.
+
+Everything in the %casscf `rel` subblock defaults OFF and is requested
+independently, so a magnetic property is only ever computed because it was
+asked for. Enable do_soc for molecules with expected strong spin-orbit
+coupling (4d/5d metals, SOC-dominated ZFS targets); do_ssc when spin-spin
+coupling is suspected to be strong (S >= 1 systems where the SS contribution
+to zero-field splitting matters, notably 3d metals). do_gtensor (EPR
+g-tensor) and do_dtensor (ZFS D-tensor) are separate property calculations
+layered on top: they are only meaningful with the corresponding coupling
+enabled, and are not implied by it.
 """
 
 from __future__ import annotations
@@ -85,9 +96,12 @@ def init_state(mol_id: str) -> MoleculeState:
         rel_method=meta.get("rel_method"),
         nprocs=meta.get("nprocs", 16),
         maxcore_mb=meta.get("maxcore_mb", 4000),
+        mem=meta.get("mem"),
         partition=meta.get("partition"),
         walltime=meta.get("walltime"),
         do_nevpt2=meta.get("do_nevpt2", True),
         do_soc=meta.get("do_soc", False),
         do_ssc=meta.get("do_ssc", False),
+        do_gtensor=meta.get("do_gtensor", False),
+        do_dtensor=meta.get("do_dtensor", False),
     )
