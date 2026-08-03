@@ -14,6 +14,8 @@ __pycache__/
 # Console output from background agent runs
 logs/nohup_*.log
 
-# ORCA manual chapters — copyrighted, keep local only
-# (regenerate text/ with code/orca_manual_extract.py)
-orca_manual/
+# ORCA manual chapters are tracked (see orca_manual/README.md). They are
+# copyrighted by FACCTs GmbH / the ORCA developers and are kept here only
+# because this repository is private — do not make it public without first
+# removing them from the working tree AND rewriting them out of history.
+# Regenerate text/ with code/orca_manual_extract.py.
