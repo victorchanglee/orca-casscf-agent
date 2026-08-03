@@ -20,9 +20,7 @@ end
 
 {% if rotate_pairs %}
 %scf
-{% for pair in rotate_pairs %}
-   rotate {{ "{" }}{{ pair.orb1 }},{{ pair.orb2 }},{{ pair.angle | default(90) }}{{ "}" }} end
-{% endfor %}
+   rotate{% for pair in rotate_pairs %} {{ "{" }}{{ pair.orb1 }},{{ pair.orb2 }},{{ pair.angle | default(90) }}{{ "}" }}{% endfor %} end
 end
 {% endif %}
 {% if extra_input_blocks %}
