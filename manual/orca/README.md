@@ -1,7 +1,7 @@
 # ORCA manual chapters
 
 Reference chapters used by the agent to verify keyword syntax before putting
-an option in an input file (see the "ORCA manual" section of `../CLAUDE.md`).
+an option in an input file (see the "ORCA manual" section of `../../CLAUDE.md`).
 
 | chapter | version |
 | --- | --- |

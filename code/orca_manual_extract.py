@@ -1,10 +1,10 @@
-"""Extract the ORCA manual PDFs in orca_manual/ to greppable text.
+"""Extract the ORCA manual PDFs in manual/orca/ to greppable text.
 
 The agent consults these when it wants a CASSCF/NEVPT2 keyword or block that
 isn't already in templates/orca_casscf.inp.j2 — ORCA syntax is verified
 against the manual, never guessed (see "ORCA manual" in CLAUDE.md).
 
-Output goes to orca_manual/text/<pdf stem>.txt with an <<<PAGE N>>> marker
+Output goes to manual/orca/text/<pdf stem>.txt with an <<<PAGE N>>> marker
 per page, so a grep hit can be traced back to the PDF page. Control
 characters that make grep treat the file as binary are stripped.
 
@@ -21,7 +21,7 @@ from pathlib import Path
 from pypdf import PdfReader
 
 BASE_DIR = Path(__file__).resolve().parents[1]
-MANUAL_DIR = BASE_DIR / "orca_manual"
+MANUAL_DIR = BASE_DIR / "manual" / "orca"
 TEXT_DIR = MANUAL_DIR / "text"
 
 # Everything below 0x20 except \n and \t; plus DEL. These are what make

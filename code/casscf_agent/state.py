@@ -48,7 +48,7 @@ class MoleculeState:
     rotate_pairs: list[dict] | None = None
 
     # Free-form pass-throughs for keywords/blocks the template has no field
-    # for. Syntax must be verified against orca_manual/text/ first — see
+    # for. Syntax must be verified against manual/orca/text/ first — see
     # "ORCA manual" in CLAUDE.md. Both persist across attempts (like
     # extra_convergence_keywords, unlike one-shot rotate_pairs); clear them
     # in state.json when no longer wanted.

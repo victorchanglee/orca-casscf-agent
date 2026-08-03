@@ -28,7 +28,7 @@ runs/<mol_id>/attempt_NN/      one folder per submission attempt
 runs/<mol_id>/state.json       status + full history for this molecule
 templates/orca_casscf.inp.j2   input template
 templates/job.sbatch.j2        SLURM template
-orca_manual/                   ORCA manual chapters (CASSCF, NEVPT2, DMRG) as
+manual/orca/                   ORCA manual chapters (CASSCF, NEVPT2, DMRG) as
                                PDF + greppable text/ (see "ORCA manual" below)
 database/literature.csv        reference database (see schema at top of file)
 test/questdb/                  QUEST benchmark set — HELD OUT for validation,
@@ -189,7 +189,7 @@ Two sources may ground chemistry decisions during a run:
 
 - `database/literature.csv` — analogous-system precedent (rule F and the
   convergence sanity check).
-- `orca_manual/` — ORCA keyword syntax (see "ORCA manual" below).
+- `manual/orca/` — ORCA keyword syntax (see "ORCA manual" below).
 
 `test/questdb/` is a **held-out validation set and must never be consulted
 while deciding** — not for active-space sizing, not for expansion choices,
@@ -229,9 +229,9 @@ sidecar or in `state.json`.
 
 ## ORCA manual (keywords beyond the template)
 
-`orca_manual/` holds the relevant manual chapters (CASSCF/RAS-ORMAS 6.1,
+`manual/orca/` holds the relevant manual chapters (CASSCF/RAS-ORMAS 6.1,
 NEVPT2 6.1, DMRG 6.1, CASSCF 6.0) as PDFs plus extracted text in
-`orca_manual/text/` — plain UTF-8, one `<<<PAGE N>>>` marker per PDF page.
+`manual/orca/text/` — plain UTF-8, one `<<<PAGE N>>>` marker per PDF page.
 Regenerate with `code/orca_manual_extract.py` if PDFs are added (needs
 pypdf; the mining project's venv has it).
 
@@ -242,7 +242,7 @@ alternative CI solvers, frozen-core changes, ...), you may use any option —
 under two rules:
 
 - **Verify syntax in the manual first, never guess.** Grep
-  `orca_manual/text/` for the keyword, read the surrounding page, and only
+  `manual/orca/text/` for the keyword, read the surrounding page, and only
   use spellings/blocks/values the manual actually shows. If it's not in
   these chapters, don't invent it — that's a `needs_review`, not a guess.
 - **Cite it.** The decisions.csv reasoning for any manual-sourced option
