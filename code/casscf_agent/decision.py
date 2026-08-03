@@ -237,23 +237,40 @@ def decide(
     # resubmit an identical input and waste an attempt.
     if orca.scf_converged is False:
         prior_scf_failures = state.diagnosis_history.count(Diagnosis.SCF_NOT_CONVERGED.value)
-        if prior_scf_failures >= 2:
+        if prior_scf_failures >= 3:
             return Decision(
                 Diagnosis.SCF_NOT_CONVERGED, Action.FLAG_NEEDS_REVIEW,
-                "SCF still not converging after SlowConv and SOSCF+raised MAXITER; not guessing further keywords.",
+                "SCF still not converging after VerySlowConv and SOSCF+raised MAXITER; "
+                "not guessing further keywords.",
                 stop=True,
             )
         effective = state.extra_convergence_keywords or "SlowConv"  # template default
-        if "SlowConv" not in effective:
+        # SlowConv and VerySlowConv are alternative settings of the same solver
+        # parameters (manual 2.6), so the second replaces the first rather than
+        # joining it. Test for VerySlowConv first: "SlowConv" is a substring of
+        # it, so the looser check would match an already-escalated input.
+        if "VerySlowConv" not in effective:
+            if "SlowConv" not in effective:
+                return Decision(
+                    Diagnosis.SCF_NOT_CONVERGED, Action.ADD_SLOWCONV,
+                    "SCF did not converge before CASSCF started; adding SlowConv.",
+                    state_updates={"extra_convergence_keywords": (effective + " SlowConv").strip()},
+                )
+            # manual 2.6: SlowConv targets "difficult cases -- most transition
+            # metal complexes"; VerySlowConv is the documented next step for
+            # "very difficult cases", which is where this project's systems sit.
             return Decision(
                 Diagnosis.SCF_NOT_CONVERGED, Action.ADD_SLOWCONV,
-                "SCF did not converge before CASSCF started; adding SlowConv.",
-                state_updates={"extra_convergence_keywords": (effective + " SlowConv").strip()},
+                "SCF not converging with SlowConv (in effect via the template default); "
+                "escalating to VerySlowConv.",
+                state_updates={
+                    "extra_convergence_keywords": effective.replace("SlowConv", "VerySlowConv").strip()
+                },
             )
         if "SOSCF" not in effective:
             return Decision(
                 Diagnosis.SCF_NOT_CONVERGED, Action.ADD_SOSCF_RAISE_MAXITER,
-                "SCF not converging with SlowConv (in effect via the template default); adding SOSCF and raising SCF MAXITER to 2000.",
+                "SCF not converging with VerySlowConv; adding SOSCF and raising SCF MAXITER to 2000.",
                 state_updates={
                     "extra_convergence_keywords": (effective + " SOSCF").strip(),
                     "scf_maxiter": 2000,
@@ -261,7 +278,8 @@ def decide(
             )
         return Decision(
             Diagnosis.SCF_NOT_CONVERGED, Action.FLAG_NEEDS_REVIEW,
-            "SCF not converging with SlowConv and SOSCF already in effect; not guessing further keywords.",
+            "SCF not converging with VerySlowConv and SOSCF already in effect; "
+            "not guessing further keywords.",
             stop=True,
         )
 

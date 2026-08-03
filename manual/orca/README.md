@@ -8,16 +8,41 @@ sources.
 
 ## HTML-sourced (current, preferred)
 
-Fetched from the ORCA 6.1 manual at `orca-manual.mpi-muelheim.mpg.de`:
+Fetched from the ORCA 6.1 manual at `orca-manual.mpi-muelheim.mpg.de`, in two
+groups.
 
-| chapter | file stem |
+**Model chemistries** — the methods the agent chooses between:
+
+| § | topic |
 | --- | --- |
-| 3.13 Complete and Incomplete Active Space SCF (CASSCF and RAS/ORMAS) | `3.13 CASSCF and RAS-ORMAS (ORCA 6.1)` |
-| 3.14 Iterative Configuration Expansion CI (ICE-CI) | `3.14 ICE-CI (ORCA 6.1)` |
-| 3.15 Density Matrix Renormalization Group (DMRG) | `3.15 DMRG (ORCA 6.1)` |
-| 3.16 N-Electron Valence State Perturbation Theory (NEVPT2) | `3.16 NEVPT2 (ORCA 6.1)` |
-| 3.17 Complete Active Space Perturbation Theory (CASPT2, CASPT2-K) | `3.17 CASPT2 (ORCA 6.1)` |
-| 3.18 CAS-DFT | `3.18 CASDFT (ORCA 6.1)` |
+| 3.13 | Complete and Incomplete Active Space SCF (CASSCF and RAS/ORMAS) |
+| 3.14 | Iterative Configuration Expansion CI (ICE-CI) |
+| 3.15 | Density Matrix Renormalization Group (DMRG) |
+| 3.16 | N-Electron Valence State Perturbation Theory (NEVPT2) |
+| 3.17 | Complete Active Space Perturbation Theory (CASPT2, CASPT2-K) |
+| 3.18 | CAS-DFT |
+| 3.19 | MRCI |
+
+**Essential elements** — the machinery every input needs regardless of
+method. This is what grounds the keywords on the `!` simple-input line:
+
+| § | topic |
+| --- | --- |
+| 2.1 | Input format |
+| 2.2 | Coordinates (the `* xyzfile charge mult file` geometry line) |
+| 2.3 | Basics |
+| 2.5 | Parallel (`%PAL NPROCS`) |
+| 2.6 | SCF (`SlowConv`, `VerySlowConv`, `SOSCF`, `TRAH`) |
+| 2.7 | Basis sets |
+| 2.8 | RI approximations (`RIJCOSX`, `AutoAux`) |
+| 2.9 | Numerical integration (`DEFGRID1/2/3`) |
+| 2.12 | Relativistic (`DKH`, `x2c`, `picturechange`) |
+
+Section numbers in the filenames are read back from each page's own top
+heading rather than hardcoded, so an ORCA renumbering shows up in the
+filename instead of silently making the label wrong. The fetcher also
+deletes any same-version file it did not just write, so a renumbered chapter
+does not leave a stale duplicate behind.
 
 Each file starts with a `<<<SOURCE url>>>` line, marks every heading with
 `<<<SECTION n.n.n>>>`, and fences input examples between `<<<INPUT>>>` and
@@ -46,15 +71,16 @@ themselves are kept for reading page context around a hit, and
 `code/orca_manual_extract.py` (needs `pypdf`) regenerates their text if a
 page-numbered citation is ever needed again.
 
-## Coverage gap
+## Coverage
 
-These chapters cover the CASSCF/post-CASSCF methods, not the whole manual.
-`templates/orca_casscf.inp.j2` emits four things that are **not** grounded
-here — the `cc-pVTZ-DK` basis, `SlowConv`, `DEFGRID2` and `xyzfile` — which
-live in the basis-set, SCF-convergence, grid and input-format chapters.
-They are trusted on the strength of converged production runs, not the
-manual. Add those chapters to `CHAPTERS` in `code/orca_manual_fetch.py` to
-close the gap.
+Every keyword `templates/orca_casscf.inp.j2` can emit is grounded in these
+chapters (47 of 47 at last check). Adding a chapter is one line in
+`CHAPTERS` in `code/orca_manual_fetch.py`.
+
+This is still a subset of the manual, chosen to cover what this project
+actually emits — not geometry optimisation, frequencies, solvation, or the
+single-reference correlation methods. A keyword from outside these chapters
+is a `needs_review`, not a guess.
 
 ## Copyright
 

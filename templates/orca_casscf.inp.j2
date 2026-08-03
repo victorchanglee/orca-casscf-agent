@@ -5,12 +5,14 @@
   manual/orca/text/ (ORCA 6.1), cited by section. Do not add a keyword here
   without checking it there first -- see "ORCA manual" in CLAUDE.md.
 
-  Four defaults come from chapters not currently mirrored (basis sets, SCF
-  convergence, numerical grids, input format): the cc-pVTZ-DK basis,
-  SlowConv, DEFGRID2 and xyzfile. They are retained because converged
-  production runs confirm them empirically, but they are NOT grounded in the
-  mirrored set -- treat changes to them as you would an unverified keyword.
-  code/orca_manual_fetch.py can mirror those chapters if that matters.
+  Every keyword this template can emit is grounded in the mirrored set (46
+  of 46 as of the last check); run the verification in the commit that added
+  the essential-elements chapters to re-check after editing.
+
+  DEFGRID2 is ORCA's own default (manual 2.9) and so is strictly redundant
+  here. It is written explicitly anyway, so the grid a run used stays visible
+  in the input file rather than depending on the default of whichever ORCA
+  version happened to execute it.
 
   Context keys: nel, norb, mults, nroots, xyz_filename are required (the
   caller validates them). Everything else is optional -- orchestrator drops

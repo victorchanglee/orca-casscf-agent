@@ -35,17 +35,43 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parents[1]
 TEXT_DIR = BASE_DIR / "manual" / "orca" / "text"
 
-MANUAL_BASE = "https://orca-manual.mpi-muelheim.mpg.de/contents/modelchemistries"
+MANUAL_BASE = "https://orca-manual.mpi-muelheim.mpg.de/contents"
 
-# Chapter file stem -> page name under MANUAL_BASE.
+# Output file stem -> page path under MANUAL_BASE.
+#
+# Two groups. The modelchemistries pages cover the CASSCF family the agent
+# chooses between; the essentialelements pages cover the machinery every
+# input needs regardless of method (input format, geometry, basis sets, SCF
+# convergence, RI, grids, parallelism, relativistic treatment). The second
+# group is what grounds the keywords on the `!` simple-input line -- without
+# it, things like SlowConv, DEFGRID2 and the basis name are unverifiable.
+# Short label -> page path. The chapter NUMBER is not written here: it is
+# read back from the page's own top heading (see _section_number), so a
+# renumbering in a future ORCA release shows up in the filenames instead of
+# silently making these labels lie.
 CHAPTERS = {
-    "3.13 CASSCF and RAS-ORMAS (ORCA 6.1)": "CASSCF.html",
-    "3.14 ICE-CI (ORCA 6.1)": "iceci.html",
-    "3.15 DMRG (ORCA 6.1)": "dmrg.html",
-    "3.16 NEVPT2 (ORCA 6.1)": "NEVPT2.html",
-    "3.17 CASPT2 (ORCA 6.1)": "caspt2.html",
-    "3.18 CASDFT (ORCA 6.1)": "casdft.html",
+    # Model chemistries -- the methods the agent chooses between.
+    "CASSCF and RAS-ORMAS": "modelchemistries/CASSCF.html",
+    "ICE-CI": "modelchemistries/iceci.html",
+    "DMRG": "modelchemistries/dmrg.html",
+    "NEVPT2": "modelchemistries/NEVPT2.html",
+    "CASPT2": "modelchemistries/caspt2.html",
+    "CASDFT": "modelchemistries/casdft.html",
+    "MRCI": "modelchemistries/mrci.html",
+    # Essential elements -- the machinery every input needs regardless of
+    # method. This is what grounds the keywords on the `!` simple-input line.
+    "Input format": "essentialelements/input.html",
+    "Coordinates": "essentialelements/coordinates.html",
+    "Basics": "essentialelements/basics.html",
+    "Parallel": "essentialelements/parallel.html",
+    "SCF": "essentialelements/scf.html",
+    "Basis sets": "essentialelements/basisset.html",
+    "RI approximations": "essentialelements/RI.html",
+    "Numerical integration": "essentialelements/numericalintegration.html",
+    "Relativistic": "essentialelements/relativistic.html",
 }
+
+MANUAL_VERSION = "ORCA 6.1"
 
 
 def _ssl_context() -> ssl.SSLContext:
@@ -192,15 +218,36 @@ def convert(page_html: str, source_url: str) -> str:
     return f"<<<SOURCE {source_url}>>>\n\n{body}"
 
 
+def _section_number(text: str) -> str | None:
+    """The chapter's own number, from the first <<<SECTION n...>>> marker."""
+    match = re.search(r"<<<SECTION ([\d.]+)>>>", text)
+    return match.group(1).rstrip(".") if match else None
+
+
 def main() -> int:
     TEXT_DIR.mkdir(parents=True, exist_ok=True)
-    for stem, page in CHAPTERS.items():
+    written: list[Path] = []
+    for label, page in CHAPTERS.items():
         url = f"{MANUAL_BASE}/{page}"
         print(f"fetching {url}")
         text = convert(_fetch(url), url)
+        number = _section_number(text)
+        stem = f"{number} {label} ({MANUAL_VERSION})" if number else f"{label} ({MANUAL_VERSION})"
         out = TEXT_DIR / f"{stem}.txt"
         out.write_text(text, encoding="utf-8")
+        written.append(out)
         print(f"  -> {out.name}  ({len(text.splitlines())} lines)")
+
+    # Chapters renumber between ORCA releases, which would otherwise leave the
+    # old number behind as a stale duplicate next to the new one.
+    stale = [
+        p
+        for p in TEXT_DIR.glob(f"*({MANUAL_VERSION}).txt")
+        if p not in written
+    ]
+    for path in stale:
+        print(f"removing superseded {path.name}")
+        path.unlink()
     return 0
 
 
