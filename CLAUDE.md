@@ -243,9 +243,26 @@ something if the agent could not see QUEST while choosing; consulting it
 during a run turns the benchmark into a self-fulfilling check. Use it only
 after the fact, to score finished results.
 
-If a QUEST number would have changed a decision, that is a sign the fact
-belongs in `literature.csv` with its own primary citation — add it there
-rather than reaching into `test/`.
+Holding QUEST out of `test/` is not enough on its own: it also has to stay
+out of `literature.csv`, which the agent *is* allowed to read. **No row in
+`literature.csv` may be sourced from a QUEST-series paper** (Loos,
+Jacquemin, Scemama, Boggio-Pasqua, Caffarel et al. — the "mountaineering
+strategy"/"Reference Energies for…" series, and anything else aggregated by
+QUESTDB). Such a row re-imports the benchmark through the front door: the
+agent reads the reference active space and TBE for a molecule it is about to
+be scored on, and the score becomes circular.
+
+This is not hypothetical — 15 rows mined from two QUEST papers were removed
+on 2026-08-03 for exactly this reason, covering 14 held-out molecules
+(benzene, pyrazine, glyoxal, tetrazine, …) complete with their TBE values.
+
+So: if a QUEST number would have changed a decision, cite an **independent**
+primary source for that fact — a paper that is not part of the QUEST series
+— and add *that* to `literature.csv`. If the only source is QUEST itself,
+the honest outcome is `needs_review`, not a re-import under a different
+citation. A molecule being *named* in both files is fine and expected
+(benzene has been studied independently many times); what must never be
+shared is a QUEST paper as the source.
 
 ## SLURM partitions and walltime
 
