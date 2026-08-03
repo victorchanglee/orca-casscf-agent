@@ -173,6 +173,37 @@ def run_cycle(mol_id: str, poll_interval: int = config.POLL_INTERVAL_SECONDS) ->
         state.save_state(st)
 
     sacct_state = slurm.wait_for_job(job_id, poll_interval, work_dir=adir)
+    return record_attempt(mol_id, attempt_no, sacct_state, st)
+
+
+def record_attempt(
+    mol_id: str,
+    attempt_no: int | None = None,
+    sacct_state: str | None = None,
+    st: MoleculeState | None = None,
+) -> MoleculeState:
+    """Step 5-7 for a finished attempt: parse, decide, update state, log.
+
+    Split out of run_cycle so the submit-and-analyse-separately path
+    (submit_attempt.py, where the driving session keeps decision authority)
+    can still persist its outcome. Without this the attempt stays
+    `status: running` with a stale current_job_id, last_gbw never gets set —
+    losing orbital continuity for the next attempt — and no decisions.csv row
+    is written, which is the audit trail CLAUDE.md relies on in place of
+    human sign-off.
+
+    Safe to call on an attempt whose job has already finished; it re-reads
+    the .out from disk rather than assuming anything is still in flight.
+    """
+    st = st or _load_or_init(mol_id)
+    attempt_no = attempt_no if attempt_no is not None else st.attempt
+    adir = attempt_dir(mol_id, attempt_no)
+    output_file = f"{mol_id}.out"
+    if sacct_state is None and st.current_job_id:
+        try:
+            sacct_state = slurm.sacct_state(st.current_job_id)
+        except slurm.SlurmError:
+            sacct_state = None
 
     # Parse the output even on SLURM-reported failure: a FAILED state with
     # an ORCA error termination in the .out is an input/program problem,

@@ -1,0 +1,2 @@
+timestamp,mol_id,attempt,diagnosis,action_taken,reasoning
+2026-08-03T22:37:48+00:00,acetaldehyde,1,wrong_orbital_character,flag_needs_review,"active-space NOON(s) [1.98617] solidly outside the multi-configurational window suggest a wrong-character orbital, but composition data / expected metal / a converged .gbw to rotate from aren't all available; not guessing a rotation pair."
