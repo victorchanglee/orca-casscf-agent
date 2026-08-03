@@ -24,6 +24,8 @@ infrastructure failure outside the ladder.
 
 ```
 molecules/<mol_id>.xyz         input geometry, one file per molecule
+molecules/<mol_id>.json        initial active space etc., written from
+                               literature.csv (see "Starting a new molecule")
 runs/<mol_id>/attempt_NN/      one folder per submission attempt
 runs/<mol_id>/state.json       status + full history for this molecule
 templates/orca_casscf.inp.j2   input template
@@ -58,6 +60,48 @@ logs/decisions.csv             append-only audit log, one row per decision
 
 Read this file at the start of every cycle. If it doesn't exist, this is
 attempt 0 — create it.
+
+## Starting a new molecule: the sidecar
+
+A geometry alone is not enough to start. `molecules/<mol_id>.xyz` needs a
+`molecules/<mol_id>.json` sidecar giving at minimum `nel`, `norb`, `mults`
+and `nroots`; `molecule_setup` refuses to run without it rather than invent
+an active space. Everything else in the sidecar is optional and falls back
+to a default (`charge` 0, `basis`, `rel_method`, `nprocs`, `maxcore_mb`,
+`max_attempts`, `partition`, `walltime`, `do_nevpt2` on, `do_soc`/`do_ssc`
+off).
+
+**You write that sidecar, from `database/literature.csv`.** Start with:
+
+```
+python -m casscf_agent propose --mol-id <mol_id> [--d-count d6] [--ligands porphyrin,imidazole]
+```
+
+which identifies the metal from the geometry and prints the comparable
+entries — their `active_space_nel`/`norb`, `active_space_orbital_description`,
+`active_space_protocol`, multiplicities, method and citation. It deliberately
+stops there: it will not pick an active space, because reading a number off
+the nearest row is not the same as judging that the row is analogous.
+
+That judgement is yours, and these rules bound it:
+
+- Analogous means **same metal, same oxidation state, same coordination
+  environment** — not merely the same element. An entry for the exact
+  structure (`structure_file` match) outranks any analogue.
+- Prefer what the `active_space_protocol` column reasons about over a bare
+  orbital count: the good entries record *which* orbitals and *why*, often
+  including which smaller spaces were tried and failed.
+- **Cite the `entry_id`s you relied on** in the sidecar's `notes` and in the
+  first `logs/decisions.csv` row for the molecule. An uncited active space
+  is indistinguishable from a guess.
+- If nothing is genuinely analogous, that is a `needs_review` — not a guess,
+  and not the nearest row used anyway. Adding a properly cited row to
+  `literature.csv` is the legitimate way forward.
+- Never copy a value from `test/questdb/` (see "Databases" below).
+
+The sidecar is read **once**, at attempt 0; from then on `state.json` carries
+the run and the ladder mutates it. So the sidecar stays a record of what was
+originally chosen, and is worth keeping accurate.
 
 ## The loop, one cycle at a time
 

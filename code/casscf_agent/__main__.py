@@ -1,6 +1,7 @@
 """CLI entry point.
 
 Usage:
+    python -m casscf_agent propose --mol-id <mol_id> # literature evidence for the initial active space
     python -m casscf_agent run --mol-id <mol_id>     # one cycle, one molecule
     python -m casscf_agent run-all                   # one cycle each, all running molecules
     python -m casscf_agent loop                      # sweep repeatedly until none are "running"
@@ -17,7 +18,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from . import config, slurm, state
+from . import config, propose as propose_mod, slurm, state
 from .orchestrator import attempt_dir, run_all_once, run_cycle, run_until_done
 
 
@@ -52,6 +53,14 @@ def main(argv=None) -> int:
                                           "(run in the background to get notified on completion)")
     p_wait.add_argument("--mol-id", required=True)
 
+    p_prop = sub.add_parser("propose", help="show literature.csv evidence for a molecule's initial "
+                                            "active space (does not write the sidecar)")
+    p_prop.add_argument("--mol-id", required=True)
+    p_prop.add_argument("--metal", help="override the metal detected from the .xyz")
+    p_prop.add_argument("--d-count", help="narrow by d-electron count, e.g. d6")
+    p_prop.add_argument("--ligands", help="comma-separated ligand keywords to narrow by")
+    p_prop.add_argument("--limit", type=int, default=8, help="max entries to show (default 8)")
+
     args = parser.parse_args(argv)
 
     if args.command == "run":
@@ -68,6 +77,9 @@ def main(argv=None) -> int:
                 print(f"{mol_id}: attempt {st.attempt}, status={st.status}")
     elif args.command == "wait":
         return _wait(args.mol_id, args.poll_interval)
+    elif args.command == "propose":
+        ligands = [k.strip() for k in args.ligands.split(",")] if args.ligands else None
+        print(propose_mod.propose(args.mol_id, args.metal, args.d_count, ligands, args.limit))
 
     return 0
 
