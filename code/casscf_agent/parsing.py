@@ -62,12 +62,30 @@ TRANSITION_ROW_RE = re.compile(
     r"^\s*\d+:\s+\d+\s+\d+\s+(\d+\.\d+)\s+\d+\.\d+", re.MULTILINE
 )
 
-# Loewdin/Mulliken-style per-orbital composition rows, e.g.
-#   "  12   1.9834   Mo  d  62.3 %   C  p  20.1 % ..."
-# Best-effort: capture orbital index and the dominant "<Atom> <l-shell>" token.
-COMPOSITION_ROW_RE = re.compile(
-    r"^\s*(\d+)\s+(-?\d+\.\d+)\s+([A-Za-z]{1,2})\s+([spdf])\b", re.MULTILINE
+# ORCA 6.1 prints orbital composition as a COLUMN matrix, not one row per
+# orbital: MOs run across in chunks of six, and each row is one (atom, AO
+# shell) basis grouping.
+#
+#     LOEWDIN ORBITAL-COMPOSITIONS
+#     ----------------------------
+#                           0         1         2     <- MO indices
+#                      -20.62590 -11.30209 -11.24092  <- orbital energies
+#                        2.00000   2.00000   2.00000  <- occupations
+#                       --------  --------  --------
+#      0 C  s               0.1      93.6       0.1   <- atom idx, element, shell, %
+#      0 C  px              0.3       0.0       0.2
+#
+# The previous regex expected "12  1.9834  Mo  d  62.3 %" -- one row per
+# orbital, a shape ORCA does not emit here -- so composition parsed as empty
+# on every real run, which in turn left rule D unable to identify a rotation
+# partner.
+COMPOSITION_HEADER_RE = re.compile(r"LOEWDIN ORBITAL-COMPOSITIONS")
+# "  0 C  px      0.3   93.6  ..." -> atom index, element, shell, then values.
+COMPOSITION_MATRIX_ROW_RE = re.compile(
+    r"^\s*(\d+)\s+([A-Za-z]{1,2})\s+([spdfgh][\w+-]*)\s+((?:-?\d+\.\d+\s*)+)$"
 )
+# A chunk header is a bare run of ascending integers: "   0   1   2   3".
+COMPOSITION_INDEX_ROW_RE = re.compile(r"^\s*\d+(?:\s+\d+)*\s*$")
 
 
 @dataclass
@@ -81,6 +99,9 @@ class OrcaResult:
     noons: list[float] = field(default_factory=list)
     # orbital_index -> (atom_symbol, ao_shell), dominant AO character per orbital
     orbital_composition: dict[int, tuple[str, str]] = field(default_factory=dict)
+    # Absolute MO index -> occupation, from the same LOEWDIN block. Needed to
+    # tell an occupied rotation partner from a virtual one.
+    orbital_occupations: dict[int, float] = field(default_factory=dict)
     raw_text: str = ""
 
 
@@ -155,11 +176,65 @@ def parse_orca_output(out_path: Path) -> OrcaResult:
     result.noons = ([float(x) for x in last_noon.group(1).split()]
                     if last_noon else [])
 
-    for m in COMPOSITION_ROW_RE.finditer(text):
-        idx = int(m.group(1))
-        atom, shell = m.group(3), m.group(4)
-        # Keep the first (usually dominant, since ORCA lists contributions
-        # in descending order) match per orbital index.
-        result.orbital_composition.setdefault(idx, (atom, shell))
+    result.orbital_composition, result.orbital_occupations = parse_orbital_compositions(text)
 
     return result
+
+
+def parse_orbital_compositions(
+    text: str,
+) -> tuple[dict[int, tuple[str, str]], dict[int, float]]:
+    """Dominant (element, AO shell) and occupation for each MO.
+
+    Reads the LOEWDIN ORBITAL-COMPOSITIONS column matrix (see the regexes
+    above). Returns the single largest contribution per MO, which is what
+    identifies an orbital's character: on a planar molecule a dominant `pz`
+    means pi, while `s`/`px`/`py` mean sigma or a lone pair.
+
+    Both dicts are keyed by absolute MO index, so they line up with the
+    indices `rotate {i,j,angle}` expects.
+    """
+    header = COMPOSITION_HEADER_RE.search(text)
+    if not header:
+        return {}, {}
+
+    best: dict[int, tuple[float, str, str]] = {}   # mo -> (percent, element, shell)
+    occupations: dict[int, float] = {}
+    columns: list[int] = []
+    pending_numeric: list[list[float]] = []
+
+    for line in text[header.end():].splitlines():
+        stripped = line.strip()
+        # Blank, or the dashed separator -- which is "--------  --------",
+        # so the space has to be allowed for as well as the dash.
+        if not stripped or set(stripped) <= {"-", " "}:
+            continue
+
+        row = COMPOSITION_MATRIX_ROW_RE.match(line)
+        if row:
+            _atom_idx, element, shell, values = row.groups()
+            for col, value in zip(columns, [float(v) for v in values.split()]):
+                if value > best.get(col, (0.0, "", ""))[0]:
+                    best[col] = (value, element, shell)
+            continue
+
+        if COMPOSITION_INDEX_ROW_RE.match(line):
+            # New chunk of MO columns. The two numeric rows that follow are
+            # orbital energies then occupations.
+            columns = [int(x) for x in stripped.split()]
+            pending_numeric = []
+            continue
+
+        # Energies/occupations rows: bare floats, no leading atom label.
+        try:
+            pending_numeric.append([float(x) for x in stripped.split()])
+        except ValueError:
+            # Any other text means the composition block has ended.
+            if columns and best:
+                break
+            continue
+        if len(pending_numeric) == 2 and len(pending_numeric[1]) == len(columns):
+            occupations.update(dict(zip(columns, pending_numeric[1])))
+
+    composition = {mo: (element, shell) for mo, (_pct, element, shell) in best.items()}
+    return composition, occupations

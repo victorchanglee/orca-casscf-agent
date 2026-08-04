@@ -10,6 +10,7 @@ of guessing, per the project's "stop and ask rather than guessing" policy.
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
 from enum import Enum
 
@@ -108,6 +109,91 @@ def _next_maxrot(current: str | None) -> str | None:
 # struggles. NR converges hard near the minimum but is a wildcard when
 # started far from it, so it comes last.
 ORBSTEP_LADDER = ("SuperCI_PT", "TRAH", "NR")
+
+
+def locate_active_window(
+    noons: list[float], occupations: dict[int, float], tol: float = 1e-3
+) -> list[int]:
+    """Absolute MO indices of the active space.
+
+    The natural occupations ORCA reports for the active space are the same
+    numbers that appear against those MOs in the LOEWDIN block, so the window
+    can be found by matching the NOON sequence rather than reconstructing it
+    from electron counts (which would need the total electron count, and would
+    break for any non-default frozen-core setting). Returns [] if the run of
+    MOs cannot be matched, so callers fall back rather than guess an index.
+    """
+    if not noons or not occupations:
+        return []
+    ordered = sorted(occupations)
+    for start in range(len(ordered) - len(noons) + 1):
+        window = ordered[start:start + len(noons)]
+        if all(abs(occupations[mo] - n) <= tol for mo, n in zip(window, noons)):
+            return window
+    return []
+
+
+def propose_reallocation(
+    noons: list[float],
+    composition: dict[int, tuple[str, str]],
+    occupations: dict[int, float],
+) -> tuple[int, int, str] | None:
+    """A (spectator_mo, replacement_mo, why) swap that improves the space.
+
+    An active orbital pinned at ~2.0 or ~0.0 contributes no correlation: it is
+    occupying a slot. That is only worth acting on when a better candidate
+    exists, which is what composition decides -- the replacement must share the
+    character the rest of the active space is built from, and must come from
+    the same side (occupied for an over-occupied spectator, virtual for an
+    empty one) so the electron count is preserved.
+
+    Returns None when no such candidate exists, rather than rotating for the
+    sake of it: a spectator with nothing better to swap in is a space that
+    should shrink, not rotate, and shrinking is not something this ladder does.
+    """
+    window = locate_active_window(noons, occupations)
+    if not window or not composition:
+        return None
+
+    lo, hi = config.MULTICONFIG_WINDOW
+    spectators = [(mo, n) for mo, n in zip(window, noons) if n < lo or n > hi]
+    if not spectators:
+        return None
+
+    # Character the space is actually built on: the most common shell among the
+    # orbitals that ARE correlating.
+    working = [composition[mo][1] for mo, n in zip(window, noons)
+               if lo <= n <= hi and mo in composition]
+    if not working:
+        return None
+    dominant = Counter(working).most_common(1)[0][0]
+
+    for mo, noon in sorted(spectators, key=lambda s: -abs(s[1] - 1.0)):
+        if composition.get(mo, ("", ""))[1] == dominant:
+            continue  # right character already; a rotation would not help
+        over_occupied = noon > hi
+        candidates = [
+            other for other in occupations
+            if other not in window
+            and composition.get(other, ("", ""))[1] == dominant
+            and ((occupations[other] > hi) if over_occupied else (occupations[other] < lo))
+        ]
+        if not candidates:
+            continue
+        # Nearest to the active window: the least disruptive swap that still
+        # brings in the right character.
+        replacement = min(candidates, key=lambda other: abs(other - mo))
+        spec_el, spec_sh = composition.get(mo, ("?", "?"))
+        rep_el, rep_sh = composition.get(replacement, ("?", "?"))
+        why = (
+            f"MO {mo} ({spec_el} {spec_sh}, NOON {noon:.3f}) is pinned at "
+            f"{'full' if over_occupied else 'zero'} occupancy and is not the "
+            f"{dominant} character the rest of the active space is built from; "
+            f"MO {replacement} ({rep_el} {rep_sh}, occ {occupations[replacement]:.3f}) "
+            f"is {dominant} and sits just outside the window"
+        )
+        return mo, replacement, why
+    return None
 
 
 def _next_orbstep(current: str | None) -> str:
@@ -361,21 +447,50 @@ def decide(
             state_updates={"orbstep": new_orbstep},
         )
 
-    # D (stop). Only when there IS character evidence that cannot be acted on.
-    # An occupation number outside the window says the orbital is weakly
-    # correlated -- a spectator riding along in the active space -- not that it
-    # is the *wrong* orbital. Those are different claims, and only orbital
-    # composition can support the second. Firing on occupation alone made this
-    # a dead end for any molecule without a metal: no composition target, so no
-    # rotation possible, so an unconditional stop.
-    if bad and orca.orbital_composition and not (expected_metal and state.last_converged_gbw):
-        return Decision(
-            Diagnosis.WRONG_ORBITAL_CHARACTER, Action.FLAG_NEEDS_REVIEW,
-            f"active-space NOON(s) {bad} outside the multi-configurational window, and orbital "
-            "composition is available, but the expected character / a converged .gbw to rotate "
-            "from are not; not guessing a rotation pair.",
-            stop=True,
-        )
+    # D (re-allocate). A spectator orbital is not merely worth noting: if the
+    # active space is carrying an orbital of the wrong character while one of
+    # the right character sits just outside the window, the fix is to rotate
+    # them. Requires a converged .gbw, since rotation indices from a
+    # non-converged wavefunction are not trustworthy (CLAUDE.md rule D).
+    if bad and state.last_converged_gbw:
+        swap = propose_reallocation(orca.noons, orca.orbital_composition, orca.orbital_occupations)
+        if swap:
+            spectator, replacement, why = swap
+            already = f"rotate_{spectator}_{replacement}"
+            if already not in state.actions_tried:
+                return Decision(
+                    Diagnosis.WRONG_ORBITAL_CHARACTER, Action.ROTATE_ORBITALS,
+                    f"re-allocating the active space: {why}; swapping them and restarting "
+                    "from the last converged .gbw.",
+                    state_updates={
+                        "rotate_pairs": [{"orb1": spectator, "orb2": replacement, "angle": 90}],
+                        "moinp_override": state.last_converged_gbw,
+                    },
+                )
+
+    # D (stop). Only when a fix is identifiable but cannot be executed -- a
+    # re-allocation is available on the evidence, but there is no converged
+    # .gbw to rotate from, and rotation indices taken from a non-converged
+    # wavefunction are not trustworthy.
+    #
+    # Deliberately NOT fired merely because a spectator exists. An occupation
+    # outside the window says the orbital is weakly correlated, not that it is
+    # the wrong orbital; propose_reallocation is what distinguishes the two. If
+    # it finds nothing, there is no character problem to report and no reason
+    # to halt a converged run -- that case belongs to G, which records the
+    # passenger. If a rotation was already tried and the spectator survived,
+    # that too belongs to G: the fix was attempted and the result still stands.
+    if bad and not state.last_converged_gbw:
+        swap = propose_reallocation(orca.noons, orca.orbital_composition, orca.orbital_occupations)
+        if swap:
+            spectator, replacement, why = swap
+            return Decision(
+                Diagnosis.WRONG_ORBITAL_CHARACTER, Action.FLAG_NEEDS_REVIEW,
+                f"a re-allocation is identifiable ({why}), but no converged .gbw exists to "
+                "rotate from; rotation indices from a non-converged wavefunction are not "
+                "trustworthy, so not attempting it.",
+                stop=True,
+            )
 
     # F. Converged, but literature cross-check flags a discrepancy.
     flags = [n for n in lit_notes if n.severity == "flag"]
