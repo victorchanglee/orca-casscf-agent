@@ -31,6 +31,21 @@ POLL_INTERVAL_SECONDS = 120
 BOUNDARY_LOW = (0.02, 0.05)
 BOUNDARY_HIGH = (1.95, 1.98)
 
+# Rule E, corrected. The space is too small when its EDGE orbitals are still
+# strongly correlating, because that is correlation being cut off by the
+# window. NOONs come energy-ordered, so noons[0] is the lowest active orbital
+# and noons[-1] the highest.
+#
+# The bands above test the opposite -- an edge orbital sitting at 1.97 or 0.03
+# is barely correlating, which means the window has already reached the edge of
+# correlation and is adequate, not too small. Measured across the four
+# molecules run so far, the band test fired once (alch2, where expanding was
+# actively harmful) and stayed silent in the two cases where expanding
+# demonstrably helped. It is anti-correlated with the truth, so these
+# thresholds replace it for rule E.
+EDGE_OCCUPIED_MIN = 1.95   # noons[0] below this -> correlation cut off below
+EDGE_VIRTUAL_MAX = 0.05    # noons[-1] above this -> correlation cut off above
+
 # Rule C: orbitals inside the active space are "chemically reasonable" if
 # their occupations fall solidly inside this window (i.e. genuinely
 # multi-configurational, not just mis-slotted closed/virtual orbitals).

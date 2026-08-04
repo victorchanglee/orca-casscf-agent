@@ -11,3 +11,6 @@ timestamp,mol_id,attempt,diagnosis,action_taken,reasoning
 [file orca_tools/qcmsg.cpp, line 394]: 
   .... aborting the run"
 2026-08-04T17:28:12+00:00,acetaldehyde,3,converged_clean,mark_converged,"CASSCF converged, no literature discrepancy flagged. Note: NOON(s) [1.99998, 1.98615, 2e-05] lie outside the multi-configurational window, so the active space is carrying weakly-correlated orbital(s); the result stands, but a smaller space may give the same answer more cheaply."
+2026-08-04T17:43:23+00:00,alch2,3,unhandled,flag_needs_review,"ORCA error termination (not a resource issue, SLURM said COMPLETED): 418/orca_casscf_mpi --energy alch2.casinp.tmp alch2 
+[file orca_tools/qcmsg.cpp, line 394]: 
+  .... aborting the run"

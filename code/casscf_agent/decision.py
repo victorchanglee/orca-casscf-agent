@@ -60,11 +60,23 @@ def _bad_orbitals(noons: list[float]) -> list[float]:
 
 
 def _boundary_orbitals(noons: list[float]) -> tuple[list[float], list[float]]:
-    """(occupied-side boundary hits, virtual-side boundary hits)."""
-    lo_lo, lo_hi = config.BOUNDARY_LOW
-    hi_lo, hi_hi = config.BOUNDARY_HIGH
-    virtual_side = [x for x in noons if lo_lo <= x <= lo_hi]
-    occupied_side = [x for x in noons if hi_lo <= x <= hi_hi]
+    """Edges where correlation is being cut off: (occupied side, virtual side).
+
+    NOONs arrive energy-ordered, so noons[0] is the lowest active orbital and
+    noons[-1] the highest. An edge orbital still far from its integer limit
+    means the window is clipping correlation and should grow on that side; an
+    edge already at 2.0 or 0.0 means the window has reached the end of the
+    correlated manifold and growing it only adds inert orbitals.
+
+    This deliberately does NOT use config.BOUNDARY_LOW/BOUNDARY_HIGH, which
+    test for edge orbitals that are *weakly* correlating -- the opposite
+    signal. See the note in config.py for the four-molecule comparison that
+    showed the band test firing only where expansion was harmful.
+    """
+    if not noons:
+        return [], []
+    occupied_side = [noons[0]] if noons[0] < config.EDGE_OCCUPIED_MIN else []
+    virtual_side = [noons[-1]] if noons[-1] > config.EDGE_VIRTUAL_MAX else []
     return occupied_side, virtual_side
 
 
