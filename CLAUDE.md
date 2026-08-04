@@ -264,6 +264,41 @@ citation. A molecule being *named* in both files is fine and expected
 (benzene has been studied independently many times); what must never be
 shared is a QUEST paper as the source.
 
+### Answers versus controls
+
+Not everything read from the benchmark is a leak, and the line is worth
+stating because it was previously being drawn by instinct.
+
+**Answers** are what the agent is being scored on: the active space, the
+state ordering, the excitation energies. These may never come from
+`test/questdb/` or from a QUEST-sourced row. Taking one is what makes a
+benchmark circular.
+
+**Controls** are the conditions the comparison is held at: the geometry, the
+one-electron basis, which states are computed. Matching these to the
+reference is not cheating, it is what makes the comparison mean anything —
+run CAS(6,5)/6-311++G(d,p) against an aug-cc-pVTZ reference and the residual
+measures basis-set error, not the quality of the active space. The benchmark
+already relies on this: the geometries in
+`test/questdb/questdb/structures/` come from QUEST.
+
+Two obligations follow:
+
+- **Declare a control as a control.** Record in the sidecar that the basis
+  was matched to the reference for comparability. Do *not* dress the choice
+  up as independent chemistry reasoning — "diffuse functions matter here" is
+  true of half the basis sets available and explains nothing about why this
+  one was picked.
+- **Hold controls fixed across the sweep.** The variable under test is the
+  active space. Varying the basis per molecule, by literature precedent or
+  otherwise, means an error can no longer be attributed to either. Change the
+  basis only with a stated reason, and expect to re-run what came before.
+
+For the current QUEST sweep the fixed control is **aug-cc-pVTZ, no
+relativistic treatment** (the set contains only light main-group elements),
+at the QUEST geometry. Active spaces continue to be grounded and cited
+per-molecule as above — that is the thing being measured.
+
 ## SLURM partitions and walltime
 
 `--account`, `--partition` and `--time` are all required. Partition names,
