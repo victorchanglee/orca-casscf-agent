@@ -21,9 +21,18 @@ logs/nohup_*.log
 # never re-committed by accident. templates/ is deliberately NOT in this
 # list: it was re-added upstream once the cluster-specific parts moved to
 # site/config.json, so it is portable and stays tracked.
+# `molecules/` is deliberately left unanchored (user decision, 2026-08-03), so
+# it also covers test/questdb/benchmark/molecules/ -- the per-molecule sidecars
+# recording each chosen active space stay local rather than being published.
 molecules/
 logs/decisions.csv
 test/Cr_otolyl_4.xyz
+
+# Holds the SLURM account, which site/config.json already carries and the
+# agent actually reads; nothing consumes this file. Kept locally but not
+# published, so the account is not excluded from git in one file and committed
+# in another.
+test/questdb/benchmark/anvil.md
 
 # Per-checkout cluster config (account, ORCA binary path, module names,
 # partition table) -- site-specific, never portable across machines.
