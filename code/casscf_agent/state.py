@@ -42,6 +42,11 @@ class MoleculeState:
     # from last_converged_gbw specifically (not last_gbw). Cleared after use.
     moinp_override: str | None = None
 
+    # One-shot: suppress MOREAD for the next attempt because the active space
+    # changed size and continuing from the old orbitals would reproduce the old
+    # solution. Set by rule E; cleared after the attempt it applies to.
+    suppress_moinp: bool = False
+
     # Fields carried between cycles that aren't part of the persisted schema
     # verbatim in CLAUDE.md but are needed to apply "one change at a time":
     extra_convergence_keywords: str | None = None

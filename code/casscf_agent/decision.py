@@ -402,9 +402,20 @@ def decide(
         else:
             updates = {"active_space.norb": state.active_space.norb + 1}
             detail = f"virtual-side boundary NOON(s) {virtual_boundary} near the active-space edge"
+        # Start the larger space from a fresh guess. Continuing from the
+        # converged orbitals of the SMALLER space reproduces that space's
+        # solution and pads it with orbitals that do nothing: alch2 (9,10) ->
+        # (11,11) this way gained 0.046 mEh and the added orbital converged to
+        # 1.99998, so the expansion never happened. The same comparison on
+        # acetaldehyde (6,5) -> (8,7) put the continued solution 20 mEh ABOVE
+        # the fresh-guess one. Orbital continuity is right when the space keeps
+        # its size; a resize needs the guess re-made.
+        updates["suppress_moinp"] = True
         return Decision(
             Diagnosis.ACTIVE_SPACE_TOO_SMALL, Action.EXPAND_ACTIVE_SPACE,
-            f"{detail} indicate the active space is too small; expanding by 1 orbital and resubmitting from this attempt's converged .gbw.",
+            f"{detail} indicate the active space is too small; expanding by 1 orbital. "
+            "Starting from a fresh guess rather than the converged .gbw -- continuing from the "
+            "smaller space's orbitals reproduces its solution with the new orbital left inert.",
             state_updates=updates,
         )
 

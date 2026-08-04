@@ -25,7 +25,18 @@ REQUIRED_INPUT_FIELDS = ("nel", "norb", "mults", "nroots", "xyz_filename")
 
 
 def _build_input_context(mol_id: str, st: MoleculeState, xyz_filename: str) -> dict:
-    moinp = st.moinp_override or st.last_gbw
+    # Orbital continuity is the default (CLAUDE.md step 2) but it is wrong when
+    # the active space changes SIZE. Reading the old orbitals then reproduces
+    # the old solution and pads it with orbitals that do nothing:
+    #   acetaldehyde (6,5)->(8,7) with MOREAD landed on the (6,5) answer with
+    #   two orbitals at exactly 2.000 and 0.000, 20 mEh ABOVE the fresh-guess
+    #   solution of the same space.
+    #   alch2 (9,10)->(11,11) via rule E gained 0.046 mEh and the added orbital
+    #   came out at 1.99998 -- the expansion never took effect at all.
+    # So a resize starts from a fresh guess; a same-size change (rotation,
+    # keyword or resource tweak) still continues from the converged orbitals,
+    # where continuity is what keeps the orbital identity stable.
+    moinp = None if st.suppress_moinp else (st.moinp_override or st.last_gbw)
     ctx = {
         "rel_method": st.rel_method,
         "basis": st.basis,
@@ -161,11 +172,14 @@ def run_cycle(mol_id: str, poll_interval: int = config.POLL_INTERVAL_SECONDS) ->
         rendering.render_to_file(config.INPUT_TEMPLATE, _build_input_context(mol_id, st, xyz_dst.name), adir / input_file)
         rendering.render_to_file(config.SBATCH_TEMPLATE, _build_sbatch_context(mol_id, st, input_file, output_file), adir / sbatch_file)
 
-        # moinp_override and rotate_pairs only apply to the attempt they were
-        # set for — re-applying a rotation to an already-rotated .gbw would
-        # swap the orbitals back.
+        # moinp_override, rotate_pairs and suppress_moinp only apply to the
+        # attempt they were set for — re-applying a rotation to an
+        # already-rotated .gbw would swap the orbitals back, and once the
+        # resized space has converged its own orbitals are the right ones to
+        # continue from.
         st.moinp_override = None
         st.rotate_pairs = None
+        st.suppress_moinp = False
 
         job_id = slurm.submit_job(adir, sbatch_file)
         st.current_job_id = job_id
