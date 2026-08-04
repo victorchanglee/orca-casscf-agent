@@ -161,12 +161,24 @@ def propose_reallocation(
         return None
 
     # Character the space is actually built on: the most common shell among the
-    # orbitals that ARE correlating.
+    # orbitals that ARE correlating. Require a STRICT MAJORITY, because a swap
+    # is only justified when there is a clear character to swap towards.
+    #
+    # Measured on the two molecules that exercised this: acrolein's conjugated
+    # pi system gave 3/4 = 75% and the swap cut the n->pi* error from +0.272 eV
+    # to +0.053. Acetone's deliberately mixed sigma/pi/n carbonyl space gave
+    # only 2/4 = 50%, and swapping towards that plurality left the spectator
+    # worse than before (NOON 1.985 -> 2.000) for a marginal energy gain. A
+    # plurality in a mixed space is not evidence of the space's character, so
+    # below a majority the honest move is to leave the space alone and let rule
+    # G record the passenger.
     working = [composition[mo][1] for mo, n in zip(window, noons)
                if lo <= n <= hi and mo in composition]
     if not working:
         return None
-    dominant = Counter(working).most_common(1)[0][0]
+    dominant, count = Counter(working).most_common(1)[0]
+    if count * 2 <= len(working):
+        return None
 
     for mo, noon in sorted(spectators, key=lambda s: -abs(s[1] - 1.0)):
         if composition.get(mo, ("", ""))[1] == dominant:
