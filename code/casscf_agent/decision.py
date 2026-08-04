@@ -168,7 +168,13 @@ def propose_reallocation(
         return None
 
     lo, hi = config.MULTICONFIG_WINDOW
-    spectators = [(mo, n) for mo, n in zip(window, noons) if n < lo or n > hi]
+    # "Pinned" means pinned, not merely weakly correlating. Testing membership
+    # in MULTICONFIG_WINDOW counted 1.984 and 0.017 as spectators, and rotating
+    # those out of acrolein's converged CAS(8,7) destroyed it -- see
+    # SPECTATOR_PINNED_TOL in config.py for the two-rotation comparison.
+    tol = config.SPECTATOR_PINNED_TOL
+    spectators = [(mo, n) for mo, n in zip(window, noons)
+                  if n <= tol or n >= 2.0 - tol]
     if not spectators:
         return None
 
@@ -195,7 +201,7 @@ def propose_reallocation(
     for mo, noon in sorted(spectators, key=lambda s: -abs(s[1] - 1.0)):
         if composition.get(mo, ("", ""))[1] == dominant:
             continue  # right character already; a rotation would not help
-        over_occupied = noon > hi
+        over_occupied = noon >= 2.0 - tol
         candidates = [
             other for other in occupations
             if other not in window

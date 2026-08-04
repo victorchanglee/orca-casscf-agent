@@ -55,9 +55,14 @@ def submit_attempt(mol_id: str) -> None:
         adir / sbatch_file,
     )
 
-    # One-shot fields only apply to the attempt they were set for.
+    # One-shot fields only apply to the attempt they were set for. Missing
+    # suppress_moinp here left it sticky: an expansion set it, and every later
+    # attempt silently rendered without MOREAD. That reached acrolein attempt 5,
+    # where a rule-D rotation whose indices came from the previous attempt's
+    # converged CASSCF orbitals was applied to a fresh SCF guess instead.
     st.moinp_override = None
     st.rotate_pairs = None
+    st.suppress_moinp = False
 
     job_id = slurm.submit_job(adir, sbatch_file)
     st.current_job_id = job_id

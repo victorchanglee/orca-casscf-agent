@@ -14,6 +14,23 @@ def attempt_dir(mol_id: str, attempt_no: int) -> Path:
     return config.RUNS_DIR / mol_id / f"attempt_{attempt_no:02d}"
 
 
+def _cleanup_scratch_files(adir: Path) -> list[str]:
+    """Remove ORCA scratch files (config.SCRATCH_GLOBS) left in a failed attempt's dir.
+
+    A normal ORCA exit cleans up after itself; a crash, SLURM kill, or
+    non-convergence leaves .tmp/.densities scratch behind, and it doesn't get
+    smaller than the wavefunction it came from. Never touches .gbw -- the
+    next attempt may still need it as moinp -- or the .out/.inp/.sbatch/
+    JOB_FINISHED/job.o*/job.e* that make up the audit trail.
+    """
+    removed = []
+    for pattern in config.SCRATCH_GLOBS:
+        for path in adir.glob(pattern):
+            path.unlink()
+            removed.append(path.name)
+    return removed
+
+
 def _load_or_init(mol_id: str) -> MoleculeState:
     existing = state.load_state(mol_id)
     if existing is not None:
@@ -232,6 +249,27 @@ def record_attempt(
         st.last_gbw = str(gbw_path.resolve())
         if orca_result and orca_result.casscf_converged:
             st.last_converged_gbw = str(gbw_path.resolve())
+
+    # A crash, SLURM kill, or non-convergence leaves ORCA's .tmp/.densities
+    # scratch behind (a clean exit removes its own); clear it out of this
+    # attempt's directory now rather than letting it accumulate across
+    # attempts. .gbw is untouched -- last_gbw above may still point at it.
+    run_failed = bool(
+        (sacct_state and slurm.is_slurm_failure(sacct_state))
+        or (orca_result and (
+            orca_result.error_termination
+            or orca_result.scf_converged is False
+            or orca_result.casscf_converged is False
+        ))
+    )
+    if run_failed:
+        removed = _cleanup_scratch_files(adir)
+        if removed:
+            append_note(
+                st,
+                f"attempt {attempt_no}: removed {len(removed)} ORCA scratch file(s) "
+                f"after failed run ({', '.join(sorted(removed))}).",
+            )
 
     lit_notes = []
     if orca_result and orca_result.casscf_converged and st.metal_center and st.mult_ground is not None:

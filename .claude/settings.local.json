@@ -3,7 +3,17 @@
     "allow": [
       "Read(//gpfs/projects/p32664/**)",
       "Bash(python3 -m py_compile casscf_agent/*.py)",
-      "Bash(.venv/bin/python -)"
+      "Bash(.venv/bin/python -)",
+      "Bash(sed -E 's/.*\\\\.\\([a-zA-Z0-9]+\\)$/\\\\1/')",
+      "Bash(python3 -c \"import ast; ast.parse\\(open\\('code/casscf_agent/orchestrator.py'\\).read\\(\\)\\)\")",
+      "Bash(python3 -c \"import ast; ast.parse\\(open\\('code/casscf_agent/config.py'\\).read\\(\\)\\)\")",
+      "Bash(python3 -c ' *)",
+      "Bash(CASSCF_AGENT_BASE_DIR=/tmp python3 -c ' *)",
+      "Bash(module avail *)",
+      "Bash(module load *)",
+      "Bash(xargs du -ch)",
+      "Bash(grep -v \"\\\\.densities$\")",
+      "Bash(grep -viE \"\\\\.tmp\\(\\\\.|$\\)\")"
     ]
   }
 }

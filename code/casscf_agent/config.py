@@ -51,4 +51,37 @@ EDGE_VIRTUAL_MAX = 0.05    # noons[-1] above this -> correlation cut off above
 # multi-configurational, not just mis-slotted closed/virtual orbitals).
 MULTICONFIG_WINDOW = (0.02, 1.98)
 
+# Rule D: how close to 2.0 or 0.0 an active orbital must sit before it counts
+# as a *spectator* worth rotating out. Deliberately much tighter than
+# MULTICONFIG_WINDOW: being outside that window makes an orbital weakly
+# correlating, which is not the same as contributing nothing, and only the
+# latter justifies giving up its slot.
+#
+# Both acrolein rotations looked identical on the old test (mixed sigma/pi
+# space, pi dominant 75-80%, an in-plane spectator swapped for a pz). What
+# separated them was how hard the spectator was pinned:
+#   attempt 1  spectator 1.99735 (0.0027 from 2.0) -- swap HELPED, n->pi* error
+#              +0.272 eV -> +0.053 eV
+#   attempt 5  spectators 1.98399 / 0.01698 (0.016 / 0.017 out) -- swap COLLAPSED
+#              a converged, NEVPT2-complete CAS(8,7) into a degenerate
+#              1.99999/1.99997/1.66666/1.66666/0.66669/0.00003/0.00000 solution
+#              that would not converge at all
+# 0.005 sits between the two. The carbonyl n(O) lone pair is why the character
+# test alone cannot separate these cases: an n->pi* space is deliberately mixed
+# sigma+pi, so "minority character" is a design feature, not an error, and
+# pinning is the only honest evidence that a slot is being wasted.
+SPECTATOR_PINNED_TOL = 0.005
+
 SLURM_FAILURE_STATES = {"FAILED", "TIMEOUT", "OUT_OF_MEMORY", "NODE_FAIL", "CANCELLED"}
+
+# ORCA scratch files left behind in an attempt directory (see .gitignore's
+# "ORCA scratch files, wherever they land"). *.gbw is deliberately excluded --
+# it's the orbital file the next attempt reads back via moinp/last_gbw, even
+# from a failed attempt (e.g. a partially-converged SCF guess). "*.tmp*"
+# (not just "*.tmp") because parallel/NEVPT2 runs number scratch per rank,
+# e.g. "<mol>.propint.tmp.0", "<mol>.nev.a_tv.tmp.proc5.0" -- these contain
+# ".tmp." but don't end in it. Deliberately NOT "*.densities*": that would
+# also sweep up "<mol>.densitiesinfo", which is a real persistent output
+# alongside .out, not scratch. "*.bas0".."*.bas5" are per-shell integral
+# scratch, regenerated fresh every run and never read back.
+SCRATCH_GLOBS = ("*.tmp*", "*.densities", "*.bas[0-9]")
