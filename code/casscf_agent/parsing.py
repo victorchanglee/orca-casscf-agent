@@ -122,8 +122,21 @@ def parse_orca_output(out_path: Path) -> OrcaResult:
         pass
     if lowest:
         e0 = float(lowest.group(1))
-        des = [float(m.group(1))
-               for m in TRANSITION_ROW_RE.finditer(text[lowest.end():])]
+        # Only the FIRST contiguous run of rows after the anchor belongs to the
+        # transition table. Scanning to end-of-file also swallowed the
+        # "NEVPT2 CORRECTION TO THE TRANSITION ENERGY" table further down,
+        # whose rows have the identical shape -- so a 3-root run parsed as 5
+        # state energies, the two extras being e0 + a correction (~0.2 eV)
+        # rather than a state. That matters downstream: the literature
+        # cross-check compares the LOWEST nonzero gap, so it would have
+        # weighed a 0.18 eV correction against literature excitation energies
+        # and flagged a perfectly good result as the wrong ballpark.
+        des: list[float] = []
+        for line in text[lowest.end():].splitlines():
+            if TRANSITION_ROW_RE.match(line):
+                des.append(float(TRANSITION_ROW_RE.match(line).group(1)))
+            elif des:
+                break  # table ended; anything further is a different table
         result.state_energies = [e0] + [e0 + de for de in des]
     else:
         # No transition-energies block (e.g. non-converged run): fall back
