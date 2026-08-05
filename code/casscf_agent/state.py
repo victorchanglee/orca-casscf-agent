@@ -85,6 +85,24 @@ class MoleculeState:
     metal_center: str | None = None
     d_electron_count: str | None = None
     ligand_keywords: list[str] = field(default_factory=list)
+
+    # literature.csv entry_ids the initial active space was grounded in, from
+    # the sidecar. CLAUDE.md already requires citing them ("an uncited active
+    # space is indistinguishable from a guess"), but until this field existed
+    # the citation lived only in sidecar prose and decisions.csv text and was
+    # never read back.
+    #
+    # This is what makes rule F work for non-metals. find_comparable() selects
+    # rows by metal_center -> d_electron_count -> ligand_set, and an organic
+    # has none of those: metal_center 'none' matches all 739 organic rows
+    # indiscriminately, so the cross-check was gated off entirely and every
+    # organic reached "converged" with no literature check at all. Analogy for
+    # organics runs on chromophore (carbonyl n->pi*, conjugated pi, amide),
+    # which literature.csv has no column for -- but the agent already names its
+    # own comparison set when it cites what it grounded the space in. Checking
+    # against those rows tests the result against the reasoning that chose it,
+    # and needs no new schema.
+    grounded_in: list[str] = field(default_factory=list)
     charge: int = 0
     mult_ground: int | None = None
     basis: str | None = None

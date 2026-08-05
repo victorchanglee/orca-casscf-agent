@@ -271,10 +271,29 @@ def record_attempt(
                 f"after failed run ({', '.join(sorted(removed))}).",
             )
 
+    # Rule F. Previously gated on st.metal_center, which silently disabled the
+    # cross-check for every non-metal: find_comparable() keys on
+    # metal_center -> d_electron_count -> ligand_set, and an organic has none of
+    # them. The whole QUEST sweep ran with rule F dormant -- eight molecules
+    # reached "converged" straight from G with no literature check whatsoever.
+    #
+    # grounded_in is the comparison set for those: the entry_ids the sidecar
+    # cited for the initial active space. Preferred over the metal query even
+    # when a metal IS present, because it checks the result against the rows
+    # the agent itself called analogous rather than against a generic
+    # similarity match.
     lit_notes = []
-    if orca_result and orca_result.casscf_converged and st.metal_center and st.mult_ground is not None:
+    if orca_result and orca_result.casscf_converged and st.mult_ground is not None:
         records = literature.load_literature()
-        comparable = literature.find_comparable(records, st.metal_center, st.d_electron_count, st.ligand_keywords)
+        missing_ids: list[str] = []
+        if st.grounded_in:
+            comparable, missing_ids = literature.find_cited(records, st.grounded_in)
+        elif st.metal_center:
+            comparable = literature.find_comparable(
+                records, st.metal_center, st.d_electron_count, st.ligand_keywords
+            )
+        else:
+            comparable = []
         rel_energies_eV = None
         if orca_result.state_energies:
             e0 = min(orca_result.state_energies)
@@ -285,6 +304,16 @@ def record_attempt(
             soc_enabled=st.do_soc,
             ssc_enabled=st.do_ssc,
         )
+        # A cited row that no longer exists is a broken grounding, not a
+        # missing nicety: the space was justified by something unverifiable.
+        for eid in missing_ids:
+            lit_notes.append(literature.CrossCheckNote(
+                "flag", f"grounded_in cites {eid}, which is not in literature.csv "
+                        "-- the active space's stated grounding cannot be verified."))
+        if not st.grounded_in and not st.metal_center:
+            lit_notes.append(literature.CrossCheckNote(
+                "info", "No literature cross-check performed: the sidecar cites no "
+                        "grounded_in entry_ids and no metal_center is set."))
 
     decision = decide(st, sacct_state, orca_result, lit_notes, st.metal_center)
 

@@ -92,6 +92,7 @@ def init_state(mol_id: str) -> MoleculeState:
         metal_center=meta.get("metal_center"),
         d_electron_count=meta.get("d_electron_count"),
         ligand_keywords=meta.get("ligand_keywords", []),
+        grounded_in=meta.get("grounded_in", []),
         basis=meta.get("basis"),
         rel_method=meta.get("rel_method"),
         nprocs=meta.get("nprocs", 16),

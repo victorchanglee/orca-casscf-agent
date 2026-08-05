@@ -59,6 +59,24 @@ def find_comparable(
     return candidates
 
 
+def find_cited(records: list[dict], entry_ids: list[str]) -> tuple[list[dict], list[str]]:
+    """Rows named by entry_id, plus any ids that matched nothing.
+
+    The comparison set for rule F when the metal-keyed find_comparable() has
+    nothing to key on. Returning the unmatched ids rather than dropping them
+    matters: a citation that resolves to no row is either a typo or a row that
+    has since been removed -- literature.csv has had rows deleted before, when
+    15 QUEST-sourced entries were purged on 2026-08-03 -- and an active space
+    whose grounding has silently vanished should be surfaced, not ignored.
+    """
+    by_id = {r.get("entry_id", "").strip(): r for r in records}
+    found, missing = [], []
+    for eid in entry_ids:
+        row = by_id.get(eid.strip())
+        (found if row is not None else missing).append(row if row is not None else eid)
+    return found, missing
+
+
 @dataclass
 class CrossCheckNote:
     severity: str  # "info" | "flag"

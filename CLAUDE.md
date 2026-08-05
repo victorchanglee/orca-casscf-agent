@@ -91,9 +91,22 @@ That judgement is yours, and these rules bound it:
 - Prefer what the `active_space_protocol` column reasons about over a bare
   orbital count: the good entries record *which* orbitals and *why*, often
   including which smaller spaces were tried and failed.
-- **Cite the `entry_id`s you relied on** in the sidecar's `notes` and in the
-  first `logs/decisions.csv` row for the molecule. An uncited active space
-  is indistinguishable from a guess.
+- **Cite the `entry_id`s you relied on** in the sidecar's `grounded_in` list
+  (a real field, not prose) and in the first `logs/decisions.csv` row for the
+  molecule. An uncited active space is indistinguishable from a guess.
+  `grounded_in` is also what makes the rule F cross-check work at all for
+  anything without a metal: `find_comparable()` selects rows by
+  `metal_center` → `d_electron_count` → `ligand_set`, and an organic has none
+  of those — `metal_center` is the literal string `none` on 739 of the rows,
+  so the query matches all of them and discriminates nothing. Analogy for
+  organics runs on chromophore (carbonyl n→π\*, conjugated π, amide), which
+  `literature.csv` has no column for. The rows you cite here become the
+  comparison set instead, so the result is checked against the reasoning that
+  chose the space. It takes precedence over the metal query even when a metal
+  IS present, which is deliberate: a generic same-metal match compares against
+  every row for that element (131 flags for a single Fe run) and is mostly
+  noise. Keep the prose explanation too — `grounded_in` records *which* rows,
+  the notes record *why* they are analogous.
 - If nothing is genuinely analogous, that is a `needs_review` — not a guess,
   and not the nearest row used anyway. Adding a properly cited row to
   `literature.csv` is the legitimate way forward.
@@ -133,9 +146,16 @@ originally chosen, and is worth keeping accurate.
 
 5. **Parse the output.** From the `.out` file, extract:
    - SCF convergence: search for `SCF NOT CONVERGED` vs `SCF CONVERGED`
-   - CASSCF convergence: search for `THE CAS-SCF ENERGY   HAS CONVERGED`
-     (ORCA 6.1 wording; older versions print `THE CASSCF CALCULATION HAS
-     CONVERGED`) vs iteration count hitting `maxiter` without that line
+   - CASSCF convergence: ORCA 6.1 signals it **three different ways**, and
+     matching only the first makes a genuinely converged run parse as failed:
+     `THE CAS-SCF ENERGY   HAS CONVERGED` (energy criterion, ETol),
+     `THE CAS-SCF GRADIENT HAS CONVERGED` (gradient criterion, GTol), and on
+     older versions `THE CASSCF CALCULATION HAS CONVERGED`. Any of the three
+     counts; `parsing.CASSCF_CONVERGED_RE` matches all of them. The failure
+     case is an iteration count hitting `maxiter` with none of them present.
+     A run that reached NEVPT2 necessarily converged — ORCA refuses to start
+     PT2 otherwise — so NEVPT2 output contradicting a "not converged" verdict
+     means the parse is wrong, not the run.
    - Final state energies (one per root/mult)
    - Natural orbital occupation numbers for the active space orbitals
      (the `N(Occ)` block under the CASSCF orbital section)
@@ -184,9 +204,29 @@ d-electron count for that oxidation state)
   wrong space) — never rotate orbitals from a non-converged wavefunction,
   the indices aren't trustworthy.
 
-**E. CASSCF converges cleanly, but occupation numbers at the active-space
-boundary are non-integer** (roughly 0.02–0.05 or 1.95–1.98 for orbitals
-just outside the current `norb` window)
+**E. CASSCF converges cleanly, but the active space is clipping correlation**
+
+The band test this rule used to describe — orbitals at roughly 0.02–0.05 or
+1.95–1.98 *just outside* the `norb` window — was **removed as anti-correlated
+with the truth** (commit `b1d9ce3`). An edge orbital at 1.97 is barely
+correlating, which means the window already reached the end of the correlated
+manifold; the band fired only where expanding proved harmful. The implemented
+test looks at the edge orbitals *inside* the space: `noons[0]` below
+`EDGE_OCCUPIED_MIN` (1.95) or `noons[-1]` above `EDGE_VIRTUAL_MAX` (0.05).
+
+**The occupied-side half of that is also unreliable, and is not yet fixed.**
+A low `noons[0]` means that orbital is strongly correlated — it does *not*
+follow that another correlating orbital sits below it, and often the opposite:
+you are at the bottom of the manifold with inert σ beneath. CASSCF cannot
+distinguish the two, because every inactive orbital is pinned at exactly 2.0
+by construction, so the signal this test needs is absent from the output.
+Measured over one sweep, the occupied-side branch returned an inert orbital
+(≥1.991) every time it fired — alch2, butadiene, formamide, acrolein — each
+costing an attempt and a manual revert. The virtual side is sound: virtuals
+run upward in a continuum, so "there is more above" is a safe inference, and
+both virtual-side expansions were productive. **Treat an occupied-side
+expansion as a hypothesis to check, not an action to take, and revert it if
+the added orbital comes back above ~1.99.**
 → The active space is too small. Expand `norb` (and `nel` if the added
   orbital is occupied) by including that orbital, and resubmit from the
   converged `.gbw` of this attempt. Increase active space by the minimum
