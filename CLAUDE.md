@@ -130,6 +130,16 @@ That judgement is yours, and these rules bound it:
   and not the nearest row used anyway. Adding a properly cited row to
   `literature.csv` is the legitimate way forward.
 - Never copy a value from `test/questdb/` (see "Databases" below).
+- **Sizing `nroots`**: read `nroots_per_mult` *and* `low_lying_states_eV` for
+  the rows you cite in `grounded_in` — the state count matters as much as the
+  active-space size, and `propose()` prints both. Then pad by 1-2 roots per
+  multiplicity beyond what the literature entry used. State-averaging that
+  truncates mid-way through a group of near-degenerate states biases the
+  orbitals of every state in that group, not just the ones left out, so a
+  margin here is worth more than the extra CI cost. Rule E below checks for
+  this directly once a run converges and will expand `nroots` further if the
+  top of the requested window is still crowded — but catching it at sizing
+  time saves the attempt that check would otherwise cost.
 
 The sidecar is read **once**, at attempt 0; from then on `state.json` carries
 the run and the ladder mutates it. So the sidecar stays a record of what was
@@ -223,7 +233,8 @@ d-electron count for that oxidation state)
   wrong space) — never rotate orbitals from a non-converged wavefunction,
   the indices aren't trustworthy.
 
-**E. CASSCF converges cleanly, but the active space is clipping correlation**
+**E. CASSCF converges cleanly, but the requested space — orbitals or roots —
+is clipping correlation**
 
 The band test this rule used to describe — orbitals at roughly 0.02–0.05 or
 1.95–1.98 *just outside* the `norb` window — was **removed as anti-correlated
@@ -250,6 +261,26 @@ the added orbital comes back above ~1.99.**
   orbital is occupied) by including that orbital, and resubmit from the
   converged `.gbw` of this attempt. Increase active space by the minimum
   needed (usually +1 orbital) — don't jump straight to a much larger space.
+
+**Root-count sub-check, same rule.** A converged CASSCF can still clip
+correlation on a different axis: `nroots` truncating a group of
+near-degenerate states mid-way instead of stopping at a natural gap. ORCA's
+`SA-CASSCF TRANSITION ENERGIES` table tags every computed state with its own
+root index and multiplicity, so for each multiplicity the top of its
+requested window is the highest-numbered root in that block. If the energy
+gap between that root and the one just below it is under
+`config.NROOTS_EDGE_GAP_EV` (0.05 eV — roughly the scale of quasi-degenerate/
+vibronic coupling, chosen by analogy and **not yet checked against a real
+sweep**, the same caveat rule E's occupied-side check carries until it has
+one), the window most likely stopped inside a near-degenerate manifold rather
+than after it.
+→ Request one more root for *that multiplicity only* (`nroots` is a
+  comma-parallel list to `mults`; bump just its entry) and resubmit —
+  continuing from the same converged `.gbw`, unlike the orbital-count half of
+  this rule: the orbital space hasn't changed size, only how many states are
+  averaged over it, so a fresh guess isn't needed. If both sub-checks fire in
+  the same attempt, the orbital-boundary fix above takes priority — one
+  change per attempt still applies.
 
 **F. Converged, but state ordering or relative energies disagree
 sharply with `literature.csv`** (see cross-check below)

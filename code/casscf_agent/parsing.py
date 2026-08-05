@@ -15,6 +15,8 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import config
+
 SCF_CONVERGED_RE = re.compile(r"SCF CONVERGED")
 SCF_NOT_CONVERGED_RE = re.compile(r"SCF NOT CONVERGED")
 # ORCA signals CASSCF convergence with several different nouns depending on
@@ -55,11 +57,19 @@ NOON_LINE_RE = re.compile(r"N\(occ\)\s*[:=]?\s*((?:-?\d+\.\d+\s*)+)", re.IGNOREC
 
 # Final state energies: ORCA 6.1 prints one "SA-CASSCF TRANSITION ENERGIES"
 # block after convergence with the lowest root and DE for every SA state.
+# MULT is captured too -- it's what lets the near-degeneracy check (rule E,
+# root-count sub-check) look at one multiplicity's own root window rather
+# than the whole SA problem's merged energy ordering.
 LOWEST_ROOT_RE = re.compile(
-    r"LOWEST ROOT \(ROOT \d+\s*,\s*MULT \d+\)\s*=\s*(-?\d+\.\d+)\s*Eh"
+    r"LOWEST ROOT \(ROOT \d+\s*,\s*MULT (\d+)\)\s*=\s*(-?\d+\.\d+)\s*Eh"
 )
+# "STATE   ROOT MULT  DE/a.u.    DE/eV    DE/cm**-1" (manual 3.13, "SA-CASSCF
+# TRANSITION ENERGIES" worked example): state index, root-within-its-own-mult-
+# block, mult, then DE/a.u. -- the group this parser has always used, since
+# adding it to the LOWEST ROOT energy (in Eh) gives the right absolute energy
+# without a unit conversion.
 TRANSITION_ROW_RE = re.compile(
-    r"^\s*\d+:\s+\d+\s+\d+\s+(\d+\.\d+)\s+\d+\.\d+", re.MULTILINE
+    r"^\s*\d+:\s+(\d+)\s+(\d+)\s+(\d+\.\d+)\s+\d+\.\d+", re.MULTILINE
 )
 
 # ORCA 6.1 prints orbital composition as a COLUMN matrix, not one row per
@@ -96,6 +106,12 @@ class OrcaResult:
     error_termination: bool = False
     error_message: str | None = None
     state_energies: list[float] = field(default_factory=list)
+    # multiplicity -> {root index within that mult's block -> DE in eV
+    # relative to the global ground state}. The ground multiplicity's own
+    # root 0 IS the reference (DE=0) and never gets a row in the transition
+    # table, so it's seeded in explicitly rather than left missing. Empty
+    # when the transition table can't be found, same as noons/composition.
+    roots_by_mult: dict[int, dict[int, float]] = field(default_factory=dict)
     noons: list[float] = field(default_factory=list)
     # orbital_index -> (atom_symbol, ao_shell), dominant AO character per orbital
     orbital_composition: dict[int, tuple[str, str]] = field(default_factory=dict)
@@ -142,7 +158,8 @@ def parse_orca_output(out_path: Path) -> OrcaResult:
     for lowest in LOWEST_ROOT_RE.finditer(text):
         pass
     if lowest:
-        e0 = float(lowest.group(1))
+        ground_mult = int(lowest.group(1))
+        e0 = float(lowest.group(2))
         # Only the FIRST contiguous run of rows after the anchor belongs to the
         # transition table. Scanning to end-of-file also swallowed the
         # "NEVPT2 CORRECTION TO THE TRANSITION ENERGY" table further down,
@@ -153,12 +170,17 @@ def parse_orca_output(out_path: Path) -> OrcaResult:
         # weighed a 0.18 eV correction against literature excitation energies
         # and flagged a perfectly good result as the wrong ballpark.
         des: list[float] = []
+        roots_by_mult: dict[int, dict[int, float]] = {ground_mult: {0: 0.0}}
         for line in text[lowest.end():].splitlines():
-            if TRANSITION_ROW_RE.match(line):
-                des.append(float(TRANSITION_ROW_RE.match(line).group(1)))
+            m = TRANSITION_ROW_RE.match(line)
+            if m:
+                root, mult, de_au = int(m.group(1)), int(m.group(2)), float(m.group(3))
+                des.append(de_au)
+                roots_by_mult.setdefault(mult, {})[root] = de_au * config.HARTREE_TO_EV
             elif des:
                 break  # table ended; anything further is a different table
         result.state_energies = [e0] + [e0 + de for de in des]
+        result.roots_by_mult = roots_by_mult
     else:
         # No transition-energies block (e.g. non-converged run): fall back
         # to the last macro-iteration's ROOT lines, deduplicated by root

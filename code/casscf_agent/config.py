@@ -26,6 +26,8 @@ SBATCH_TEMPLATE = "job.sbatch.j2"
 DEFAULT_MAX_ATTEMPTS = 6
 POLL_INTERVAL_SECONDS = 120
 
+HARTREE_TO_EV = 27.211386
+
 # Rule E: occupation numbers just outside the active space window that
 # signal the space is too small.
 BOUNDARY_LOW = (0.02, 0.05)
@@ -71,6 +73,16 @@ MULTICONFIG_WINDOW = (0.02, 1.98)
 # sigma+pi, so "minority character" is a design feature, not an error, and
 # pinning is the only honest evidence that a slot is being wasted.
 SPECTATOR_PINNED_TOL = 0.005
+
+# Rule E, root-count sub-check: the gap between the two highest-energy roots
+# requested for a single multiplicity, below which the top of that
+# multiplicity's window is judged to be sitting inside a near-degenerate
+# manifold that nroots cut off mid-way, rather than at a natural gap between
+# well-separated states. 0.05 eV is roughly the scale of quasi-degenerate/
+# vibronic coupling -- chosen by analogy to that scale, not from a sweep of
+# real runs the way EDGE_OCCUPIED_MIN/EDGE_VIRTUAL_MAX were. Revisit once
+# there's real data to check it against.
+NROOTS_EDGE_GAP_EV = 0.05
 
 SLURM_FAILURE_STATES = {"FAILED", "TIMEOUT", "OUT_OF_MEMORY", "NODE_FAIL", "CANCELLED"}
 

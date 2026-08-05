@@ -14,8 +14,6 @@ from dataclasses import dataclass
 
 from . import config
 
-HARTREE_TO_EV = 27.211386
-
 # One line of the pasted ORCA state table in low_lying_states_eV:
 #   "   0:    0    3  -5127.999384    EDIAG[0]  -5127.999383573"
 # fields: state index, root within mult block, mult, absolute energy in Eh.
@@ -158,7 +156,7 @@ def lit_relative_energies_eV(row: dict) -> list[float]:
         states = parse_state_energy_block(block)
         if states:
             e0 = min(e for _m, e in states)
-            return [(e - e0) * HARTREE_TO_EV for _m, e in states]
+            return [(e - e0) * config.HARTREE_TO_EV for _m, e in states]
     energies: list[float] = []
     for col in ("triplet_energies_eV", "singlet_energies_eV"):
         parsed = parse_energy_list(row.get(col, ""))

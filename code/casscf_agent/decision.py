@@ -27,6 +27,7 @@ class Diagnosis(str, Enum):
     CASSCF_NOT_CONVERGED_CLEAN_ORBITALS = "casscf_not_converged_clean_orbitals"
     WRONG_ORBITAL_CHARACTER = "wrong_orbital_character"
     ACTIVE_SPACE_TOO_SMALL = "active_space_too_small"
+    NROOTS_TOO_SMALL = "nroots_too_small"
     LITERATURE_DISCREPANCY = "literature_discrepancy"
     CONVERGED_CLEAN = "converged_clean"
     UNHANDLED = "unhandled"
@@ -41,6 +42,7 @@ class Action(str, Enum):
     SWITCH_ORBSTEP = "switch_orbstep"
     ROTATE_ORBITALS = "rotate_orbitals"
     EXPAND_ACTIVE_SPACE = "expand_active_space"
+    EXPAND_NROOTS = "expand_nroots"
     FLAG_NEEDS_REVIEW = "flag_needs_review"
     MARK_CONVERGED = "mark_converged"
 
@@ -78,6 +80,49 @@ def _boundary_orbitals(noons: list[float]) -> tuple[list[float], list[float]]:
     occupied_side = [noons[0]] if noons[0] < config.EDGE_OCCUPIED_MIN else []
     virtual_side = [noons[-1]] if noons[-1] > config.EDGE_VIRTUAL_MAX else []
     return occupied_side, virtual_side
+
+
+def _nroots_edge_gap(
+    mults: str, nroots: str, roots_by_mult: dict[int, dict[int, float]]
+) -> tuple[int, float] | None:
+    """(mult, gap_eV) for whichever requested multiplicity's top two computed
+    roots sit closest together, if that gap is under config.NROOTS_EDGE_GAP_EV.
+
+    None when no multiplicity qualifies: nroots is per-mult (parallel to
+    mults), so each block's own top two roots are compared independently
+    rather than the merged, cross-mult energy ordering -- a block requesting
+    only 1 root has no "top two" and is skipped.
+    """
+    try:
+        mult_list = [int(m.strip()) for m in mults.split(",")]
+        nroots_list = [int(n.strip()) for n in nroots.split(",")]
+    except ValueError:
+        return None
+    if len(mult_list) != len(nroots_list):
+        return None
+    best: tuple[int, float] | None = None
+    for mult, n in zip(mult_list, nroots_list):
+        if n < 2:
+            continue
+        block = roots_by_mult.get(mult)
+        if not block or (n - 1) not in block or (n - 2) not in block:
+            continue
+        gap = block[n - 1] - block[n - 2]
+        if gap < config.NROOTS_EDGE_GAP_EV and (best is None or gap < best[1]):
+            best = (mult, gap)
+    return best
+
+
+def _bump_nroots_for_mult(mults: str, nroots: str, target_mult: int, by: int = 1) -> str:
+    """nroots with the entry for target_mult increased by `by`, same
+    comma-parallel format as the mults it lines up with."""
+    mult_list = [m.strip() for m in mults.split(",")]
+    nroots_list = [int(n.strip()) for n in nroots.split(",")]
+    for i, m in enumerate(mult_list):
+        if int(m) == target_mult:
+            nroots_list[i] += by
+            break
+    return ",".join(str(n) for n in nroots_list)
 
 
 def _energy_diverging(energy_history: list[list[float]]) -> bool:
@@ -436,6 +481,29 @@ def decide(
             "smaller space's orbitals reproduces its solution with the new orbital left inert.",
             state_updates=updates,
         )
+
+    # E, root-count sub-check. Same rule, different axis: a converged CASSCF
+    # whose highest-numbered requested root for some multiplicity sits very
+    # close in energy to the one just below it is probably state-averaging
+    # over a near-degenerate manifold it cut off mid-way rather than after.
+    # Checked only after the orbital-boundary branch above has had first
+    # crack -- if both fire, fix the active space before touching root count,
+    # one change per attempt.
+    if orca.casscf_converged:
+        nroots_gap = _nroots_edge_gap(state.mults, state.nroots, orca.roots_by_mult)
+        if nroots_gap is not None:
+            mult, gap = nroots_gap
+            new_nroots = _bump_nroots_for_mult(state.mults, state.nroots, mult)
+            return Decision(
+                Diagnosis.NROOTS_TOO_SMALL, Action.EXPAND_NROOTS,
+                f"mult {mult}: gap between the top two requested roots is {gap:.3f} eV "
+                f"(< {config.NROOTS_EDGE_GAP_EV} eV), likely truncating a near-degenerate "
+                f"manifold mid-way; requesting one more root for that multiplicity "
+                f"({state.nroots} -> {new_nroots}). Continuing from the same converged "
+                ".gbw -- the orbital space hasn't changed size, only how many states are "
+                "averaged over it.",
+                state_updates={"nroots": new_nroots},
+            )
 
     # D. Not converged (or converged wrong) AND a wrong-character orbital is
     # identifiable inside the active space, with a converged .gbw to rotate from.

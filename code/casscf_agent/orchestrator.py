@@ -121,6 +121,8 @@ def _describe_action(decision: Decision) -> str:
         return f"rotate_{pair['orb1']}_{pair['orb2']}"
     if decision.action == Action.EXPAND_ACTIVE_SPACE:
         return f"expand_norb_{u.get('active_space.norb')}"
+    if decision.action == Action.EXPAND_NROOTS:
+        return f"expand_nroots_{u.get('nroots')}"
     if decision.action == Action.RESUBMIT_INCREASE_RESOURCES:
         return "bump_resources"
     if decision.action == Action.FLAG_NEEDS_REVIEW:
@@ -297,7 +299,7 @@ def record_attempt(
         rel_energies_eV = None
         if orca_result.state_energies:
             e0 = min(orca_result.state_energies)
-            rel_energies_eV = [(e - e0) * 27.211386 for e in orca_result.state_energies]
+            rel_energies_eV = [(e - e0) * config.HARTREE_TO_EV for e in orca_result.state_energies]
         lit_notes = literature.cross_check(
             st.active_space.norb, st.mult_ground, comparable,
             computed_rel_energies_eV=rel_energies_eV,

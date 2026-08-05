@@ -91,6 +91,7 @@ def format_candidate(row: dict) -> str:
     for label, key in (
         ("orbitals", "active_space_orbital_description"),
         ("protocol", "active_space_protocol"),
+        ("states", "low_lying_states_eV"),
     ):
         text = _fmt(row, key, "")
         if text:
