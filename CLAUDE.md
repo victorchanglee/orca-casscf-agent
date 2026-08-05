@@ -77,16 +77,35 @@ off).
 python -m casscf_agent propose --mol-id <mol_id> [--d-count d6] [--ligands porphyrin,imidazole]
 ```
 
-which identifies the metal from the geometry and prints the comparable
-entries — their `active_space_nel`/`norb`, `active_space_orbital_description`,
-`active_space_protocol`, multiplicities, method and citation. It deliberately
-stops there: it will not pick an active space, because reading a number off
-the nearest row is not the same as judging that the row is analogous.
+which prints the candidate entries — their `active_space_nel`/`norb`,
+`active_space_orbital_description`, `active_space_protocol`, multiplicities,
+method and citation. It deliberately stops there: it will not pick an active
+space, because reading a number off the nearest row is not the same as judging
+that the row is analogous.
+
+It searches two different ways depending on the molecule:
+
+- **A transition/f-block metal in the geometry** → searches by
+  `metal_center` → `d_electron_count` → `ligand_set`.
+- **Anything else** (most of the workload — 83 of the 94 QUEST structures)
+  → searches `compound_name`/`formula` by name, since an organic has none of
+  those three keys. Add `--name TERM` (repeatable) for names the `mol_id`
+  does not match: a systematic name, or a **parent chromophore** — for a
+  substituted carbonyl, `--name formaldehyde` is often what grounds it.
+
+A name match is **not** analogy, and the tool says so: it is a way to find
+candidate rows, nothing more.
 
 That judgement is yours, and these rules bound it:
 
-- Analogous means **same metal, same oxidation state, same coordination
-  environment** — not merely the same element. An entry for the exact
+- Analogous means the same **chemistry**, not the same atoms. For a metal
+  complex: **same metal, same oxidation state, same coordination
+  environment**. For a main-group/organic system there is no such key in the
+  schema, and the criterion is the **chromophore** — same functional group
+  and conjugation (carbonyl n→π\*, conjugated π, amide). Formaldehyde grounds
+  acetaldehyde because both are carbonyls, not because both contain carbon;
+  cyclobutadiene does not ground butadiene despite matching on name. An entry
+  for the exact
   structure (`structure_file` match) outranks any analogue.
 - Prefer what the `active_space_protocol` column reasons about over a bare
   orbital count: the good entries record *which* orbitals and *why*, often

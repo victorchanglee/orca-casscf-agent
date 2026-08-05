@@ -60,6 +60,11 @@ def main(argv=None) -> int:
     p_prop.add_argument("--d-count", help="narrow by d-electron count, e.g. d6")
     p_prop.add_argument("--ligands", help="comma-separated ligand keywords to narrow by")
     p_prop.add_argument("--limit", type=int, default=8, help="max entries to show (default 8)")
+    p_prop.add_argument("--name", action="append", metavar="TERM",
+                        help="extra compound name to search literature.csv for when the molecule "
+                             "has no metal (repeatable). Use for names the mol_id does not match "
+                             "-- a systematic name, or a parent chromophore such as 'formaldehyde' "
+                             "for a substituted carbonyl.")
 
     args = parser.parse_args(argv)
 
@@ -79,7 +84,7 @@ def main(argv=None) -> int:
         return _wait(args.mol_id, args.poll_interval)
     elif args.command == "propose":
         ligands = [k.strip() for k in args.ligands.split(",")] if args.ligands else None
-        print(propose_mod.propose(args.mol_id, args.metal, args.d_count, ligands, args.limit))
+        print(propose_mod.propose(args.mol_id, args.metal, args.d_count, ligands, args.limit, args.name))
 
     return 0
 

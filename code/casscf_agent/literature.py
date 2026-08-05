@@ -59,6 +59,47 @@ def find_comparable(
     return candidates
 
 
+def find_by_name(records: list[dict], terms: list[str]) -> list[dict]:
+    """Rows whose compound_name or formula contains any of `terms`.
+
+    The discovery path for molecules with no metal to key on. find_comparable()
+    cannot serve them -- metal_center is the literal string 'none' on 739 of
+    these rows, so it matches all of them at once -- yet the rows themselves
+    are there: formaldehyde, ethene, butadiene and benzene are each documented
+    many times over. Name matching is cruder than the metal/d-count/ligand
+    query, and deliberately so: it is a way to FIND candidate rows, not a claim
+    that any of them is analogous. That judgement stays with the caller.
+
+    Substring rather than exact match, because the CSV names compounds as they
+    appear in their papers ("Formaldehyde (FORM) in aqueous solution",
+    "Ionic-character benchmark set: ethene, butadiene, ...") and a benchmark-set
+    row naming ten molecules is often the most useful entry of all.
+    """
+    out: list[dict] = []
+    lowered = [t.strip().lower() for t in terms if t.strip()]
+    for r in records:
+        haystack = f"{r.get('compound_name','')} {r.get('formula','')}".lower()
+        if any(t in haystack for t in lowered):
+            out.append(r)
+    return out
+
+
+def describes_active_space(row: dict) -> bool:
+    """True if the row pins down an active space anywhere, structured or prose.
+
+    active_space_nel/norb are frequently empty on exactly the rows that matter
+    most for organics: a benchmark-set paper covering ten molecules cannot put
+    one number in those columns, so it records "ethene (2,2); butadiene (4,4);
+    hexatriene (6,6)" in active_space_protocol instead. Filtering on the
+    structured columns alone discards those rows and reports "no entry records
+    an active space" while the answer sits in the prose.
+    """
+    if (row.get("active_space_nel") or "").strip() and (row.get("active_space_norb") or "").strip():
+        return True
+    text = f"{row.get('active_space_protocol','')} {row.get('active_space_orbital_description','')}"
+    return bool(re.search(r"\(\s*\d+\s*[e]?\s*,\s*\d+\s*[o]?\s*\)", text))
+
+
 def find_cited(records: list[dict], entry_ids: list[str]) -> tuple[list[dict], list[str]]:
     """Rows named by entry_id, plus any ids that matched nothing.
 

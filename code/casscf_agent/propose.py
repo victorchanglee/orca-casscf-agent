@@ -20,6 +20,7 @@ Usage:
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from . import config, literature
@@ -105,12 +106,111 @@ def format_candidate(row: dict) -> str:
     return "\n".join(lines)
 
 
+# Names that differ between a mol_id and how papers write the compound. Kept
+# deliberately short: it exists because ethylene/ethene silently returned
+# nothing, not as an attempt at a synonym dictionary. Anything not here is what
+# --name is for.
+NAME_SYNONYMS = {
+    "ethylene": ["ethene"],
+    "ethene": ["ethylene"],
+    "acetylene": ["ethyne"],
+    "ethyne": ["acetylene"],
+    "formaldehyde": ["methanal", "ch2o"],
+    "acetaldehyde": ["ethanal"],
+    "acetone": ["propanone"],
+    "benzoquinone": ["quinone"],
+    "water": ["h2o"],
+    "ammonia": ["nh3"],
+}
+
+
+def _search_terms(mol_id: str, names: list[str] | None) -> list[str]:
+    """Search terms for a name-based lookup: the mol_id, its synonyms, and any
+    explicit --name terms. Trailing _1/_2 disambiguators are stripped, since
+    QUEST ships e.g. formaldehyde_1 (ground) and formaldehyde_2 (excited)."""
+    base = re.sub(r"_\d+$", "", mol_id).strip().lower()
+    terms = [base] + NAME_SYNONYMS.get(base, [])
+    # mol_ids are filename-shaped ("carbon_dimer", "nitrous_acid") while papers
+    # write them with spaces, so the raw id substring-matches nothing.
+    spaced = base.replace("_", " ")
+    if spaced != base:
+        terms.append(spaced)
+        terms += NAME_SYNONYMS.get(spaced, [])
+    if names:
+        terms += [n.strip().lower() for n in names if n.strip()]
+    seen, ordered = set(), []
+    for t in terms:
+        if t and t not in seen:
+            seen.add(t)
+            ordered.append(t)
+    return ordered
+
+
+def _propose_by_name(mol_id: str, records: list[dict], names: list[str] | None, limit: int) -> list[str]:
+    """Evidence report for a molecule with no metal to key the search on."""
+    terms = _search_terms(mol_id, names)
+    out = [f"\nNo transition/f-block metal in the geometry -- searching literature.csv "
+           f"by name instead.\nterms: {', '.join(terms)}"]
+
+    exact = literature.find_by_structure(records, f"{mol_id}.xyz")
+    rows = literature.find_by_name(records, terms)
+    rows = exact + [r for r in rows if r not in exact]
+
+    if not rows:
+        out.append(
+            f"\nNo row mentions any of those terms. Try --name with the compound's other "
+            "names (papers may use a systematic or trivial name the mol_id does not), or a "
+            "parent chromophore -- for a substituted carbonyl, 'formaldehyde' is often the "
+            "row that grounds it. If nothing genuinely analogous exists, adding a properly "
+            "cited row to literature.csv is the legitimate way forward; a guess is not."
+        )
+        return out
+
+    with_space = [r for r in rows if literature.describes_active_space(r)]
+    prose_only = [r for r in with_space
+                  if not ((r.get("active_space_nel") or "").strip()
+                          and (r.get("active_space_norb") or "").strip())]
+
+    out.append(f"\n{len(rows)} row(s) mention these terms; {len(with_space)} pin down an active space.")
+    if exact:
+        out.append(f"NOTE: {len(exact)} row(s) document this exact structure_file, not merely a "
+                   "name match -- weigh accordingly.")
+    if prose_only:
+        out.append(f"NOTE: {len(prose_only)} of those record the space only in the protocol text "
+                   "(the nel/norb columns are empty) -- typical of benchmark-set papers covering "
+                   "many molecules at once. Read the protocol line, not the CAS(-,-) field.")
+    if not with_space:
+        out.append("\nRows matched by name, but none records an active space. Do not take a number "
+                   "from a row that does not have one; widen with --name, add a cited row, or set "
+                   "needs_review.")
+        return out
+
+    out.append("")
+    for row in with_space[:limit]:
+        out.append(format_candidate(row))
+        out.append("")
+    if len(with_space) > limit:
+        out.append(f"... {len(with_space) - limit} further rows not shown (raise --limit).")
+
+    out.append(
+        "These are evidence, not an answer. A name match is NOT analogy: judge whether the row's "
+        "chromophore and bonding actually match this molecule -- for organics that means the same "
+        "functional group and conjugation (carbonyl n->pi*, conjugated pi, amide), not merely the "
+        f"same atoms. Then write molecules/{mol_id}.json yourself. Required: nel, norb, mults, "
+        "nroots. Record the entry_ids you relied on in the sidecar's grounded_in list (that list is "
+        "what rule F later checks the result against) and in logs/decisions.csv. If nothing is "
+        "genuinely analogous, that is a needs_review, not a guess."
+    )
+    return out
+
+
 def propose(
     mol_id: str,
     metal: str | None = None,
     d_count: str | None = None,
     ligands: list[str] | None = None,
     limit: int = 8,
+    names: list[str] | None = None,
 ) -> str:
     """Evidence report for choosing this molecule's initial active space."""
     xyz = config.MOLECULES_DIR / f"{mol_id}.xyz"
@@ -123,21 +223,20 @@ def propose(
     else:
         out.append(f"{mol_id}: no {xyz.name} found (searching literature by the given flags only)")
 
-    metal = metal or detect_metal(symbols)
-    if not metal:
-        out.append(
-            "\nNo single transition/f-block metal identified in the geometry. "
-            "Pass --metal to search the literature database, or -- if this is a "
-            "main-group/organic system -- choose the active space from the "
-            "chemistry directly and record that reasoning in the sidecar."
-        )
-        return "\n".join(out)
-    out.append(f"metal center: {metal}" + (f"   d-count: {d_count}" if d_count else ""))
-
     records = literature.load_literature()
     if not records:
         out.append(f"\nliterature.csv is empty or missing at {config.LITERATURE_CSV}.")
         return "\n".join(out)
+
+    metal = metal or detect_metal(symbols)
+    if not metal:
+        # Main-group/organic: no metal to key on, so search by name instead.
+        # This is most of the workload -- 83 of the 94 QUEST structures have no
+        # transition/f-block metal -- and the rows exist (739 of 1457 carry
+        # metal_center 'none'); only the query was missing.
+        return "\n".join(out + _propose_by_name(mol_id, records, names, limit))
+
+    out.append(f"metal center: {metal}" + (f"   d-count: {d_count}" if d_count else ""))
 
     # Strongest evidence first: an entry documenting this exact structure.
     exact = literature.find_by_structure(records, f"{mol_id}.xyz")
@@ -145,10 +244,10 @@ def propose(
     # An entry for the structure itself outranks merely analogous ones.
     rows = exact + [r for r in rows if r not in exact]
 
-    with_space = [
-        r for r in rows
-        if (r.get("active_space_nel") or "").strip() and (r.get("active_space_norb") or "").strip()
-    ]
+    # Prose counts too: a benchmark-set row lists its spaces in the protocol
+    # text with the nel/norb columns left empty, and dropping those was hiding
+    # real evidence (see literature.describes_active_space).
+    with_space = [r for r in rows if literature.describes_active_space(r)]
 
     out.append(
         f"\n{len(rows)} comparable entr{'y' if len(rows) == 1 else 'ies'}, "
