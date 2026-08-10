@@ -322,10 +322,20 @@ def record_attempt(
             )
         else:
             comparable = []
+        # Prefer NEVPT2-corrected energies over bare CASSCF for this
+        # comparison specifically: literature.csv's low_lying_states_eV
+        # values are themselves post-CASSCF (experimental, CASPT2, NEVPT2,
+        # ...) in the overwhelming majority of citations, so the more
+        # accurate number is the fairer one to check against. state_energies
+        # (CASSCF-level) stays the ladder's own internal signal -- NOON
+        # boundary checks, best_converged_gbw, _energy_diverging -- since
+        # those concern the CASSCF wavefunction itself and NEVPT2 has no
+        # "convergence" of its own to track.
+        energies_for_lit_check = orca_result.nevpt2_state_energies or orca_result.state_energies
         rel_energies_eV = None
-        if orca_result.state_energies:
-            e0 = min(orca_result.state_energies)
-            rel_energies_eV = [(e - e0) * config.HARTREE_TO_EV for e in orca_result.state_energies]
+        if energies_for_lit_check:
+            e0 = min(energies_for_lit_check)
+            rel_energies_eV = [(e - e0) * config.HARTREE_TO_EV for e in energies_for_lit_check]
         lit_notes = literature.cross_check(
             st.active_space.norb, st.mult_ground, comparable,
             computed_rel_energies_eV=rel_energies_eV,

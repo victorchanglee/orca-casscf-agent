@@ -86,13 +86,29 @@ STATE_ENERGY_RE = re.compile(
 # macro-iteration; only the last line reflects the converged wavefunction.
 NOON_LINE_RE = re.compile(r"N\(occ\)\s*[:=]?\s*((?:-?\d+\.\d+\s*)+)", re.IGNORECASE)
 
-# Final state energies: ORCA 6.1 prints one "SA-CASSCF TRANSITION ENERGIES"
-# block after convergence with the lowest root and DE for every SA state.
+# Final state energies: ORCA 6.1 prints a "SA-CASSCF TRANSITION ENERGIES"
+# block after convergence with the lowest root and DE for every SA state,
+# and -- when do_nevpt2 is on and it succeeds -- a SEPARATE "NEVPT2
+# TRANSITION ENERGIES" block afterward with the dynamic-correlation-corrected
+# lowest root and DEs (not to be confused with "NEVPT2 CORRECTION TO THE
+# TRANSITION ENERGY", a third, differently-shaped table of per-state deltas
+# further down still). Each header is followed by its own "LOWEST ROOT" line.
 # MULT is captured too -- it's what lets the near-degeneracy check (rule E,
 # root-count sub-check) look at one multiplicity's own root window rather
 # than the whole SA problem's merged energy ordering.
+SA_CASSCF_TRANSITION_HEADER_RE = re.compile(r"SA-CASSCF TRANSITION ENERGIES")
+NEVPT2_TRANSITION_HEADER_RE = re.compile(r"\bNEVPT2 TRANSITION ENERGIES")
+# The root index is captured, not just discarded, because it is not always 0:
+# ORCA numbers roots by their CASSCF energy ordering, but NEVPT2's dynamic
+# correlation correction can re-rank them, so the state NEVPT2 reports as
+# actually lowest can be a different root index than CASSCF's root 0 (seen on
+# a real run, scf attempt 1: "LOWEST ROOT (ROOT 2, MULT 1)" -- root 2, not 0,
+# was the true NEVPT2 reference; the transition rows below it correctly never
+# list root 2, since it IS the reference DE=0 state, but the old code seeded
+# root 0 -- which DOES appear in the table with a nonzero DE here -- as the
+# zero point instead, corrupting every state's DE by root 2's actual energy).
 LOWEST_ROOT_RE = re.compile(
-    r"LOWEST ROOT \(ROOT \d+\s*,\s*MULT (\d+)\)\s*=\s*(-?\d+\.\d+)\s*Eh"
+    r"LOWEST ROOT \(ROOT (\d+)\s*,\s*MULT (\d+)\)\s*=\s*(-?\d+\.\d+)\s*Eh"
 )
 # "STATE   ROOT MULT  DE/a.u.    DE/eV    DE/cm**-1" (manual 3.13, "SA-CASSCF
 # TRANSITION ENERGIES" worked example): state index, root-within-its-own-mult-
@@ -136,6 +152,12 @@ class OrcaResult:
     hit_maxiter: bool = False
     error_termination: bool = False
     error_message: str | None = None
+    # CASSCF-level (from the "SA-CASSCF TRANSITION ENERGIES" block
+    # specifically, never NEVPT2's own restatement of the same table shape --
+    # see the two header regexes above). This is what the escalation ladder
+    # reasons about: NOON-based checks, best_converged_gbw, _energy_diverging
+    # all concern the CASSCF wavefunction itself, and NEVPT2 is a one-shot
+    # perturbative correction on top of it with no "convergence" of its own.
     state_energies: list[float] = field(default_factory=list)
     # multiplicity -> {root index within that mult's block -> DE in eV
     # relative to the global ground state}. The ground multiplicity's own
@@ -143,6 +165,21 @@ class OrcaResult:
     # table, so it's seeded in explicitly rather than left missing. Empty
     # when the transition table can't be found, same as noons/composition.
     roots_by_mult: dict[int, dict[int, float]] = field(default_factory=dict)
+    # NEVPT2-corrected counterparts, from the separate "NEVPT2 TRANSITION
+    # ENERGIES" block -- empty when do_nevpt2 was off, or NEVPT2 didn't run
+    # (e.g. CASSCF itself didn't converge). This is the more accurate number
+    # for comparing against literature/experiment (rule F's cross-check
+    # prefers it when present -- see orchestrator.record_attempt) and against
+    # a QUEST reference column at the matching level of theory (sc_nevpt2_eV,
+    # not casscf_eV). Before this field existed, state_energies/roots_by_mult
+    # silently became these NEVPT2 numbers whenever NEVPT2 ran (LOWEST_ROOT_RE
+    # matched "last occurrence in the file", which was NEVPT2's own restated
+    # anchor, not CASSCF's) -- verified against real .out files (acrolein,
+    # cyanoformaldehyde) where the exported "CASSCF" excitation energies were
+    # actually the NEVPT2-corrected ones, silently mismatching QUEST's
+    # bare-CASSCF reference column in the QUEST benchmark comparison.
+    nevpt2_state_energies: list[float] = field(default_factory=list)
+    nevpt2_roots_by_mult: dict[int, dict[int, float]] = field(default_factory=dict)
     noons: list[float] = field(default_factory=list)
     # orbital_index -> (atom_symbol, ao_shell), dominant AO character per orbital
     orbital_composition: dict[int, tuple[str, str]] = field(default_factory=dict)
@@ -150,6 +187,42 @@ class OrcaResult:
     # tell an occupied rotation partner from a virtual one.
     orbital_occupations: dict[int, float] = field(default_factory=dict)
     raw_text: str = ""
+
+
+def _parse_transition_block(
+    text: str, search_from: int,
+) -> tuple[float | None, list[float], dict[int, dict[int, float]]]:
+    """Parse one "LOWEST ROOT (...) = ... Eh" anchor plus its transition-energy
+    rows, starting the search at or after search_from (a section header's end
+    position -- see SA_CASSCF_TRANSITION_HEADER_RE / NEVPT2_TRANSITION_HEADER_RE).
+
+    Returns (e0 in Hartree, [DE/a.u. per row, in table order], roots_by_mult).
+    (None, [], {}) if no LOWEST ROOT line is found from search_from onward.
+
+    Only the FIRST contiguous run of rows after the anchor belongs to this
+    table -- stopping at the first non-matching line (rather than scanning to
+    end-of-file) is what keeps this from also swallowing a later, differently
+    shaped table with the same row format (e.g. "NEVPT2 CORRECTION TO THE
+    TRANSITION ENERGY", further down still even after the NEVPT2 TRANSITION
+    ENERGIES table this function is also used for).
+    """
+    lowest = LOWEST_ROOT_RE.search(text, search_from)
+    if not lowest:
+        return None, [], {}
+    ground_root = int(lowest.group(1))
+    ground_mult = int(lowest.group(2))
+    e0 = float(lowest.group(3))
+    des: list[float] = []
+    roots_by_mult: dict[int, dict[int, float]] = {ground_mult: {ground_root: 0.0}}
+    for line in text[lowest.end():].splitlines():
+        m = TRANSITION_ROW_RE.match(line)
+        if m:
+            root, mult, de_au = int(m.group(1)), int(m.group(2)), float(m.group(3))
+            des.append(de_au)
+            roots_by_mult.setdefault(mult, {})[root] = de_au * config.HARTREE_TO_EV
+        elif des:
+            break  # table ended; anything further is a different table
+    return e0, des, roots_by_mult
 
 
 def parse_orca_output(out_path: Path) -> OrcaResult:
@@ -190,34 +263,9 @@ def parse_orca_output(out_path: Path) -> OrcaResult:
         result.error_termination = True
         result.error_message = "output ends without 'ORCA TERMINATED NORMALLY' (no explicit error marker found)"
 
-    # Energies and NOONs are printed once per macro-iteration; everything
-    # but the last occurrence is pre-convergence noise (taking the first
-    # N(occ) block caused the attempt-4 rule-E misdiagnosis, 2026-07-15).
-    lowest = None
-    for lowest in LOWEST_ROOT_RE.finditer(text):
-        pass
-    if lowest:
-        ground_mult = int(lowest.group(1))
-        e0 = float(lowest.group(2))
-        # Only the FIRST contiguous run of rows after the anchor belongs to the
-        # transition table. Scanning to end-of-file also swallowed the
-        # "NEVPT2 CORRECTION TO THE TRANSITION ENERGY" table further down,
-        # whose rows have the identical shape -- so a 3-root run parsed as 5
-        # state energies, the two extras being e0 + a correction (~0.2 eV)
-        # rather than a state. That matters downstream: the literature
-        # cross-check compares the LOWEST nonzero gap, so it would have
-        # weighed a 0.18 eV correction against literature excitation energies
-        # and flagged a perfectly good result as the wrong ballpark.
-        des: list[float] = []
-        roots_by_mult: dict[int, dict[int, float]] = {ground_mult: {0: 0.0}}
-        for line in text[lowest.end():].splitlines():
-            m = TRANSITION_ROW_RE.match(line)
-            if m:
-                root, mult, de_au = int(m.group(1)), int(m.group(2)), float(m.group(3))
-                des.append(de_au)
-                roots_by_mult.setdefault(mult, {})[root] = de_au * config.HARTREE_TO_EV
-            elif des:
-                break  # table ended; anything further is a different table
+    casscf_header = SA_CASSCF_TRANSITION_HEADER_RE.search(text)
+    e0, des, roots_by_mult = _parse_transition_block(text, casscf_header.end()) if casscf_header else (None, [], {})
+    if e0 is not None:
         result.state_energies = [e0] + [e0 + de for de in des]
         result.roots_by_mult = roots_by_mult
     else:
@@ -230,6 +278,13 @@ def parse_orca_output(out_path: Path) -> OrcaResult:
                 roots = []
             roots.append(float(m.group(2)))
         result.state_energies = roots
+
+    nevpt2_header = NEVPT2_TRANSITION_HEADER_RE.search(text)
+    if nevpt2_header:
+        e0_pt2, des_pt2, roots_by_mult_pt2 = _parse_transition_block(text, nevpt2_header.end())
+        if e0_pt2 is not None:
+            result.nevpt2_state_energies = [e0_pt2] + [e0_pt2 + de for de in des_pt2]
+            result.nevpt2_roots_by_mult = roots_by_mult_pt2
 
     last_noon = None
     for last_noon in NOON_LINE_RE.finditer(text):
