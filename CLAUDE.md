@@ -184,6 +184,43 @@ The sidecar is read **once**, at attempt 0; from then on `state.json` carries
 the run and the ladder mutates it. So the sidecar stays a record of what was
 originally chosen, and is worth keeping accurate.
 
+## Claude-driven only — autonomous mode is disabled
+
+The programmatic ladder in `code/casscf_agent/decision.py` does **not** decide
+what happens next. It exists as an executable statement of the policy and is
+run for its *opinion*, but the call is the session's, grounded per molecule in
+`literature.csv` and the ORCA manual as this document requires.
+
+This is enforced, not merely advised:
+
+- `run_cycle`, `run_all_once`, `run_until_done` and
+  `run_until_done_concurrent` raise `orchestrator.AutoModeDisabled`.
+- The `run`, `run-all` and `loop` CLI subcommands no longer exist.
+- `orchestrator.record_attempt()` defaults to `apply_ladder=False`: it records
+  **facts only** — the parsed result, `last_gbw`/`last_converged_gbw`, the
+  energy and active-space history, scratch cleanup — leaves `status` at
+  `running`, changes nothing about the active space, roots or keywords, and
+  writes **no** `decisions.csv` row. The ladder's verdict is preserved in
+  `state.json.notes` prefixed `Ladder ADVICE (not applied)`, and
+  `diagnosis_history` records it as `observed:<diagnosis>` so it is never
+  mistaken for a decision that was taken.
+
+The cycle is:
+
+```
+python submit_attempt.py --mol-id <mol_id>       # render + submit, no deciding
+python -m casscf_agent wait --mol-id <mol_id>    # block until the job finishes
+  ... read the .out; apply the ladder below yourself; write state.json;
+      append your own reasoning to logs/decisions.csv ...
+```
+
+The `decisions.csv` row belongs to whoever made the call and must carry their
+reasoning — a row written by `decide()` would be an audit trail of the code,
+not of the decision.
+
+`record_attempt(..., apply_ladder=True)` still restores the old behaviour for a
+deliberate, supervised comparison, but is unreachable from the CLI.
+
 ## The loop, one cycle at a time
 
 1. **Pick up work.** For each `mol_id` with `status == running` (or new

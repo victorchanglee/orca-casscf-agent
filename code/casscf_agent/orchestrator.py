@@ -204,6 +204,18 @@ def _submit_new_attempt(mol_id: str, st: MoleculeState) -> MoleculeState:
 
 
 def run_cycle(mol_id: str, poll_interval: int = config.POLL_INTERVAL_SECONDS) -> MoleculeState:
+    raise AutoModeDisabled(
+        "Autonomous mode is disabled: this project is Claude-driven, so the "
+        "programmatic ladder in decision.py does not choose what happens next. "
+        "Use the submit -> wait -> read -> decide -> record loop instead:\n"
+        "  python submit_attempt.py --mol-id <mol_id>\n"
+        "  python -m casscf_agent wait --mol-id <mol_id>\n"
+        "  then read the .out, apply CLAUDE.md's ladder yourself grounded in "
+        "literature.csv and the ORCA manual, write state.json, and append your "
+        "reasoning to logs/decisions.csv.\n"
+        "record_attempt(..., apply_ladder=True) still exists for a deliberate, "
+        "supervised comparison run, but is not reachable from the CLI."
+    )
     st = _load_or_init(mol_id)
     if st.status != "running":
         return st
@@ -220,21 +232,40 @@ def run_cycle(mol_id: str, poll_interval: int = config.POLL_INTERVAL_SECONDS) ->
     return record_attempt(mol_id, attempt_no, sacct_state, st)
 
 
+class AutoModeDisabled(RuntimeError):
+    """Raised when something tries to let decision.py drive the run."""
+
+
 def record_attempt(
     mol_id: str,
     attempt_no: int | None = None,
     sacct_state: str | None = None,
     st: MoleculeState | None = None,
+    apply_ladder: bool = False,
 ) -> MoleculeState:
     """Step 5-7 for a finished attempt: parse, decide, update state, log.
 
-    Split out of run_cycle so the submit-and-analyse-separately path
-    (submit_attempt.py, where the driving session keeps decision authority)
-    can still persist its outcome. Without this the attempt stays
-    `status: running` with a stale current_job_id, last_gbw never gets set —
-    losing orbital continuity for the next attempt — and no decisions.csv row
-    is written, which is the audit trail CLAUDE.md relies on in place of
-    human sign-off.
+    apply_ladder defaults to FALSE: this project is Claude-driven, so the
+    programmatic ladder in decision.py does not get to choose what happens
+    next. With it false this records only FACTS -- the parsed result,
+    last_gbw / last_converged_gbw / best_converged_*, the energy and
+    active-space history, scratch cleanup -- leaves status "running", makes
+    no change to the active space, roots or keywords, and writes NO
+    decisions.csv row, because the row belongs to the session that actually
+    made the call and states its own reasoning.
+
+    The ladder is still evaluated and returned as ADVICE on the result
+    object's notes, so a session can see what it would have done and agree
+    or overrule, per CLAUDE.md.
+
+    Passing apply_ladder=True restores the old autonomous behaviour and is
+    only for a deliberate, supervised comparison run -- it is not reachable
+    from the CLI.
+
+    Either way this persists the outcome. Skipping it entirely would leave
+    the attempt looking like it is still in flight: status "running" with a
+    stale current_job_id, and last_gbw never set, which loses orbital
+    continuity for the next attempt.
 
     Safe to call on an attempt whose job has already finished; it re-reads
     the .out from disk rather than assuming anything is still in flight.
@@ -389,8 +420,6 @@ def record_attempt(
     if orca_result and orca_result.casscf_converged and orca_result.state_energies:
         st.energy_history.append(orca_result.state_energies)
         st.active_space_history.append({**st.active_space.to_dict(), "nroots": st.nroots})
-    st.actions_tried.append(_describe_action(decision))
-    append_note(st, f"attempt {attempt_no} ({sacct_state}): {decision.reasoning}")
     for note in lit_notes:
         if note.severity == "flag":
             append_note(st, f"literature: {note.message}")
@@ -400,6 +429,27 @@ def record_attempt(
             # visible wherever the molecule's result is reported, not just
             # inferable from an absent grounded_in list.
             append_note(st, f"literature: {note.message}")
+
+    if not apply_ladder:
+        # Claude-driven: record the facts, keep the ladder's view as advice
+        # only, and change nothing the session is supposed to decide. Status
+        # stays "running" so the molecule is visibly awaiting a call; no
+        # decisions.csv row is written, because the row belongs to whoever
+        # actually decides and must carry their reasoning.
+        st.diagnosis_history.append(f"observed:{decision.diagnosis.value}")
+        append_note(
+            st,
+            f"attempt {attempt_no} ({sacct_state}): recorded, awaiting session decision. "
+            f"Ladder ADVICE (not applied) -- {decision.diagnosis.value} / "
+            f"{decision.action.value}: {decision.reasoning}",
+        )
+        st.current_job_id = None
+        state.save_state(st)
+        return st
+
+    st.diagnosis_history.append(decision.diagnosis.value)
+    st.actions_tried.append(_describe_action(decision))
+    append_note(st, f"attempt {attempt_no} ({sacct_state}): {decision.reasoning}")
 
     _apply_state_updates(st, decision.state_updates)
 
@@ -418,6 +468,18 @@ def record_attempt(
 
 def run_all_once(poll_interval: int = config.POLL_INTERVAL_SECONDS) -> dict[str, MoleculeState]:
     """One cycle for every mol_id that's running (or new), sequentially."""
+    raise AutoModeDisabled(
+        "Autonomous mode is disabled: this project is Claude-driven, so the "
+        "programmatic ladder in decision.py does not choose what happens next. "
+        "Use the submit -> wait -> read -> decide -> record loop instead:\n"
+        "  python submit_attempt.py --mol-id <mol_id>\n"
+        "  python -m casscf_agent wait --mol-id <mol_id>\n"
+        "  then read the .out, apply CLAUDE.md's ladder yourself grounded in "
+        "literature.csv and the ORCA manual, write state.json, and append your "
+        "reasoning to logs/decisions.csv.\n"
+        "record_attempt(..., apply_ladder=True) still exists for a deliberate, "
+        "supervised comparison run, but is not reachable from the CLI."
+    )
     mol_ids = state.discover_molecules()
     results = {}
     for mol_id in mol_ids:
@@ -435,6 +497,18 @@ def run_all_once(poll_interval: int = config.POLL_INTERVAL_SECONDS) -> dict[str,
 
 def run_until_done(poll_interval: int = config.POLL_INTERVAL_SECONDS) -> dict[str, MoleculeState]:
     """Repeatedly sweep all molecules until none are left with status running."""
+    raise AutoModeDisabled(
+        "Autonomous mode is disabled: this project is Claude-driven, so the "
+        "programmatic ladder in decision.py does not choose what happens next. "
+        "Use the submit -> wait -> read -> decide -> record loop instead:\n"
+        "  python submit_attempt.py --mol-id <mol_id>\n"
+        "  python -m casscf_agent wait --mol-id <mol_id>\n"
+        "  then read the .out, apply CLAUDE.md's ladder yourself grounded in "
+        "literature.csv and the ORCA manual, write state.json, and append your "
+        "reasoning to logs/decisions.csv.\n"
+        "record_attempt(..., apply_ladder=True) still exists for a deliberate, "
+        "supervised comparison run, but is not reachable from the CLI."
+    )
     while True:
         results = run_all_once(poll_interval)
         still_running = [mid for mid, st in results.items() if st.status == "running"]
@@ -465,6 +539,18 @@ def run_until_done_concurrent(
     (site/config.json partition notes) — it's how many of this sweep's own
     jobs to keep queued/running at once, not a substitute for those caps.
     """
+    raise AutoModeDisabled(
+        "Autonomous mode is disabled: this project is Claude-driven, so the "
+        "programmatic ladder in decision.py does not choose what happens next. "
+        "Use the submit -> wait -> read -> decide -> record loop instead:\n"
+        "  python submit_attempt.py --mol-id <mol_id>\n"
+        "  python -m casscf_agent wait --mol-id <mol_id>\n"
+        "  then read the .out, apply CLAUDE.md's ladder yourself grounded in "
+        "literature.csv and the ORCA manual, write state.json, and append your "
+        "reasoning to logs/decisions.csv.\n"
+        "record_attempt(..., apply_ladder=True) still exists for a deliberate, "
+        "supervised comparison run, but is not reachable from the CLI."
+    )
     mol_ids = state.discover_molecules()
     in_flight: dict[str, MoleculeState] = {}
     last_queue_check: dict[str, float] = {}
