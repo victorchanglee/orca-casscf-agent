@@ -368,12 +368,25 @@ def record_attempt(
     # beh attempt 3: casscf_not_converged_clean_orbitals still produced a
     # ground energy 0.07 Ha above its neighbors, feeding the divergence
     # check a swing that was never real). active_space_history records the
-    # size THIS attempt actually ran at (before decision.state_updates,
-    # applied below, changes st.active_space for the next one) so the check
-    # can compare only within a run of same-size attempts.
+    # (orbital space, nroots) THIS attempt actually ran at (before
+    # decision.state_updates, applied below, changes st.active_space/nroots
+    # for the next one) so the check can compare only within a run of
+    # attempts with an unchanged setup.
+    #
+    # nroots is part of that key, not just nel/norb: a wider SA-CASSCF root
+    # window is a real resize of what's being optimized -- the orbitals now
+    # compromise across more states -- and the ground state's own energy can
+    # legitimately drift upward as roots are added, the same reasoning that
+    # already justified excluding norb/nel resizes. Seen for real: beryllium
+    # requested one more root three attempts running (rule E's root-count
+    # sub-check, widened this session) at a fixed (4,7) orbital space, and
+    # each addition nudged the ground energy up (-14.6115 -> -14.6100 ->
+    # -14.5973) -- a real, expected side effect of averaging over more
+    # states, not chemistry going wrong, but scoping only on nel/norb still
+    # read it as divergence.
     if orca_result and orca_result.casscf_converged and orca_result.state_energies:
         st.energy_history.append(orca_result.state_energies)
-        st.active_space_history.append(st.active_space.to_dict())
+        st.active_space_history.append({**st.active_space.to_dict(), "nroots": st.nroots})
     st.actions_tried.append(_describe_action(decision))
     append_note(st, f"attempt {attempt_no} ({sacct_state}): {decision.reasoning}")
     for note in lit_notes:
