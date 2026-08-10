@@ -97,6 +97,19 @@ class MoleculeState:
     partition: str | None = None
     diagnosis_history: list[str] = field(default_factory=list)
     energy_history: list[list[float]] = field(default_factory=list)
+    # Active-space size in effect for each entry of energy_history, appended
+    # in lockstep (orchestrator.record_attempt) -- both are only appended for
+    # attempts that actually converged. decision._energy_diverging uses this
+    # to compare ground energies only WITHIN a run of same-size attempts: a
+    # resize always restarts from a fresh guess (never the previous size's
+    # orbitals -- see the input-context comment in orchestrator.py) precisely
+    # so it can land in a different local minimum, and a larger space is
+    # essentially always lower by the variational principle regardless of
+    # solution quality (the same reasoning best_converged_gbw's size-scoping
+    # already relies on). Comparing energies across a resize is therefore not
+    # a meaningful continuity signal. Empty for molecules whose attempts all
+    # predate this field.
+    active_space_history: list[dict] = field(default_factory=list)
 
     # Molecule metadata used for the literature cross-check and for
     # identifying expected orbital character (rule D). Set once from the

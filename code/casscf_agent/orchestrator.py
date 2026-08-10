@@ -352,7 +352,18 @@ def record_attempt(
     decision = decide(st, sacct_state, orca_result, lit_notes, st.metal_center)
 
     st.diagnosis_history.append(decision.diagnosis.value)
-    st.energy_history.append(orca_result.state_energies if orca_result else [])
+    # Only a converged attempt's energies are a trustworthy data point for
+    # _energy_diverging -- a non-converged CASSCF's "energies" can be a
+    # partial/garbage read from an iteration that never settled (seen on
+    # beh attempt 3: casscf_not_converged_clean_orbitals still produced a
+    # ground energy 0.07 Ha above its neighbors, feeding the divergence
+    # check a swing that was never real). active_space_history records the
+    # size THIS attempt actually ran at (before decision.state_updates,
+    # applied below, changes st.active_space for the next one) so the check
+    # can compare only within a run of same-size attempts.
+    if orca_result and orca_result.casscf_converged and orca_result.state_energies:
+        st.energy_history.append(orca_result.state_energies)
+        st.active_space_history.append(st.active_space.to_dict())
     st.actions_tried.append(_describe_action(decision))
     append_note(st, f"attempt {attempt_no} ({sacct_state}): {decision.reasoning}")
     for note in lit_notes:

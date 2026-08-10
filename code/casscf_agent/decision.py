@@ -135,12 +135,42 @@ def _bump_nroots_for_mult(mults: str, nroots: str, target_mult: int, by: int = 1
     return ",".join(str(n) for n in nroots_list)
 
 
-def _energy_diverging(energy_history: list[list[float]]) -> bool:
-    if len(energy_history) < 3:
+def _energy_diverging(energy_history: list[list[float]], active_space_history: list[dict]) -> bool:
+    """True if the ground energy has been getting WORSE across the most
+    recent attempts AT THE SAME ACTIVE-SPACE SIZE, rather than improving.
+
+    Both lists are appended in lockstep (orchestrator.record_attempt), only
+    for attempts that actually converged, so energy_history[i] was computed
+    at active_space_history[i]'s size. A resize always restarts from a fresh
+    guess and a larger space is essentially always lower by the variational
+    principle regardless of solution quality (the same reasoning
+    best_converged_gbw's size-scoping already relies on) -- so a jump across
+    a resize is not a meaningful continuity signal, and comparing it raw
+    misread ordinary, healthy rule-E expansion sequences as divergence. That
+    is not hypothetical: every molecule this fired for in the QUEST
+    session-3 sweep (allyl, beh, carbon_dimer, criegee_intermediate, and
+    more) had gone through 2+ consecutive active-space expansions and
+    nothing else -- no real oscillation, just successive fresh-guess minima
+    at growing sizes compared as if they were the same calculation refining.
+
+    A molecule whose attempts predate active_space_history being tracked
+    (or that hasn't yet accumulated 3 converged attempts since its last
+    resize) has too little size-labeled data to say anything -- returns
+    False rather than guessing, same as the old "too little history" case.
+    """
+    if len(active_space_history) < 3:
         return False
-    grounds = [min(e) for e in energy_history[-3:] if e]
+    tail_size = active_space_history[-1]
+    paired_energies = energy_history[-len(active_space_history):]
+    grounds = []
+    for size, e in zip(reversed(active_space_history), reversed(paired_energies)):
+        if size != tail_size or not e:
+            break
+        grounds.append(min(e))
+    grounds.reverse()
     if len(grounds) < 3:
         return False
+    grounds = grounds[-3:]
     deltas = [abs(grounds[i + 1] - grounds[i]) for i in range(len(grounds) - 1)]
     return deltas[-1] > deltas[0] and deltas[-1] > 1e-3
 
@@ -394,7 +424,7 @@ def decide(
             f"attempt {state.attempt} reached max_attempts {state.max_attempts}.",
             stop=True,
         )
-    if _energy_diverging(state.energy_history):
+    if _energy_diverging(state.energy_history, state.active_space_history):
         return Decision(
             Diagnosis.GIVE_UP, Action.FLAG_NEEDS_REVIEW,
             "energy is diverging/oscillating across recent attempts rather than improving.",
