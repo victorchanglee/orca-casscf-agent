@@ -252,6 +252,23 @@ def record_attempt(
         if orca_result and orca_result.casscf_converged:
             st.last_converged_gbw = str(gbw_path.resolve())
 
+            # Track the best (lowest-energy) converged attempt AT THIS
+            # active-space size, separately from "most recent" -- see
+            # MoleculeState.best_converged_gbw. Resizing invalidates the
+            # comparison (a bigger space is essentially always lower), so a
+            # size change starts the tracking over rather than comparing
+            # across sizes.
+            if orca_result.state_energies:
+                ground_energy = min(orca_result.state_energies)
+                current_space = st.active_space.to_dict()
+                if st.best_converged_active_space != current_space:
+                    st.best_converged_gbw = str(gbw_path.resolve())
+                    st.best_converged_energy = ground_energy
+                    st.best_converged_active_space = current_space
+                elif st.best_converged_energy is None or ground_energy < st.best_converged_energy:
+                    st.best_converged_gbw = str(gbw_path.resolve())
+                    st.best_converged_energy = ground_energy
+
     # A crash, SLURM kill, or non-convergence leaves ORCA's .tmp/.densities
     # scratch behind (a clean exit removes its own); clear it out of this
     # attempt's directory now rather than letting it accumulate across
@@ -313,9 +330,15 @@ def record_attempt(
                 "flag", f"grounded_in cites {eid}, which is not in literature.csv "
                         "-- the active space's stated grounding cannot be verified."))
         if not st.grounded_in and not st.metal_center:
-            lit_notes.append(literature.CrossCheckNote(
-                "info", "No literature cross-check performed: the sidecar cites no "
-                        "grounded_in entry_ids and no metal_center is set."))
+            if st.grounding_type == "chemical_intuition":
+                lit_notes.append(literature.CrossCheckNote(
+                    "info", "CHEMICAL-INTUITION ACTIVE SPACE (no literature.csv citation, "
+                            "user override 2026-08-08) -- no literature cross-check performed. "
+                            "This result rests on judgment, not a citable precedent."))
+            else:
+                lit_notes.append(literature.CrossCheckNote(
+                    "info", "No literature cross-check performed: the sidecar cites no "
+                            "grounded_in entry_ids and no metal_center is set."))
 
     decision = decide(st, sacct_state, orca_result, lit_notes, st.metal_center)
 
@@ -325,6 +348,12 @@ def record_attempt(
     append_note(st, f"attempt {attempt_no} ({sacct_state}): {decision.reasoning}")
     for note in lit_notes:
         if note.severity == "flag":
+            append_note(st, f"literature: {note.message}")
+        elif "CHEMICAL-INTUITION" in note.message:
+            # Always persisted, unlike other "info" notes -- this is the
+            # disclosure the user's 2026-08-08 override requires to be
+            # visible wherever the molecule's result is reported, not just
+            # inferable from an absent grounded_in list.
             append_note(st, f"literature: {note.message}")
 
     _apply_state_updates(st, decision.state_updates)

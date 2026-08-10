@@ -10,6 +10,7 @@ stop and ask instead of inventing an active space.
 Expected molecules/<mol_id>.json:
 {
   "nel": 10, "norb": 15, "mults": "3,1", "nroots": "7,9",
+  "expected_active_elements": ["Mo", "N"],
   "charge": 0, "mult_ground": 3,
   "metal_center": "Mo", "d_electron_count": "d2",
   "ligand_keywords": ["tolyl", "aryl"],
@@ -19,6 +20,14 @@ Expected molecules/<mol_id>.json:
   "do_soc": false, "do_ssc": false,
   "do_gtensor": false, "do_dtensor": false
 }
+
+Required: nel, norb, mults, nroots, expected_active_elements (a non-empty list
+of atomic symbols the active-space orbitals are claimed to be built from --
+see CLAUDE.md rule D's composition check, which this feeds). Everything else
+falls back to a default. init_state() refuses to run rather than invent any
+of the required fields, expected_active_elements included -- an empty list
+would silently disable the composition check for this molecule the same way
+a missing nel/norb would silently invent an active space.
 
 Keep `mem` consistent with nprocs * maxcore_mb plus headroom: ORCA's
 %maxcore is per process, so those two together are what the job actually
@@ -73,10 +82,22 @@ def init_state(mol_id: str) -> MoleculeState:
     with open(meta_path) as f:
         meta = json.load(f)
 
-    required = ["nel", "norb", "mults", "nroots"]
+    required = ["nel", "norb", "mults", "nroots", "expected_active_elements"]
     missing = [k for k in required if k not in meta]
     if missing:
         raise MoleculeSetupError(f"{meta_path.name} is missing required field(s): {missing}")
+    if not meta["expected_active_elements"]:
+        raise MoleculeSetupError(
+            f"{meta_path.name}'s expected_active_elements is empty. This is what the "
+            "escalation ladder's composition check (CLAUDE.md rule D) compares every "
+            "converged active orbital's element against, on every attempt, to catch a "
+            "spurious orbital an occupation-based test would never see -- an empty list "
+            "silently disables that check for this molecule rather than refusing to "
+            "guess, same failure mode a missing nel/norb would be. State which atoms "
+            "the active space is actually built from (e.g. [\"C\", \"O\"] for a carbonyl "
+            "n->pi* space); this was already stated in prose when the space was sized, "
+            "so it costs nothing new to also put here."
+        )
 
     return MoleculeState(
         mol_id=mol_id,
@@ -92,7 +113,9 @@ def init_state(mol_id: str) -> MoleculeState:
         metal_center=meta.get("metal_center"),
         d_electron_count=meta.get("d_electron_count"),
         ligand_keywords=meta.get("ligand_keywords", []),
+        expected_active_elements=meta.get("expected_active_elements", []),
         grounded_in=meta.get("grounded_in", []),
+        grounding_type=meta.get("grounding_type"),
         basis=meta.get("basis"),
         rel_method=meta.get("rel_method"),
         nprocs=meta.get("nprocs", 16),

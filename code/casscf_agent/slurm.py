@@ -59,12 +59,25 @@ def submit_job(work_dir: Path, sbatch_filename: str) -> str:
 
 
 def is_in_queue(job_id: str) -> bool:
-    """True if squeue still lists the job (pending or running)."""
+    """True if squeue still lists the job (pending or running).
+
+    Raises SlurmError on a squeue command failure (nonzero exit -- e.g. a
+    transient "slurm_load_jobs error: Socket timed out" from the controller)
+    rather than returning False. A failed squeue call and a job that has
+    genuinely left the queue both produce empty/no stdout, and conflating
+    them made wait_for_job() below declare a still-running job "finished"
+    the moment squeue hiccuped, with no sentinel and no real completion
+    (seen on cyclopentadienethione attempt 5: a socket-timeout blip was
+    read as the job leaving the queue mid-CASSCF). Callers must treat a
+    squeue failure as "unknown, keep waiting", not as an absence signal.
+    """
     result = subprocess.run(
         ["squeue", "-j", job_id, "-h"],
         capture_output=True,
         text=True,
     )
+    if result.returncode != 0:
+        raise SlurmError(f"squeue failed: {result.stderr.strip() or result.stdout.strip()}")
     return bool(result.stdout.strip())
 
 
@@ -105,8 +118,17 @@ def wait_for_job(
     before the sentinel could be written (timeout, OOM, node failure).
     Without work_dir, falls back to plain squeue polling.
     """
+    def _still_queued(jid: str) -> bool:
+        # A squeue failure (transient controller hiccup) must read as "yes,
+        # still queued, poll again" -- not as the job having left the queue.
+        # See is_in_queue()'s docstring for the false-completion this caused.
+        try:
+            return is_in_queue(jid)
+        except SlurmError:
+            return True
+
     if work_dir is None:
-        while is_in_queue(job_id):
+        while _still_queued(job_id):
             time.sleep(poll_interval)
         return sacct_state(job_id)
 
@@ -116,7 +138,17 @@ def wait_for_job(
         since_squeue_check += SENTINEL_POLL_SECONDS
         if since_squeue_check >= poll_interval:
             since_squeue_check = 0
-            if not is_in_queue(job_id):
+            if not _still_queued(job_id):
+                # Confirm before trusting it: sacct lagging or itself flaky
+                # right after the job leaves squeue could still read back a
+                # stale non-terminal state. Only break on a state that is
+                # actually terminal; otherwise keep polling the sentinel.
+                try:
+                    state = sacct_state(job_id)
+                except SlurmError:
+                    continue
+                if state in ("PENDING", "RUNNING", "SUSPENDED"):
+                    continue
                 break  # left the queue without a sentinel — killed by SLURM
 
     try:

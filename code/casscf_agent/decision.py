@@ -105,9 +105,19 @@ def _nroots_edge_gap(
         if n < 2:
             continue
         block = roots_by_mult.get(mult)
-        if not block or (n - 1) not in block or (n - 2) not in block:
+        if not block or len(block) < n:
             continue
-        gap = block[n - 1] - block[n - 2]
+        # Requested roots are indices 0..n-1; NEVPT2 can reorder states relative
+        # to CASSCF's index order (dynamic correlation corrects some states far
+        # more than others -- e.g. an "ionic" state overestimated by minimal-space
+        # CASSCF dropping well below states that started lower), so block[n-1]
+        # is not reliably the highest-ENERGY requested root. Sort by energy and
+        # compare the top two values directly; comparing by index instead
+        # (block[n-1] - block[n-2]) produced large, spurious NEGATIVE "gaps" on
+        # benzene/hexatriene/cyclopentadienone this sweep -- a real physical
+        # reordering misread as a truncated near-degenerate manifold.
+        requested = sorted(block[i] for i in range(n))
+        gap = requested[-1] - requested[-2]
         if gap < config.NROOTS_EDGE_GAP_EV and (best is None or gap < best[1]):
             best = (mult, gap)
     return best
@@ -266,6 +276,94 @@ def propose_reallocation(
             f"{dominant} character the rest of the active space is built from; "
             f"MO {replacement} ({rep_el} {rep_sh}, occ {occupations[replacement]:.3f}) "
             f"is {dominant} and sits just outside the window"
+        )
+        return mo, replacement, why
+    return None
+
+
+def _rotation_source_gbw(state: MoleculeState) -> str | None:
+    """Which .gbw a rotation should restart from: the best (lowest-energy)
+    converged attempt at the current active-space size if one has been
+    tracked, else whatever converged most recently.
+
+    Chaining every rotation off last_converged_gbw meant a molecule that
+    bounced between two electronic states across attempts (a state-averaging
+    or intruder-state artifact -- see cyclopentadienethione's energy swinging
+    between -590.16 and -589.23 Ha, or tetrazine jumping to -294.79 and never
+    recovering, both from the 2026-08-08/09 QUEST sweep) always propagated
+    forward from whichever attempt happened to finish last, even when an
+    earlier attempt in the same active-space size had already found a better
+    minimum. best_converged_gbw (state.py, set in orchestrator.record_attempt)
+    tracks the lowest ground energy seen at the CURRENT active-space size
+    specifically -- comparing energies across different sizes isn't
+    meaningful, since a larger active space is essentially always lower by
+    the variational principle regardless of solution quality, so the
+    tracking resets whenever the space resizes.
+    """
+    return state.best_converged_gbw or state.last_converged_gbw
+
+
+def find_element_mismatch(
+    noons: list[float],
+    composition: dict[int, tuple[str, str]],
+    occupations: dict[int, float],
+    expected_elements: list[str] | None,
+) -> tuple[int, int, str] | None:
+    """A (wrong_mo, replacement_mo, why) swap when an active orbital's
+    dominant ELEMENT isn't one the sidecar declared the space should be built
+    from -- independent of that orbital's occupation number.
+
+    propose_reallocation() above only looks at orbitals PINNED near 0 or 2 (a
+    "spectator"): a mid-window occupation is normally good evidence an orbital
+    is genuinely correlating. But "genuinely correlating" and "the wrong atom"
+    are not mutually exclusive -- an orbital can carry real multireference
+    weight while still being built from an atom that has no business in the
+    space, if the initial guess or a MOREAD pulled in a spurious orbital that
+    happens to mix in and correlate. That is exactly what a spot-check of
+    converged QUEST-sweep formaldehyde-family carbonyls turned up: a CAS(6,5)
+    orbital at NOON 0.33 (safely mid-window, invisible to any occupation-based
+    test) whose Loewdin composition was 68% combined H-1s character in a space
+    the citation describes as entirely C-O centered (sigma/sigma*, pi/pi*, one
+    O lone pair). Occupation-based checks cannot see this at all; only reading
+    the composition table itself can.
+
+    expected_elements is read from the sidecar (MoleculeState.
+    expected_active_elements), not inferred by majority vote over the space's
+    own orbitals: a deliberately small active space can legitimately have its
+    true chromophore atom as a minority of the orbitals by count (e.g. one O
+    lone pair among five mostly-C orbitals), which no orbital-count statistic
+    can distinguish from a corrupted space that mixed in a genuinely spurious
+    atom. Empty/unset (not yet backfilled for this molecule) disables the
+    check entirely rather than guessing at what "should" be there.
+    """
+    if not expected_elements:
+        return None
+    window = locate_active_window(noons, occupations)
+    if not window or not composition:
+        return None
+
+    expected_lower = {e.lower() for e in expected_elements}
+    lo, hi = config.MULTICONFIG_WINDOW
+    for mo, noon in sorted(zip(window, noons), key=lambda p: -abs(p[1] - 1.0)):
+        elem, shell = composition.get(mo, ("", ""))
+        if not elem or elem.lower() in expected_lower:
+            continue
+        over_occupied = noon >= 1.0
+        candidates = [
+            other for other in occupations
+            if other not in window
+            and composition.get(other, ("", ""))[0].lower() in expected_lower
+            and ((occupations[other] > hi) if over_occupied else (occupations[other] < lo))
+        ]
+        if not candidates:
+            continue
+        replacement = min(candidates, key=lambda other: abs(other - mo))
+        rep_elem, rep_shell = composition.get(replacement, ("?", "?"))
+        why = (
+            f"MO {mo} ({elem} {shell}, NOON {noon:.3f}) is not built from the active "
+            f"space's declared atom set ({', '.join(expected_elements)}); "
+            f"MO {replacement} ({rep_elem} {rep_shell}, occ {occupations[replacement]:.3f}) "
+            "is, and sits just outside the window"
         )
         return mo, replacement, why
     return None
@@ -505,30 +603,79 @@ def decide(
                 state_updates={"nroots": new_nroots},
             )
 
-    # D. Not converged (or converged wrong) AND a wrong-character orbital is
-    # identifiable inside the active space, with a converged .gbw to rotate from.
-    if bad and orca.orbital_composition and expected_metal and state.last_converged_gbw:
-        mismatched = [
-            idx for idx, (atom, _shell) in orca.orbital_composition.items()
-            if atom.lower() != expected_metal.lower()
-        ]
-        if mismatched:
-            wrong_idx = mismatched[0]
-            candidates = [
-                idx for idx, (atom, _shell) in orca.orbital_composition.items()
-                if atom.lower() == expected_metal.lower() and idx not in mismatched
-            ]
-            if candidates:
-                swap_idx = candidates[0]
+    # D, systematic composition check. Checked after the boundary/root-count
+    # sub-checks above (fix size before identity, one change per attempt) but
+    # BEFORE the "not converged" gate below -- unlike every other branch of
+    # rule D, this one runs on an otherwise clean, fully converged result, not
+    # only when something else already looks wrong. See
+    # find_element_mismatch()'s docstring: a spurious orbital can sit at a
+    # perfectly ordinary mid-window occupation and be invisible to every
+    # occupation-based test in this ladder, so the only way to catch it is to
+    # read what atom it's actually built from every time, not just when a
+    # NOON already looks suspicious. Requires state.expected_active_elements
+    # (set from the sidecar, not inferred) and a converged .gbw to rotate
+    # from -- both silently skip the check rather than guess.
+    if orca.casscf_converged and state.expected_active_elements and state.last_converged_gbw:
+        swap = find_element_mismatch(
+            orca.noons, orca.orbital_composition, orca.orbital_occupations,
+            state.expected_active_elements,
+        )
+        if swap:
+            wrong_idx, replacement, why = swap
+            already = f"rotate_{wrong_idx}_{replacement}"
+            if already not in state.actions_tried:
                 return Decision(
                     Diagnosis.WRONG_ORBITAL_CHARACTER, Action.ROTATE_ORBITALS,
-                    f"orbital {wrong_idx} in the active space has non-{expected_metal} dominant character; "
-                    f"rotating with orbital {swap_idx} ({expected_metal}), restarting from the last converged .gbw.",
+                    f"composition check: {why}; swapping them and restarting from the last "
+                    "converged .gbw.",
                     state_updates={
-                        "rotate_pairs": [{"orb1": wrong_idx, "orb2": swap_idx, "angle": 90}],
-                        "moinp_override": state.last_converged_gbw,
+                        "rotate_pairs": [{"orb1": wrong_idx, "orb2": replacement, "angle": 90}],
+                        "moinp_override": _rotation_source_gbw(state),
                     },
                 )
+
+    # D. Not converged (or converged wrong) AND a wrong-character orbital is
+    # identifiable inside the active space, with a converged .gbw to rotate from.
+    #
+    # mismatched/candidates used to scan orca.orbital_composition.items()
+    # directly -- every MO ORCA printed a Loewdin row for, core through
+    # virtual, not just the active window. wrong_idx could land on a core
+    # orbital that was never in the active space at all, since nothing here
+    # confirmed the index actually fell inside locate_active_window(). Scoped
+    # now the same way propose_reallocation/find_element_mismatch already
+    # are, including matching the replacement to the same occupied/virtual
+    # side as the mismatched orbital -- a 90-degree rotation fully swaps the
+    # two orbitals' occupations, so pairing an over-occupied active orbital
+    # with an empty external one would badly perturb the electron count
+    # rather than just fixing character.
+    if bad and orca.orbital_composition and expected_metal and state.last_converged_gbw:
+        window = locate_active_window(orca.noons, orca.orbital_occupations)
+        lo, hi = config.MULTICONFIG_WINDOW
+        mismatched = [
+            (idx, orca.orbital_occupations.get(idx, 1.0)) for idx in window
+            if orca.orbital_composition.get(idx, ("", ""))[0].lower() != expected_metal.lower()
+        ]
+        for wrong_idx, wrong_occ in sorted(mismatched, key=lambda p: -abs(p[1] - 1.0)):
+            over_occupied = wrong_occ >= 1.0
+            candidates = [
+                idx for idx, (atom, _shell) in orca.orbital_composition.items()
+                if idx not in window
+                and atom.lower() == expected_metal.lower()
+                and ((orca.orbital_occupations.get(idx, 0.0) > hi) if over_occupied
+                     else (orca.orbital_occupations.get(idx, 2.0) < lo))
+            ]
+            if not candidates:
+                continue
+            swap_idx = min(candidates, key=lambda other: abs(other - wrong_idx))
+            return Decision(
+                Diagnosis.WRONG_ORBITAL_CHARACTER, Action.ROTATE_ORBITALS,
+                f"orbital {wrong_idx} in the active space has non-{expected_metal} dominant character; "
+                f"rotating with orbital {swap_idx} ({expected_metal}), restarting from the last converged .gbw.",
+                state_updates={
+                    "rotate_pairs": [{"orb1": wrong_idx, "orb2": swap_idx, "angle": 90}],
+                    "moinp_override": _rotation_source_gbw(state),
+                },
+            )
 
     # C. Not converged. Rule D above has already taken the case where a
     # wrong-character orbital is both identifiable and actionable; anything
@@ -573,7 +720,7 @@ def decide(
                     "from the last converged .gbw.",
                     state_updates={
                         "rotate_pairs": [{"orb1": spectator, "orb2": replacement, "angle": 90}],
-                        "moinp_override": state.last_converged_gbw,
+                        "moinp_override": _rotation_source_gbw(state),
                     },
                 )
 

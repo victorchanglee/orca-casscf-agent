@@ -43,6 +43,37 @@ ERROR_RE = re.compile(
     r"(^\s*ERROR\b|::Error\b|FATAL ERROR|SEGMENTATION FAULT|ORCA finished by error termination)",
     re.IGNORECASE | re.MULTILINE,
 )
+# Benign, self-recovered CI-solver cache miss: ORCA prints "Error: cannot
+# find coupling coefficient file ... ==> computing them on the fly" and then
+# continues -- CASSCF/NEVPT2 complete normally afterward (confirmed on a real
+# naphthalene run: CASSCF converged with a "HAS CONVERGED" banner and a full
+# NEVPT2 transition-energy table followed this message). Matching ERROR_RE
+# on this line alone produced a false error_termination that masked a
+# perfectly good, fully-converged result. Only this specific, documented
+# self-recovery pattern is excluded -- a genuine "cannot find X" without the
+# "computing ... on the fly" recovery text still counts as a real error.
+BENIGN_CI_CACHE_MISS_RE = re.compile(
+    r"Error: cannot find coupling coefficient file.{0,200}?computing them on the fly",
+    re.IGNORECASE | re.DOTALL,
+)
+# Benign, self-recovered MOREAD orthogonalization warning: ORCA prints
+# "found <tiny e-10 number> between <i> and <j> - redoing schmidt" one or
+# more times while Gram-Schmidt-orthogonalizing orbitals read in via MOREAD,
+# occasionally followed by "ERROR IN SCHMIDT-MATRIX IS NOT UNITARY" -- but
+# this is a numerical-noise warning during the INITIAL GUESS step, not a
+# failure: ORCA proceeds directly to ORBITAL ROTATIONS / INITIAL GUESS DONE
+# and CASSCF converges normally afterward (confirmed on a real naphthalene
+# run: CAS-SCF ENERGY HAS CONVERGED followed the message by ~6000 lines, full
+# NEVPT2 output followed that). Matching ERROR_RE on the "ERROR IN
+# SCHMIDT-MATRIX" line alone produced a false error_termination that masked a
+# perfectly good, fully-converged result -- the same failure mode the CI
+# cache-miss benign pattern above was added for. Only this specific,
+# documented self-recovery text is excluded.
+BENIGN_SCHMIDT_ORTHOGONALIZATION_RE = re.compile(
+    r"(?:found [-\d.e]+ between \d+ and \d+\s*-\s*redoing schmidt\s*)*"
+    r"ERROR IN SCHMIDT-MATRIX IS NOT UNITARY",
+    re.IGNORECASE,
+)
 TERMINATED_NORMALLY_RE = re.compile(r"ORCA TERMINATED NORMALLY")
 
 # ORCA 6.1 prints "ROOT   0:  E=   -2126.8120070831 Eh"; older formats use
@@ -138,8 +169,16 @@ def parse_orca_output(out_path: Path) -> OrcaResult:
 
     result.hit_maxiter = bool(MAXITER_HIT_RE.search(text)) and not result.casscf_converged
 
+    benign_spans = (
+        [m.span() for m in BENIGN_CI_CACHE_MISS_RE.finditer(text)]
+        + [m.span() for m in BENIGN_SCHMIDT_ORTHOGONALIZATION_RE.finditer(text)]
+    )
     abort_match = ABORT_RE.search(text)
-    error_match = ERROR_RE.search(text)
+    error_match = next(
+        (m for m in ERROR_RE.finditer(text)
+         if not any(start <= m.start() < end for start, end in benign_spans)),
+        None,
+    )
     if abort_match or error_match:
         result.error_termination = True
         idx = (abort_match or error_match).start()

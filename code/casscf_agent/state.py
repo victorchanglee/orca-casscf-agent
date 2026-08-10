@@ -38,6 +38,25 @@ class MoleculeState:
     # here, never from a non-converged wavefunction.
     last_converged_gbw: str | None = None
 
+    # The lowest ground-state energy seen among converged attempts AT THE
+    # CURRENT active_space SIZE, and the .gbw/energy that achieved it. Reset
+    # whenever the active space resizes (a larger space is essentially always
+    # lower by the variational principle regardless of solution quality, so
+    # comparing energies across sizes isn't meaningful -- only within one
+    # size does "lower energy" mean "found a better minimum, not a bigger
+    # space"). Set in orchestrator.record_attempt alongside last_converged_gbw.
+    #
+    # last_converged_gbw alone chains every rotation off whichever attempt
+    # happened to finish MOST RECENTLY, even if an earlier attempt at the
+    # same size had already converged to a better (lower-energy) minimum --
+    # e.g. a molecule bouncing between two electronic states across attempts
+    # (state-averaging/intruder-state artifacts) always propagated the LATEST
+    # state forward, not the best one. decision._rotation_source_gbw() prefers
+    # best_converged_gbw when set. See CLAUDE.md rule D.
+    best_converged_gbw: str | None = None
+    best_converged_energy: float | None = None
+    best_converged_active_space: dict | None = None
+
     # One-shot: when rule D rotates orbitals, the next attempt must restart
     # from last_converged_gbw specifically (not last_gbw). Cleared after use.
     moinp_override: str | None = None
@@ -86,6 +105,21 @@ class MoleculeState:
     d_electron_count: str | None = None
     ligand_keywords: list[str] = field(default_factory=list)
 
+    # Atomic symbols the active-space orbitals are declared to be built from
+    # (e.g. ["C", "O"] for a carbonyl n->pi* space, ["Sc", "F"] for ScF's
+    # metal+ligand valence space). Set once from the sidecar, same as
+    # metal_center/grounded_in -- this is what the active orbital's dominant
+    # ELEMENT (from decision.find_element_mismatch, using the same Loewdin
+    # composition rule D already parses) is checked against on every
+    # convergence, not just when something else already looks wrong. See
+    # CLAUDE.md rule D's "systematic composition check". Empty/unset disables
+    # the check for that molecule rather than guessing at what "should" be in
+    # the space from orbital-count statistics alone -- a small deliberate
+    # active space can have its true chromophore atom as a minority of the
+    # orbitals by count, which majority-vote can't distinguish from a
+    # corrupted space with a genuinely spurious atom mixed in.
+    expected_active_elements: list[str] = field(default_factory=list)
+
     # literature.csv entry_ids the initial active space was grounded in, from
     # the sidecar. CLAUDE.md already requires citing them ("an uncited active
     # space is indistinguishable from a guess"), but until this field existed
@@ -103,6 +137,11 @@ class MoleculeState:
     # against those rows tests the result against the reasoning that chose it,
     # and needs no new schema.
     grounded_in: list[str] = field(default_factory=list)
+    # "chemical_intuition" when the initial active space has no literature.csv
+    # citation and was sized from general quantum-chemistry reasoning instead
+    # (user override 2026-08-08, see CLAUDE.md "Starting a new molecule").
+    # None/absent for the normal, literature-grounded case.
+    grounding_type: str | None = None
     charge: int = 0
     mult_ground: int | None = None
     basis: str | None = None

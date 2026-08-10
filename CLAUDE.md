@@ -126,9 +126,48 @@ That judgement is yours, and these rules bound it:
   every row for that element (131 flags for a single Fe run) and is mostly
   noise. Keep the prose explanation too — `grounded_in` records *which* rows,
   the notes record *why* they are analogous.
+- **Set `expected_active_elements`** — a **required** field, same standing as
+  `nel`/`norb`/`mults`/`nroots`: `molecule_setup.init_state()` refuses to
+  create a new molecule without it, the same way it refuses to invent an
+  active space. A list of atomic symbols (e.g. `["C", "O"]`, `["Sc", "F"]`)
+  naming the atoms the active-space orbitals are claimed to be built from.
+  Every sizing decision already states this in prose (the citation's
+  "orbitals:" description, or the chemical-intuition reasoning) — this field
+  just makes it checkable. It's what the escalation ladder's rule D
+  composition check compares each converged active orbital's actual dominant
+  element against, on every convergence, to catch a spurious orbital (e.g.
+  one built almost entirely from a spectator H) that slipped into the space
+  at an ordinary mid-window occupation where no NOON-based test would ever
+  look. An empty list is refused at sidecar-read time for the same reason an
+  empty `nel` would be — silently disabling the composition check is
+  indistinguishable from silently inventing an active space, and this policy
+  doesn't do either. (Molecules already running before this field became
+  required keep going with the check silently skipped for them; the
+  requirement applies going forward, at `init_state()`, not retroactively.)
 - If nothing is genuinely analogous, that is a `needs_review` — not a guess,
   and not the nearest row used anyway. Adding a properly cited row to
   `literature.csv` is the legitimate way forward.
+- **Chemical-intuition fallback (granted by the user 2026-08-08):** when
+  `propose()` turns up nothing genuinely analogous and no independent citation
+  is added to `literature.csv`, Claude may instead size the active space from
+  general quantum-chemistry knowledge (chromophore/electron-counting
+  reasoning, standard textbook treatments for the bonding pattern present),
+  rather than defaulting to `needs_review`. This is **not** the same as citing
+  a row, and must never be dressed up as one:
+  - `grounded_in` stays `[]` (no `entry_id` fabricated or borrowed).
+  - Set `"grounding_type": "chemical_intuition"` in the sidecar (omit the key
+    entirely — do not set it to `"literature"` — for normal cited spaces, so
+    its absence is itself the signal for the common case).
+  - The sidecar's `notes`/the first `logs/decisions.csv` row must spell out
+    the actual chemical reasoning (electron count, orbital character, why
+    this size), the same rigor as a literature citation's summary would get,
+    minus the citation.
+  - Rule F's literature cross-check is skipped for these (there is nothing to
+    check against) — say so explicitly in the run's notes rather than letting
+    the check silently pass.
+  - This flag must propagate to any results export (e.g. `results.csv`) so a
+    reader can immediately tell which excitation energies rest on a citation
+    and which rest on judgment alone.
 - Never copy a value from `test/questdb/` (see "Databases" below).
 - **Sizing `nroots`**: read `nroots_per_mult` *and* `low_lying_states_eV` for
   the rows you cite in `grounded_in` — the state count matters as much as the
@@ -233,6 +272,69 @@ d-electron count for that oxidation state)
   wrong space) — never rotate orbitals from a non-converged wavefunction,
   the indices aren't trustworthy.
 
+**Which converged `.gbw` to rotate from: best, not just latest.** A molecule
+can converge to genuinely different electronic states across attempts —
+state-averaging or an intruder state locking onto the wrong root, not a
+numerical failure (cyclopentadienethione's ground energy swung between
+-590.16 and -589.23 Ha across its attempts this way; tetrazine jumped to
+-294.79 Ha and never recovered). Chaining a rotation off whichever attempt
+merely finished *most recently* propagates forward whatever state that
+attempt happened to land in, even when an earlier attempt at the same
+active-space size had already converged to a better (lower-energy) minimum.
+`state.json` tracks `best_converged_gbw`/`best_converged_energy` — the
+lowest ground energy seen among converged attempts **at the current active
+space size** — separately from `last_converged_gbw`, and a rotation should
+prefer the best one when both exist. This comparison is scoped to a fixed
+active-space size on purpose and resets whenever the space resizes: a larger
+active space is essentially always lower by the variational principle
+regardless of solution quality, so "lower energy" only means "found a
+better minimum" when comparing attempts of the same size.
+
+**D, systematic composition check — runs on every clean convergence, not
+just when something else already looks wrong.** Every occupation-based test
+in this ladder (the boundary check in E, the "pinned spectator" half of D
+above) only looks at an orbital that's already suspicious by its NOON —
+sitting near 0, near 2, or right at the window edge. That misses a real
+failure mode: an orbital can carry perfectly ordinary mid-window occupation
+(genuine multireference weight, invisible to any occupation test) while
+still being built from an atom that has no business in the active space,
+because the initial guess or a `MOREAD` pulled in a spurious orbital that
+happened to mix in and correlate. This was found, not hypothesized: a
+post-hoc audit of the formaldehyde-family carbonyl active spaces (CAS(6,5),
+grounded in `W2099962686-f`) turned up a converged, clean-looking orbital at
+NOON 0.33 — comfortably mid-window — whose Löwdin composition was 68%
+combined H-1s character, in a space the citation describes as entirely
+C–O-centered (σ/σ*, π/π*, one O lone pair). No occupation-based check in
+this ladder could ever have caught that; only reading what atom the orbital
+is actually built from does.
+
+→ Check every active orbital's dominant **element** (not just AO shell —
+`s`/`p`/`d` alone can't tell an H-centered orbital from a C-centered one)
+against `state.expected_active_elements`, a sidecar field naming the atoms
+the space is declared to be built from (e.g. `["C", "O"]` for a carbonyl
+n→π* space, `["Sc", "F"]` for ScF). If an active orbital's dominant element
+isn't in that set, and a same-side candidate (occupied-like for an
+over-occupied mismatch, virtual-like for an under-occupied one) with an
+expected element sits just outside the window, rotate them — same
+mechanics as the rotation above, restarting from the last converged `.gbw`.
+One swap per attempt, and checked *after* E's boundary/root-count
+sub-checks (fix size before identity).
+
+Deliberately **not** inferred by majority vote over the space's own
+orbitals: a small, deliberate active space can legitimately have its true
+chromophore atom as a minority of the orbitals by count (one O lone pair
+among five mostly-C orbitals, say), which no orbital-count statistic can
+tell apart from a corrupted space that mixed in a genuinely spurious atom.
+`expected_active_elements` records what was actually claimed when the space
+was sized, the same way `grounded_in` records what was actually cited — so
+this checks the result against the stated intent, not against itself.
+**Set it in every new sidecar** (both literature-grounded and
+chemical-intuition spaces already state this explicitly in their reasoning
+— it costs nothing extra to also put it in the field). Left empty for a
+molecule, the check is silently skipped rather than guessed at; backfilling
+it for already-converged molecules is worth doing opportunistically, not
+required before trusting an old result that predates this rule.
+
 **E. CASSCF converges cleanly, but the requested space — orbitals or roots —
 is clipping correlation**
 
@@ -325,6 +427,14 @@ Two sources may ground chemistry decisions during a run:
 - `database/literature.csv` — analogous-system precedent (rule F and the
   convergence sanity check).
 - `manual/orca/` — ORCA keyword syntax (see "ORCA manual" below).
+
+A third route, chemical intuition, is permitted **only** for the initial
+active-space sizing when nothing in `literature.csv` is genuinely analogous,
+and only with the full disclosure described in "Starting a new molecule"
+(`grounding_type: chemical_intuition`, no `grounded_in` entries, reasoning
+recorded, flagged through to results). It is not a substitute for literature
+grounding anywhere else in the ladder — rules A-G and the manual-citation
+requirement for non-template keywords are unaffected.
 
 `test/questdb/` is a **held-out validation set and must never be consulted
 while deciding** — not for active-space sizing, not for expansion choices,
@@ -466,4 +576,9 @@ to act and one-change-at-a-time still applies; the manual only widens
 - Never restart the attempt counter or re-run an already-`converged`
   molecule without being asked.
 - Never fabricate or estimate a literature value that isn't in
-  `literature.csv` — if it's not there, say so.
+  `literature.csv`, or present a value from any source as literature-grounded
+  when it isn't — if a real citation isn't there, say so. The one narrow
+  exception is the disclosed chemical-intuition fallback for initial
+  active-space sizing (see "Starting a new molecule" and "Databases" above,
+  user override 2026-08-08) — even then, `grounded_in` stays empty and the
+  reasoning is recorded as intuition, never dressed up as a citation.
