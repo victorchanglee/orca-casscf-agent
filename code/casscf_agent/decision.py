@@ -414,6 +414,94 @@ def _composition_matches(
     return True
 
 
+def find_weight_mismatch(
+    noons: list[float],
+    element_weights: dict[int, dict[str, float]],
+    occupations: dict[int, float],
+    expected_elements: list[str] | None,
+) -> tuple[int, int, str] | None:
+    """A (wrong_mo, replacement_mo, why) swap when an active orbital's TOTAL
+    Loewdin weight on the declared elements falls below
+    config.MIN_EXPECTED_ELEMENT_WEIGHT_PCT.
+
+    This is the composition check that actually runs on every molecule.
+    find_element_mismatch below needs expected_active_shells /
+    expected_active_atoms to see anything beyond the dominant row, and those
+    are optional fields nobody has filled -- so in practice they never fire.
+    This one needs only expected_active_elements, which is REQUIRED and set
+    on every sidecar, so it fires everywhere with no new data and no guessing.
+
+    It is also strictly better evidence than the dominant-row test, because
+    summing removes the ambiguity that made the atom dimension unsafe:
+
+      spurious carbonyl orbital   dominant row = H s (36%)  -> looks H-ish
+                                  weight       = 68% H, 32% C+O -> IS wrong
+      benzene delocalized pi      dominant atom = noise-decided
+                                  weight       = 99% C -> obviously fine
+
+    The dominant-row view calls the first "H" only because 36 > 32 between
+    two hydrogens, and can call the second "the wrong carbon" on a 0.4%
+    margin. Neither ambiguity survives summation.
+
+    Returns None when nothing is below threshold, or when no same-side
+    replacement with acceptable composition exists outside the window --
+    rotating without somewhere better to rotate to is not an improvement.
+    """
+    if not expected_elements or not element_weights:
+        return None
+    window = locate_active_window(noons, occupations)
+    if not window:
+        return None
+
+    expected_lower = {e.lower() for e in expected_elements}
+    threshold = config.MIN_EXPECTED_ELEMENT_WEIGHT_PCT
+
+    def declared_pct(mo: int) -> float | None:
+        weights = element_weights.get(mo)
+        if not weights:
+            return None
+        total = sum(weights.values())
+        if total <= 0:
+            return None
+        declared = sum(w for el, w in weights.items() if el.lower() in expected_lower)
+        return 100.0 * declared / total
+
+    lo, hi = config.MULTICONFIG_WINDOW
+    # Worst offender first: the orbital least built from what was declared.
+    scored = [(mo, declared_pct(mo)) for mo in window]
+    offenders = sorted(
+        ((mo, pct) for mo, pct in scored if pct is not None and pct < threshold),
+        key=lambda p: p[1],
+    )
+    for mo, pct in offenders:
+        noon = occupations.get(mo, 1.0)
+        over_occupied = noon >= 1.0
+        candidates = [
+            other for other in occupations
+            if other not in window
+            and (declared_pct(other) or 0.0) >= threshold
+            and ((occupations[other] > hi) if over_occupied else (occupations[other] < lo))
+        ]
+        if not candidates:
+            continue
+        replacement = min(candidates, key=lambda other: abs(other - mo))
+        weights = element_weights.get(mo, {})
+        total = sum(weights.values()) or 1.0
+        breakdown = ", ".join(
+            f"{el} {100.0 * w / total:.0f}%"
+            for el, w in sorted(weights.items(), key=lambda kv: -kv[1])[:4]
+        )
+        why = (
+            f"MO {mo} (NOON {noon:.3f}) draws only {pct:.0f}% of its Loewdin weight "
+            f"from the declared active elements ({', '.join(sorted(expected_elements))}), "
+            f"below the {threshold:.0f}% floor -- composition is {breakdown}; "
+            f"MO {replacement} ({declared_pct(replacement):.0f}% declared, "
+            f"occ {occupations[replacement]:.3f}) sits just outside the window"
+        )
+        return mo, replacement, why
+    return None
+
+
 def find_element_mismatch(
     noons: list[float],
     composition: dict[int, tuple[str, str, int]],
@@ -783,12 +871,23 @@ def decide(
     # (set from the sidecar, not inferred) and a converged .gbw to rotate
     # from -- both silently skip the check rather than guess.
     if orca.casscf_converged and state.expected_active_elements and state.last_converged_gbw:
-        swap = find_element_mismatch(
-            orca.noons, orca.orbital_composition, orca.orbital_occupations,
+        # Weight-based first: it needs only the REQUIRED expected_active_elements,
+        # so it runs on every molecule, and summed weight is unambiguous where
+        # the dominant row is not (see find_weight_mismatch). The dominant-row
+        # form below still runs as a second pass -- it can catch a
+        # shell/atom-level problem in an orbital whose overall element weight
+        # is fine, but only for molecules that set those optional fields.
+        swap = find_weight_mismatch(
+            orca.noons, orca.orbital_element_weights, orca.orbital_occupations,
             state.expected_active_elements,
-            state.expected_active_shells,
-            state.expected_active_atoms,
         )
+        if swap is None:
+            swap = find_element_mismatch(
+                orca.noons, orca.orbital_composition, orca.orbital_occupations,
+                state.expected_active_elements,
+                state.expected_active_shells,
+                state.expected_active_atoms,
+            )
         if swap:
             wrong_idx, replacement, why = swap
             already = f"rotate_{wrong_idx}_{replacement}"

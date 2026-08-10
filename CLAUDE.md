@@ -335,6 +335,31 @@ molecule, the check is silently skipped rather than guessed at; backfilling
 it for already-converged molecules is worth doing opportunistically, not
 required before trusting an old result that predates this rule.
 
+**The check that actually runs is weight-based, and needs no new data.**
+The description above is the *dominant-row* form: it reads the single
+largest Löwdin row per orbital. That is what forces the optional fields
+below, and what creates their delocalization trap. The implemented check
+tried first (`find_weight_mismatch`) instead sums **total Löwdin weight**
+per orbital and asks: what fraction sits on `expected_active_elements`? If
+that is under `config.MIN_EXPECTED_ELEMENT_WEIGHT_PCT` (**50%**), the
+orbital is built more from undeclared atoms than declared ones — rotate it
+out.
+
+This matters because it needs only `expected_active_elements`, which is
+**required and already set on every sidecar**, so it fires on every
+molecule with nothing to backfill. And summing removes the ambiguity that
+made the dominant row untrustworthy:
+
+| | dominant row | total weight |
+|---|---|---|
+| real H-contaminated carbonyl orbital | `H s` (36%, over another H at 32%) | **32%** declared → flagged |
+| benzene π over six carbons | atom decided by 0.4% noise | **99%** declared → clean |
+
+The 50% floor is deliberately permissive — anything with majority declared
+character passes, so a legitimately polarized or partly delocalized orbital
+is safe, and only an orbital built mostly from atoms the space was never
+meant to include trips it. The real case sits at 32%, well clear.
+
 **Element alone has two blind spots.** It can tell an H-centered orbital
 from a C-centered one, but not a same-element orbital with the wrong
 *character* (a σ-type C 2s orbital sitting in a space declared pure π), and
@@ -359,8 +384,15 @@ lone pair among several π orbitals, or the one atom that's genuinely
 different from its symmetry-equivalent neighbors) is legitimate, not
 evidence of corruption. Set them only when the sizing rationale actually
 pins down shell type or specific atoms; most spaces won't have that level
-of precision stated, and that's fine — `expected_active_elements` alone
-still runs.
+of precision stated, and that's fine — the weight-based check above runs
+regardless, on required data.
+
+These two are a **second pass**, tried only when the weight-based check
+finds nothing. Their value is catching a shell- or atom-level problem in an
+orbital whose overall element weight is fine — e.g. a space that is 100%
+carbon by element but has a σ orbital where a π one belongs. Left unset
+(the current state of all 94 sidecars) that second pass simply finds
+nothing, which costs nothing: the check that matters has already run.
 
 **`expected_active_atoms` has a delocalization trap — read this before
 setting it.** All three dimensions are derived from a *single dominant*

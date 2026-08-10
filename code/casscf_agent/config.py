@@ -127,6 +127,26 @@ NROOTS_EDGE_GAP_EV = 0.3
 # result that is definitely corrupted, not merely surprising.
 MAX_PLAUSIBLE_EXCITATION_EV = 30.0
 
+# Rule D, weight-based composition check: the minimum percentage of an active
+# orbital's total Loewdin weight that must sit on the elements the sidecar
+# declared (expected_active_elements). Below this, the orbital is mostly
+# built from atoms the space was never supposed to include.
+#
+# Deliberately weight-based rather than dominant-row based. "What is this
+# orbital mostly?" is ambiguous exactly where it matters: a benzene pi
+# orbital spread over six carbons at ~16.5% each has its dominant ATOM
+# decided by a few tenths of a percent of numerical noise. Summing is
+# unambiguous -- that orbital is 99% carbon however the noise falls, while
+# the real H-contaminated carbonyl orbital that motivated this whole check
+# is 68% hydrogen and only 32% C+O.
+#
+# 50% is deliberately permissive: it passes anything with majority declared
+# character (so a legitimately polarized or partly-delocalized orbital is
+# safe) and only fires when an orbital is built more from undeclared atoms
+# than declared ones -- which is not a borderline judgment call. The real
+# case sits at 32%, well clear of the line.
+MIN_EXPECTED_ELEMENT_WEIGHT_PCT = 50.0
+
 SLURM_FAILURE_STATES = {"FAILED", "TIMEOUT", "OUT_OF_MEMORY", "NODE_FAIL", "CANCELLED"}
 
 # ORCA scratch files left behind in an attempt directory (see .gitignore's

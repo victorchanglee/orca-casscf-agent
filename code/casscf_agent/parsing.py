@@ -188,6 +188,20 @@ class OrcaResult:
     # specific carbon", which element alone can't (decision.find_element_
     # mismatch's expected_active_atoms check).
     orbital_composition: dict[int, tuple[str, str, int]] = field(default_factory=dict)
+    # TOTAL Loewdin weight per MO, aggregated three ways. The dominant-row
+    # view above answers "what is this orbital mostly?", which is ambiguous
+    # exactly where it matters most: a benzene pi orbital spread over six
+    # carbons at ~16.5% each has its dominant ATOM decided by a few tenths of
+    # a percent of numerical noise. Summing instead is unambiguous -- that
+    # same orbital is 99% carbon however the noise falls, while the real
+    # H-contaminated carbonyl orbital is 68% hydrogen / only 32% C+O.
+    # These are what decision.find_composition_mismatch reasons about;
+    # percentages are ORCA's own, so each MO's values sum to ~100.
+    orbital_element_weights: dict[int, dict[str, float]] = field(default_factory=dict)
+    # Shell letter only (s/p/d/f) -- ORCA's px/pz/dx2y2/f-3 collapsed, so
+    # "how much p character" is one lookup.
+    orbital_shell_weights: dict[int, dict[str, float]] = field(default_factory=dict)
+    orbital_atom_weights: dict[int, dict[int, float]] = field(default_factory=dict)
     # Absolute MO index -> occupation, from the same LOEWDIN block. Needed to
     # tell an occupied rotation partner from a virtual one.
     orbital_occupations: dict[int, float] = field(default_factory=dict)
@@ -297,35 +311,52 @@ def parse_orca_output(out_path: Path) -> OrcaResult:
     result.noons = ([float(x) for x in last_noon.group(1).split()]
                     if last_noon else [])
 
-    result.orbital_composition, result.orbital_occupations = parse_orbital_compositions(text)
+    (result.orbital_composition, result.orbital_occupations,
+     result.orbital_element_weights, result.orbital_shell_weights,
+     result.orbital_atom_weights) = parse_orbital_compositions(text)
 
     return result
 
 
-def parse_orbital_compositions(
-    text: str,
-) -> tuple[dict[int, tuple[str, str, int]], dict[int, float]]:
-    """Dominant (element, AO shell, atom index) and occupation for each MO.
+def parse_orbital_compositions(text: str) -> tuple[
+    dict[int, tuple[str, str, int]],
+    dict[int, float],
+    dict[int, dict[str, float]],
+    dict[int, dict[str, float]],
+    dict[int, dict[int, float]],
+]:
+    """Per-MO composition from the LOEWDIN ORBITAL-COMPOSITIONS column matrix.
 
-    Reads the LOEWDIN ORBITAL-COMPOSITIONS column matrix (see the regexes
-    above). Returns the single largest contribution per MO, which is what
-    identifies an orbital's character: on a planar molecule a dominant `pz`
-    means pi, while `s`/`px`/`py` mean sigma or a lone pair. The atom index
-    is ORCA's own 0-indexed atom number for that row (matches the .xyz file's
-    atom order) -- it distinguishes "this orbital is carbon" from "this
-    orbital is THIS carbon", which the element alone cannot; two atoms of the
-    same element in the same molecule (e.g. a chromophore ring carbon vs a
-    spectator methyl carbon) are indistinguishable by element/shell alone.
+    Returns, all keyed by absolute MO index so they line up with the indices
+    `rotate {i,j,angle}` expects:
+      (dominant (element, shell, atom_idx),
+       occupation,
+       total weight by element,
+       total weight by shell letter,
+       total weight by atom index)
 
-    Both dicts are keyed by absolute MO index, so they line up with the
-    indices `rotate {i,j,angle}` expects.
+    The dominant tuple is the single largest contribution -- it identifies an
+    orbital's character (on a planar molecule a dominant `pz` means pi, while
+    `s`/`px`/`py` mean sigma or a lone pair) and is what the older
+    positional checks use.
+
+    The three weight dicts sum ORCA's percentages instead of taking the
+    maximum, which is what makes a composition judgment robust. "Mostly
+    what?" is ambiguous for a delocalized orbital -- a benzene pi spread over
+    six carbons at ~16.5% each has its dominant ATOM decided by numerical
+    noise -- whereas "how much of this orbital sits on carbon" is 99%
+    regardless of how the noise falls. Shell keys are collapsed to the first
+    letter (ORCA's px/pz/dx2y2/f-3 -> p/p/d/f).
     """
     header = COMPOSITION_HEADER_RE.search(text)
     if not header:
-        return {}, {}
+        return {}, {}, {}, {}, {}
 
     best: dict[int, tuple[float, str, str, int]] = {}   # mo -> (percent, element, shell, atom_idx)
     occupations: dict[int, float] = {}
+    element_weights: dict[int, dict[str, float]] = {}
+    shell_weights: dict[int, dict[str, float]] = {}
+    atom_weights: dict[int, dict[int, float]] = {}
     columns: list[int] = []
     pending_numeric: list[list[float]] = []
 
@@ -340,9 +371,20 @@ def parse_orbital_compositions(
         if row:
             atom_idx_str, element, shell, values = row.groups()
             atom_idx = int(atom_idx_str)
+            shell_letter = shell[:1].lower()
             for col, value in zip(columns, [float(v) for v in values.split()]):
                 if value > best.get(col, (0.0, "", "", -1))[0]:
                     best[col] = (value, element, shell, atom_idx)
+                # Sum every row, not just the winner: ORCA emits one row per
+                # (atom, AO shell), so an orbital's real character is the
+                # total across rows, not whichever single row happened to
+                # come out largest.
+                element_weights.setdefault(col, {})[element] = (
+                    element_weights.setdefault(col, {}).get(element, 0.0) + value)
+                shell_weights.setdefault(col, {})[shell_letter] = (
+                    shell_weights.setdefault(col, {}).get(shell_letter, 0.0) + value)
+                atom_weights.setdefault(col, {})[atom_idx] = (
+                    atom_weights.setdefault(col, {}).get(atom_idx, 0.0) + value)
             continue
 
         if COMPOSITION_INDEX_ROW_RE.match(line):
@@ -364,4 +406,4 @@ def parse_orbital_compositions(
             occupations.update(dict(zip(columns, pending_numeric[1])))
 
     composition = {mo: (element, shell, atom_idx) for mo, (_pct, element, shell, atom_idx) in best.items()}
-    return composition, occupations
+    return composition, occupations, element_weights, shell_weights, atom_weights
