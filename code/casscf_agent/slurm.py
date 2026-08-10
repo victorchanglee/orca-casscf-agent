@@ -161,5 +161,53 @@ def wait_for_job(
         return "COMPLETED" if code == 0 else "FAILED"
 
 
+def poll_job_once(job_id: str, work_dir: Path, check_queue: bool) -> str | None:
+    """Non-blocking single check: the job's final SLURM state if it has
+    finished, else None if it's still queued/running.
+
+    Mirrors wait_for_job's sentinel-first, squeue-fallback logic (see its
+    docstring) but as one poll instead of a blocking loop, so a caller can
+    interleave polling many concurrently in-flight jobs (orchestrator.
+    run_until_done_concurrent) without blocking on any single one.
+
+    check_queue gates the squeue/sacct fallback, which is a real scheduler
+    call unlike the sentinel's cheap local stat. A caller polling N jobs in
+    flight should pass True for a given job only once every ~poll_interval
+    (the same cadence wait_for_job uses for one job), not on every pass --
+    otherwise N jobs in flight means N squeue calls every poll pass instead
+    of one every poll_interval.
+    """
+    if sentinel_path(work_dir).exists():
+        try:
+            return sacct_state(job_id)
+        except SlurmError:
+            code = read_sentinel_exit_code(work_dir)
+            if code is None:
+                raise
+            return "COMPLETED" if code == 0 else "FAILED"
+
+    if not check_queue:
+        return None
+
+    try:
+        still_queued = is_in_queue(job_id)
+    except SlurmError:
+        return None  # transient squeue hiccup -- treat as still running
+
+    if still_queued:
+        return None
+
+    # Left the queue without a sentinel -- confirm via sacct before trusting
+    # it (accounting can lag briefly right after a job leaves squeue); a
+    # still-non-terminal read means keep waiting, same as wait_for_job.
+    try:
+        final_state = sacct_state(job_id)
+    except SlurmError:
+        return None
+    if final_state in ("PENDING", "RUNNING", "SUSPENDED"):
+        return None
+    return final_state
+
+
 def is_slurm_failure(state: str) -> bool:
     return any(state.startswith(s) for s in config.SLURM_FAILURE_STATES)

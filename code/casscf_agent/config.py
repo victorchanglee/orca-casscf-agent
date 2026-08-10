@@ -26,6 +26,18 @@ SBATCH_TEMPLATE = "job.sbatch.j2"
 DEFAULT_MAX_ATTEMPTS = 6
 POLL_INTERVAL_SECONDS = 120
 
+# How many SLURM jobs the concurrent driver (orchestrator.run_until_done_concurrent)
+# keeps in flight at once, across different molecules. CLAUDE.md's "one attempt
+# in flight at a time" rule (step 1) is scoped to a single molecule, not the
+# whole sweep -- but this cap should still stay comfortably under the site's
+# QOS ceilings (site/config.json partition notes: part-shared's MaxTRESPU is
+# 2048 CPUs/user, and part-debug allows only 1 job/user regardless of this
+# setting), and under it deliberately: only a fraction of the sweep has
+# exercised the current decision.py ladder so far, so a systematic bug there
+# should waste at most this many concurrent jobs' worth of cluster time, not
+# the whole sweep at once.
+MAX_CONCURRENT_JOBS = 20
+
 HARTREE_TO_EV = 27.211386
 
 # Rule E: occupation numbers just outside the active space window that

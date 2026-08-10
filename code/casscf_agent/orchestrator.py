@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 from . import config, literature, molecule_setup, parsing, rendering, resources, site_config, slurm, state
@@ -162,50 +163,58 @@ def _apply_state_updates(st: MoleculeState, updates: dict) -> None:
             append_note(st, f"[unhandled state update key: {key}={value!r}]")
 
 
+def _submit_new_attempt(mol_id: str, st: MoleculeState) -> MoleculeState:
+    """Render + submit the next attempt for mol_id. Caller must already have
+    checked status == 'running' and current_job_id is unset (nothing in
+    flight) -- shared by run_cycle (blocking, single molecule) and
+    run_until_done_concurrent (many molecules, non-blocking poll) so the
+    submission logic exists in exactly one place.
+    """
+    attempt_no = st.attempt + 1
+    adir = attempt_dir(mol_id, attempt_no)
+    adir.mkdir(parents=True, exist_ok=True)
+
+    xyz_src = molecule_setup.xyz_path(mol_id)
+    xyz_dst = adir / xyz_src.name
+    xyz_dst.write_text(xyz_src.read_text())
+
+    input_file = f"{mol_id}.inp"
+    output_file = f"{mol_id}.out"
+    sbatch_file = f"{mol_id}.sbatch"
+
+    rendering.render_to_file(config.INPUT_TEMPLATE, _build_input_context(mol_id, st, xyz_dst.name), adir / input_file)
+    rendering.render_to_file(config.SBATCH_TEMPLATE, _build_sbatch_context(mol_id, st, input_file, output_file), adir / sbatch_file)
+
+    # moinp_override, rotate_pairs and suppress_moinp only apply to the
+    # attempt they were set for — re-applying a rotation to an
+    # already-rotated .gbw would swap the orbitals back, and once the
+    # resized space has converged its own orbitals are the right ones to
+    # continue from.
+    st.moinp_override = None
+    st.rotate_pairs = None
+    st.suppress_moinp = False
+
+    job_id = slurm.submit_job(adir, sbatch_file)
+    st.current_job_id = job_id
+    st.attempt = attempt_no
+    state.save_state(st)
+    return st
+
+
 def run_cycle(mol_id: str, poll_interval: int = config.POLL_INTERVAL_SECONDS) -> MoleculeState:
     st = _load_or_init(mol_id)
     if st.status != "running":
         return st
 
-    if st.current_job_id:
-        # Re-attach: a previous process died after submitting (session
-        # crash). The attempt is already in flight or finished — wait on
-        # it instead of submitting a duplicate.
-        attempt_no = st.attempt
-        adir = attempt_dir(mol_id, attempt_no)
-        job_id = st.current_job_id
-        output_file = f"{mol_id}.out"
-    else:
-        attempt_no = st.attempt + 1
-        adir = attempt_dir(mol_id, attempt_no)
-        adir.mkdir(parents=True, exist_ok=True)
+    # Re-attach if current_job_id is already set: a previous process died
+    # after submitting (session crash). The attempt is already in flight or
+    # finished — wait on it instead of submitting a duplicate.
+    if not st.current_job_id:
+        st = _submit_new_attempt(mol_id, st)
 
-        xyz_src = molecule_setup.xyz_path(mol_id)
-        xyz_dst = adir / xyz_src.name
-        xyz_dst.write_text(xyz_src.read_text())
-
-        input_file = f"{mol_id}.inp"
-        output_file = f"{mol_id}.out"
-        sbatch_file = f"{mol_id}.sbatch"
-
-        rendering.render_to_file(config.INPUT_TEMPLATE, _build_input_context(mol_id, st, xyz_dst.name), adir / input_file)
-        rendering.render_to_file(config.SBATCH_TEMPLATE, _build_sbatch_context(mol_id, st, input_file, output_file), adir / sbatch_file)
-
-        # moinp_override, rotate_pairs and suppress_moinp only apply to the
-        # attempt they were set for — re-applying a rotation to an
-        # already-rotated .gbw would swap the orbitals back, and once the
-        # resized space has converged its own orbitals are the right ones to
-        # continue from.
-        st.moinp_override = None
-        st.rotate_pairs = None
-        st.suppress_moinp = False
-
-        job_id = slurm.submit_job(adir, sbatch_file)
-        st.current_job_id = job_id
-        st.attempt = attempt_no
-        state.save_state(st)
-
-    sacct_state = slurm.wait_for_job(job_id, poll_interval, work_dir=adir)
+    attempt_no = st.attempt
+    adir = attempt_dir(mol_id, attempt_no)
+    sacct_state = slurm.wait_for_job(st.current_job_id, poll_interval, work_dir=adir)
     return record_attempt(mol_id, attempt_no, sacct_state, st)
 
 
@@ -395,3 +404,76 @@ def run_until_done(poll_interval: int = config.POLL_INTERVAL_SECONDS) -> dict[st
         still_running = [mid for mid, st in results.items() if st.status == "running"]
         if not still_running:
             return {mid: state.load_state(mid) for mid in state.discover_molecules()}
+
+
+def run_until_done_concurrent(
+    max_concurrent: int = config.MAX_CONCURRENT_JOBS,
+    poll_interval: int = config.POLL_INTERVAL_SECONDS,
+) -> dict[str, MoleculeState]:
+    """Drive every molecule to a terminal status, keeping up to
+    max_concurrent SLURM jobs in flight across DIFFERENT molecules at once.
+
+    run_until_done processes molecules strictly one at a time — submit,
+    block on slurm.wait_for_job, decide, repeat — so only one SLURM job is
+    ever in flight for the whole 94-molecule sweep, even though CLAUDE.md's
+    "one attempt in flight at a time" rule (step 1) is scoped to a single
+    molecule, not across molecules. This interleaves them instead: each pass
+    tops up the in-flight pool from molecules that are status == 'running'
+    with nothing currently submitted, then does one non-blocking poll sweep
+    (slurm.poll_job_once) recording whatever finished via record_attempt and
+    freeing its slot for the next attempt — of that molecule or another one.
+    A molecule that fails MoleculeSetupError is skipped for the rest of this
+    call, same as run_all_once.
+
+    max_concurrent should stay comfortably under the site's QOS ceilings
+    (site/config.json partition notes) — it's how many of this sweep's own
+    jobs to keep queued/running at once, not a substitute for those caps.
+    """
+    mol_ids = state.discover_molecules()
+    in_flight: dict[str, MoleculeState] = {}
+    last_queue_check: dict[str, float] = {}
+    broken: set[str] = set()
+
+    def refill() -> None:
+        for mol_id in mol_ids:
+            if len(in_flight) >= max_concurrent:
+                return
+            if mol_id in in_flight or mol_id in broken:
+                continue
+            st = _load_or_init(mol_id)
+            if st.status != "running":
+                continue
+            if not st.current_job_id:
+                try:
+                    st = _submit_new_attempt(mol_id, st)
+                except molecule_setup.MoleculeSetupError as e:
+                    print(f"skipping {mol_id}: {e}")
+                    broken.add(mol_id)
+                    continue
+            in_flight[mol_id] = st
+            # Starts the squeue-fallback clock now, not at 0 -- else the very
+            # first poll pass after submission would immediately hit squeue
+            # for every job just added, before any could plausibly be done.
+            last_queue_check[mol_id] = time.monotonic()
+
+    refill()
+    while in_flight:
+        now = time.monotonic()
+        finished = []
+        for mol_id, st in in_flight.items():
+            adir = attempt_dir(mol_id, st.attempt)
+            check_queue = (now - last_queue_check.get(mol_id, 0.0)) >= poll_interval
+            done_state = slurm.poll_job_once(st.current_job_id, adir, check_queue)
+            if check_queue:
+                last_queue_check[mol_id] = now
+            if done_state is not None:
+                record_attempt(mol_id, st.attempt, done_state, st)
+                finished.append(mol_id)
+        for mol_id in finished:
+            del in_flight[mol_id]
+        if finished:
+            refill()
+        if in_flight:
+            time.sleep(slurm.SENTINEL_POLL_SECONDS)
+
+    return {mid: state.load_state(mid) for mid in mol_ids}
