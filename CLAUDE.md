@@ -370,12 +370,39 @@ the converged space itself, under two guards:
   shell letter by total weight before any orbital is judged. A deliberately
   mixed σ/π/n space (a carbonyl) never qualifies and the check stays silent
   rather than inventing a character for it.
-- Only an orbital below `MIN_ORBITAL_SHELL_WEIGHT_PCT` (**50%**) of that
+- Only an orbital below `MIN_ORBITAL_SHELL_WEIGHT_PCT` (**30%**) of that
   character is flagged — clearly the odd one out, not merely least typical.
 
 This is the same self-reference `propose_reallocation` already relies on for
 shell, with a strict-majority guard, but on summed weight instead of a
 single dominant row.
+
+**The floor is 30%, not 50%, because of sp hybridization.** A Löwdin
+decomposition splits an sp hybrid ~50/50 s:p, so at a 50% floor every σ
+bonding orbital in a linear sp system sits *exactly on* the threshold and a
+few points of ordinary numerical scatter decides whether it gets flagged —
+a coin-flip false positive on a perfectly legitimate orbital, and this sweep
+is full of sp systems (diacetylene, cyanoacetylene, ethynyl, cyanogen,
+carbon_trimer, CN, CO⁺, NCO…). The separation actually needed is between an
+sp hybrid (~50% p) and the s-dominated contaminant the check exists to catch
+(~12% p). 30% sits between them with ~20 points of margin on each side:
+
+| orbital | p-character | verdict |
+|---|---|---|
+| s-dominated contaminant | ~12% | flagged |
+| sp hybrid σ | ~50% | safe |
+| sp² | ~67% | safe |
+| pure π | ~96% | safe |
+
+**Known limitation:** a genuine s-type lone pair (~10% p) in a strongly
+p-dominant space is flagged too, and it is legitimate — exactly the
+"minority-role orbital is a design feature, not corruption" case this policy
+warns about elsewhere. The 70% space bar filters the common mixed spaces (a
+carbonyl σ/π/n space pools to ~60% p and never qualifies), but a large π
+space carrying one n orbital can clear it. Treat a shell flag on a
+lone-pair-like orbital as a **hypothesis to check, not a verdict** — same
+standing as rule E's occupied-side expansion — and revert if the rotation
+makes things worse.
 
 **Atom location is derived from geometry, leave-one-out.** Atoms cannot be
 settled by majority vote — a spectator-contaminated space includes the

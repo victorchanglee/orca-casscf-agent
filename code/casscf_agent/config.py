@@ -161,11 +161,30 @@ MIN_EXPECTED_ELEMENT_WEIGHT_PCT = 50.0
 #
 # MIN_ORBITAL_SHELL_WEIGHT_PCT: within such a space, an individual orbital
 # carrying less than this much of the space's own character is the outlier.
-# The gap between the two thresholds is deliberate: a space must be clearly
-# one thing (70%) before an orbital is called out for being mostly not it
-# (<50%), so borderline orbitals in borderline spaces are left alone.
+#
+# 30%, NOT 50%, because of sp hybridization. A Loewdin decomposition splits
+# an sp hybrid ~50/50 between s and p, so at a 50% floor every sigma bonding
+# orbital in a linear sp system sits exactly ON the threshold and a few
+# points of ordinary numerical scatter decides whether it is flagged --
+# a coin-flip false positive on a perfectly legitimate orbital, and this
+# sweep is full of sp systems (diacetylene, cyanoacetylene, ethynyl,
+# cyanogen, carbon_trimer, CN, CO+, NCO, ...). The real separation needed is
+# between an sp hybrid (~50% p) and the s-dominated contaminant this check
+# exists to catch (~12% p); 30% sits between them with ~20 points of margin
+# on each side instead of zero on one.
+#   sp   50% p  -> safe (20 pts clear)      sp2  67% p -> safe
+#   pure pi 96% -> safe                     contaminant 12% p -> flagged
+#
+# KNOWN LIMITATION: a genuine s-type lone pair (~10% p) in a strongly
+# p-dominant space is flagged too, and it is legitimate -- exactly the
+# "minority-role orbital is a design feature, not corruption" case CLAUDE.md
+# warns about. The 70% space bar filters the common mixed spaces (a carbonyl
+# sigma/pi/n space pools to ~60% p and never qualifies), but a large pi space
+# carrying one n orbital can clear it. Treat a shell flag on a lone-pair-like
+# orbital as a hypothesis to check, not a verdict -- same standing as rule E's
+# occupied-side expansion -- and revert if the rotation makes things worse.
 SPACE_SHELL_DOMINANCE_PCT = 70.0
-MIN_ORBITAL_SHELL_WEIGHT_PCT = 50.0
+MIN_ORBITAL_SHELL_WEIGHT_PCT = 30.0
 
 # Rule D, GEOMETRIC spectator check. Distances in Angstrom, taken from the
 # .out's own CARTESIAN COORDINATES block so atom indices match the LOEWDIN
