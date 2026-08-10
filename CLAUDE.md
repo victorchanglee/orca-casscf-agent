@@ -424,11 +424,29 @@ near-degenerate states mid-way instead of stopping at a natural gap. ORCA's
 root index and multiplicity, so for each multiplicity the top of its
 requested window is the highest-numbered root in that block. If the energy
 gap between that root and the one just below it is under
-`config.NROOTS_EDGE_GAP_EV` (0.05 eV — roughly the scale of quasi-degenerate/
-vibronic coupling, chosen by analogy and **not yet checked against a real
-sweep**, the same caveat rule E's occupied-side check carries until it has
-one), the window most likely stopped inside a near-degenerate manifold rather
-than after it.
+`config.NROOTS_EDGE_GAP_EV` (**0.3 eV**), the window most likely stopped
+inside a near-degenerate manifold rather than after it.
+
+The threshold was 0.05 eV — the quasi-degenerate/vibronic scale, chosen by
+analogy and flagged as unchecked. It now has a sweep behind it: an external
+benchmark of the session-2 QUEST run against QUEST's own CASSCF references
+found the top root of each SA window scoring far worse than the rest
+(MedAE 0.92 eV over n=80, vs 0.48 eV over n=246 for every lower root), and
+51 of 123 (molecule, multiplicity) blocks requesting *fewer* roots than
+QUEST tabulates for that block — pyrazine's singlet block asked for 3
+against 12. Both are what an under-sized root window predicts, and 0.05 eV
+was letting nearly all of them through. Widened to 0.3 eV, still well under
+typical valence excitation spacing.
+
+**Bare atoms are a known weak spot for this check.** With no point-group
+symmetry in the template, an isolated atom's degenerate p/d/f manifolds and
+Rydberg series appear as separate SA roots with near-zero gaps, so "one more
+root" can recur indefinitely — there may be no natural stopping gap at any
+practical root count. Seen on beryllium (the sweep's only single-atom
+system): gaps of 0.000 and 0.002 eV, six expansions, budget exhausted with
+every attempt converging cleanly. Not a misfire — each check was locally
+correct — but the heuristic's assumption that a stopping point exists above
+the states you want does not hold there.
 → Request one more root for *that multiplicity only* (`nroots` is a
   comma-parallel list to `mults`; bump just its entry) and resubmit —
   continuing from the same converged `.gbw`, unlike the orbital-count half of
@@ -448,9 +466,28 @@ literature-consistent**
 → `status = converged`. Done.
 
 **Give up conditions** (set `status = needs_review`, stop looping):
-- `attempt >= max_attempts` (default 6)
-- Energy is diverging or oscillating between attempts rather than
-  improving
+- `attempt >= max_attempts` (default **8**, raised from 6: several molecules
+  legitimately needed 4–5 consecutive rule-E expansions and exhausted the
+  old budget on ordinary progress, and the widened root-gap check above now
+  competes for the same attempts)
+- Energy is diverging or oscillating between attempts rather than improving
+  — compared **only across attempts with an unchanged setup**: same `nel`,
+  same `norb`, *and* same `nroots`. A resize restarts from a fresh guess and
+  a larger space is essentially always lower by the variational principle
+  regardless of solution quality; widening `nroots` changes what the
+  orbitals compromise across, so the ground state's own energy can drift
+  upward benignly. Comparing across either kind of change misread healthy
+  rule-E sequences as divergence and permanently killed molecules
+  mid-progress — 13 in one sweep on the size axis, then beryllium on the
+  `nroots` axis. Only attempts that actually converged count; a
+  non-converged CASSCF's energies can be a partial read from an iteration
+  that never settled.
+- A computed relative state energy exceeds
+  `config.MAX_PLAUSIBLE_EXCITATION_EV` (30 eV) at either CASSCF or NEVPT2
+  level — a corrupted result (e.g. an intruder-state PT2 breakdown), not a
+  real excitation energy. Found via cyclobutadiene reporting up to 576 eV,
+  which previously needed a human to notice; before it was excluded it
+  single-handedly drove NEVPT2 RMSE from 1.4 to 14.9 in the benchmark.
 - The same diagnosis category recurs 3 times with different fixes and
   none help
 - Any case not clearly covered by A–G above
