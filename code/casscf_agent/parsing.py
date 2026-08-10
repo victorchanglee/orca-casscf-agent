@@ -76,6 +76,17 @@ BENIGN_SCHMIDT_ORTHOGONALIZATION_RE = re.compile(
 )
 TERMINATED_NORMALLY_RE = re.compile(r"ORCA TERMINATED NORMALLY")
 
+# Geometry, read from the .out rather than the .xyz on purpose: ORCA prints
+# it in ITS OWN atom order, which is the same order the LOEWDIN block indexes
+# by. Reading the .xyz separately would risk a silent index mismatch if ORCA
+# ever reordered. Feeds decision.py's geometric spectator check, which needs
+# to know how far an orbital's atom sits from the rest of the active space.
+CARTESIAN_HEADER_RE = re.compile(r"CARTESIAN COORDINATES \(ANGSTROEM\)")
+# "  C      0.000000    0.000000    1.200000"
+CARTESIAN_ROW_RE = re.compile(
+    r"^\s*([A-Za-z]{1,2})\s+(-?\d+\.\d+)\s+(-?\d+\.\d+)\s+(-?\d+\.\d+)\s*$"
+)
+
 # ORCA 6.1 prints "ROOT   0:  E=   -2126.8120070831 Eh"; older formats use
 # "STATE  n: ... E= <energy> Eh". Match both.
 STATE_ENERGY_RE = re.compile(
@@ -202,6 +213,9 @@ class OrcaResult:
     # "how much p character" is one lookup.
     orbital_shell_weights: dict[int, dict[str, float]] = field(default_factory=dict)
     orbital_atom_weights: dict[int, dict[int, float]] = field(default_factory=dict)
+    # atom index -> (element, x, y, z) in Angstrom, in ORCA's own atom order
+    # so the indices match orbital_atom_weights. Empty if the block is absent.
+    geometry: dict[int, tuple[str, float, float, float]] = field(default_factory=dict)
     # Absolute MO index -> occupation, from the same LOEWDIN block. Needed to
     # tell an occupied rotation partner from a virtual one.
     orbital_occupations: dict[int, float] = field(default_factory=dict)
@@ -314,8 +328,39 @@ def parse_orca_output(out_path: Path) -> OrcaResult:
     (result.orbital_composition, result.orbital_occupations,
      result.orbital_element_weights, result.orbital_shell_weights,
      result.orbital_atom_weights) = parse_orbital_compositions(text)
+    result.geometry = parse_geometry(text)
 
     return result
+
+
+def parse_geometry(text: str) -> dict[int, tuple[str, float, float, float]]:
+    """atom index -> (element, x, y, z) from the LAST CARTESIAN COORDINATES
+    (ANGSTROEM) block, in ORCA's own atom order.
+
+    The last block, not the first: a geometry optimization prints one per
+    step, and the converged wavefunction the LOEWDIN analysis describes
+    belongs to the final geometry. For the single-point runs this project
+    submits there is only one block, so this is a no-op safeguard.
+    """
+    last_header = None
+    for last_header in CARTESIAN_HEADER_RE.finditer(text):
+        pass
+    if last_header is None:
+        return {}
+
+    geometry: dict[int, tuple[str, float, float, float]] = {}
+    for line in text[last_header.end():].splitlines():
+        stripped = line.strip()
+        if not stripped or set(stripped) <= {"-", " "}:
+            continue
+        row = CARTESIAN_ROW_RE.match(line)
+        if not row:
+            if geometry:
+                break  # first contiguous run only; the table has ended
+            continue
+        element, x, y, z = row.groups()
+        geometry[len(geometry)] = (element, float(x), float(y), float(z))
+    return geometry
 
 
 def parse_orbital_compositions(text: str) -> tuple[

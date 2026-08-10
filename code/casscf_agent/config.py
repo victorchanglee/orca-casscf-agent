@@ -147,6 +147,42 @@ MAX_PLAUSIBLE_EXCITATION_EV = 30.0
 # case sits at 32%, well clear of the line.
 MIN_EXPECTED_ELEMENT_WEIGHT_PCT = 50.0
 
+# Rule D, DERIVED shell check. Unlike the element check above there is no
+# required sidecar field naming the shells, so the expectation is derived
+# from the converged space itself -- but only when the space has an
+# unambiguous character to derive. Two guards:
+#
+# SPACE_SHELL_DOMINANCE_PCT: the space as a whole must draw at least this
+# much of its total Loewdin weight from one shell letter before any
+# per-orbital judgment is made. A deliberately mixed sigma/pi/n space (a
+# carbonyl, say) never reaches it and the check stays silent rather than
+# inventing a character for it -- the same reason propose_reallocation
+# requires a strict majority before rotating toward a "dominant" shell.
+#
+# MIN_ORBITAL_SHELL_WEIGHT_PCT: within such a space, an individual orbital
+# carrying less than this much of the space's own character is the outlier.
+# The gap between the two thresholds is deliberate: a space must be clearly
+# one thing (70%) before an orbital is called out for being mostly not it
+# (<50%), so borderline orbitals in borderline spaces are left alone.
+SPACE_SHELL_DOMINANCE_PCT = 70.0
+MIN_ORBITAL_SHELL_WEIGHT_PCT = 50.0
+
+# Rule D, GEOMETRIC spectator check. Distances in Angstrom, taken from the
+# .out's own CARTESIAN COORDINATES block so atom indices match the LOEWDIN
+# numbering.
+#
+# BONDED_DISTANCE_ANG: two atoms this close or closer are treated as bonded
+# neighbours. 1.9 A covers ordinary single/double bonds across the light
+# main-group elements in this sweep (C-C 1.54, C-O 1.43, C=O 1.21, C-S 1.82)
+# without linking atoms that merely sit near each other across a ring.
+#
+# ACTIVE_CORE_WEIGHT_PCT: an atom is part of the "active core" when it
+# carries at least this share of the active space's total weight. Set low
+# because a core atom's weight is split across many orbitals; the point is
+# to separate real participants from atoms contributing almost nothing.
+BONDED_DISTANCE_ANG = 1.9
+ACTIVE_CORE_WEIGHT_PCT = 5.0
+
 SLURM_FAILURE_STATES = {"FAILED", "TIMEOUT", "OUT_OF_MEMORY", "NODE_FAIL", "CANCELLED"}
 
 # ORCA scratch files left behind in an attempt directory (see .gitignore's

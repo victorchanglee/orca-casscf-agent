@@ -360,6 +360,46 @@ character passes, so a legitimately polarized or partly delocalized orbital
 is safe, and only an orbital built mostly from atoms the space was never
 meant to include trips it. The real case sits at 32%, well clear.
 
+**Shell character is derived, not declared.** Element weight can't see a
+same-element orbital of the wrong angular character — a σ-type C 2s orbital
+in a pure-π carbon space is 100% carbon and passes every element test. There
+is no required field naming the shells, so the expectation is derived from
+the converged space itself, under two guards:
+
+- The **space** must be at least `SPACE_SHELL_DOMINANCE_PCT` (**70%**) one
+  shell letter by total weight before any orbital is judged. A deliberately
+  mixed σ/π/n space (a carbonyl) never qualifies and the check stays silent
+  rather than inventing a character for it.
+- Only an orbital below `MIN_ORBITAL_SHELL_WEIGHT_PCT` (**50%**) of that
+  character is flagged — clearly the odd one out, not merely least typical.
+
+This is the same self-reference `propose_reallocation` already relies on for
+shell, with a strict-majority guard, but on summed weight instead of a
+single dominant row.
+
+**Atom location is derived from geometry, leave-one-out.** Atoms cannot be
+settled by majority vote — a spectator-contaminated space includes the
+spectator in its own majority. Geometry breaks that circularity using
+information from outside the orbitals: coordinates parsed from the `.out`
+itself (not the `.xyz`, so indices are guaranteed to match ORCA's Löwdin
+numbering).
+
+For each active orbital in turn, the **active core** is recomputed from the
+*other* orbitals only — atoms carrying ≥ `ACTIVE_CORE_WEIGHT_PCT` (**5%**)
+of their pooled weight. Allowed = that core plus everything within
+`BONDED_DISTANCE_ANG` (**1.9 Å**) of it, since a bonded substituent can
+legitimately donate into a chromophore. An orbital drawing under half its
+weight from that neighbourhood is a spectator that drifted in, and the
+replacement is the nearest genuine participant — rotating it in to test
+whether it actually correlates.
+
+**Leave-one-out is what makes this work**, and it was not obvious: pooling
+over the whole space, a real spectator clears the core threshold on its own
+weight (measured — a methyl carbon 4.3 Å off the chromophore carried 18.4%
+of pooled weight against a 5% bar), lands in the core, and renders
+everything trivially allowed. Excluding the orbital under test drops that
+same atom to 0% and the check fires correctly.
+
 **Element alone has two blind spots.** It can tell an H-centered orbital
 from a C-centered one, but not a same-element orbital with the wrong
 *character* (a σ-type C 2s orbital sitting in a space declared pure π), and

@@ -502,6 +502,230 @@ def find_weight_mismatch(
     return None
 
 
+def find_shell_mismatch(
+    noons: list[float],
+    shell_weights: dict[int, dict[str, float]],
+    occupations: dict[int, float],
+) -> tuple[int, int, str] | None:
+    """A (wrong_mo, replacement_mo, why) swap when one active orbital carries
+    the wrong ANGULAR CHARACTER for a space that has an unambiguous one.
+
+    No sidecar field is consulted. expected_active_shells exists but is
+    optional and unset everywhere, so a check depending on it never runs;
+    the expectation here is derived from the converged space itself, which
+    is the same thing propose_reallocation already does for shell -- just
+    on summed Loewdin weight instead of a single dominant row, so a
+    genuinely mixed orbital can't swing the vote on a 1-row margin.
+
+    Two guards keep the self-reference honest:
+      1. The SPACE must be at least config.SPACE_SHELL_DOMINANCE_PCT one
+         shell letter by total weight. A deliberately mixed sigma/pi/n
+         space (a carbonyl) never qualifies, and the check stays silent
+         rather than inventing a character for it.
+      2. Only an orbital below config.MIN_ORBITAL_SHELL_WEIGHT_PCT of that
+         character is flagged -- clearly the odd one out, not merely the
+         least typical.
+
+    The gap between the thresholds is the point: a space must be clearly one
+    thing before any orbital is called out for being mostly not it. Catches
+    what the element check structurally cannot -- a sigma-type C 2s orbital
+    in a declared-pure-pi carbon space is 100% carbon and sails through
+    every element test.
+    """
+    if not shell_weights:
+        return None
+    window = locate_active_window(noons, occupations)
+    if not window:
+        return None
+
+    # Character of the space as a whole, pooled over its orbitals.
+    pooled: dict[str, float] = {}
+    for mo in window:
+        for shell, w in shell_weights.get(mo, {}).items():
+            pooled[shell] = pooled.get(shell, 0.0) + w
+    pooled_total = sum(pooled.values())
+    if pooled_total <= 0:
+        return None
+    dominant_shell, dominant_w = max(pooled.items(), key=lambda kv: kv[1])
+    space_pct = 100.0 * dominant_w / pooled_total
+    if space_pct < config.SPACE_SHELL_DOMINANCE_PCT:
+        return None  # no unambiguous character to hold orbitals to
+
+    def shell_pct(mo: int) -> float | None:
+        weights = shell_weights.get(mo)
+        if not weights:
+            return None
+        total = sum(weights.values())
+        if total <= 0:
+            return None
+        return 100.0 * weights.get(dominant_shell, 0.0) / total
+
+    lo, hi = config.MULTICONFIG_WINDOW
+    floor = config.MIN_ORBITAL_SHELL_WEIGHT_PCT
+    offenders = sorted(
+        ((mo, p) for mo in window if (p := shell_pct(mo)) is not None and p < floor),
+        key=lambda kv: kv[1],
+    )
+    for mo, pct in offenders:
+        noon = occupations.get(mo, 1.0)
+        over_occupied = noon >= 1.0
+        candidates = [
+            other for other in occupations
+            if other not in window
+            and (shell_pct(other) or 0.0) >= config.SPACE_SHELL_DOMINANCE_PCT
+            and ((occupations[other] > hi) if over_occupied else (occupations[other] < lo))
+        ]
+        if not candidates:
+            continue
+        replacement = min(candidates, key=lambda other: abs(other - mo))
+        own = shell_weights.get(mo, {})
+        own_total = sum(own.values()) or 1.0
+        breakdown = ", ".join(
+            f"{s} {100.0 * w / own_total:.0f}%"
+            for s, w in sorted(own.items(), key=lambda kv: -kv[1])[:3]
+        )
+        why = (
+            f"the active space is {space_pct:.0f}% {dominant_shell}-character overall, "
+            f"but MO {mo} (NOON {noon:.3f}) is only {pct:.0f}% {dominant_shell} "
+            f"({breakdown}); MO {replacement} "
+            f"({shell_pct(replacement):.0f}% {dominant_shell}, "
+            f"occ {occupations[replacement]:.3f}) sits just outside the window"
+        )
+        return mo, replacement, why
+    return None
+
+
+def _bonded_neighbourhood(
+    geometry: dict[int, tuple[str, float, float, float]], core: set[int]
+) -> set[int]:
+    """core plus every atom directly bonded to it (within
+    config.BONDED_DISTANCE_ANG of any core atom)."""
+    near = set(core)
+    for idx, (_el, x, y, z) in geometry.items():
+        if idx in near:
+            continue
+        for c in core:
+            if c not in geometry:
+                continue
+            _e, cx, cy, cz = geometry[c]
+            if ((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2) ** 0.5 <= config.BONDED_DISTANCE_ANG:
+                near.add(idx)
+                break
+    return near
+
+
+def find_remote_atom_orbital(
+    noons: list[float],
+    atom_weights: dict[int, dict[int, float]],
+    occupations: dict[int, float],
+    geometry: dict[int, tuple[str, float, float, float]],
+) -> tuple[int, int, str] | None:
+    """A (wrong_mo, replacement_mo, why) swap when an active orbital sits on
+    atoms that are geometrically REMOTE from the rest of the active space.
+
+    The atom dimension can't be derived by majority vote -- a spectator-
+    contaminated space includes the spectator in its own majority, and a
+    small space can legitimately have its chromophore atom in the minority.
+    Geometry breaks that circularity with information from outside the
+    orbitals: the .out's own coordinates.
+
+    Method, LEAVE-ONE-OUT so an orbital cannot vote itself legitimate:
+      1. For the orbital under test, the active core is recomputed from the
+         OTHER active orbitals only -- atoms carrying at least
+         config.ACTIVE_CORE_WEIGHT_PCT of their pooled weight.
+      2. Allowed = that core plus everything directly bonded to it
+         (config.BONDED_DISTANCE_ANG). Bonded neighbours are legitimate --
+         a substituent can genuinely donate into a chromophore.
+      3. An orbital drawing the majority of its weight from atoms OUTSIDE
+         that neighbourhood is not part of the same electronic system. It is
+         a spectator that drifted in, and the replacement is chosen from
+         orbitals whose weight sits on the allowed set -- i.e. rotating in
+         the nearest genuine participant to test whether it correlates.
+
+    Leave-one-out is what makes this work at all. Pooling over the WHOLE
+    space, a real spectator contributes enough weight to clear the core
+    threshold itself (measured: a methyl carbon 4.3 A off the chromophore
+    carried 18.4% of the pooled weight, well over the 5% bar), so it lands
+    in the core, the core becomes contaminated, and everything is trivially
+    "allowed" -- reproducing exactly the self-reference that makes majority
+    vote unusable for atoms. Excluding the orbital under test drops that
+    same atom to 0% and the check fires correctly.
+
+    Silent when geometry is unavailable (older .out, parse failure) or the
+    core is empty, rather than guessing.
+    """
+    if not geometry or not atom_weights:
+        return None
+    window = locate_active_window(noons, occupations)
+    if not window:
+        return None
+
+    def core_excluding(skip: int) -> set[int]:
+        pooled: dict[int, float] = {}
+        for mo in window:
+            if mo == skip:
+                continue
+            for atom, w in atom_weights.get(mo, {}).items():
+                pooled[atom] = pooled.get(atom, 0.0) + w
+        total = sum(pooled.values())
+        if total <= 0:
+            return set()
+        return {a for a, w in pooled.items()
+                if 100.0 * w / total >= config.ACTIVE_CORE_WEIGHT_PCT}
+
+    def pct_on(mo: int, allowed: set[int]) -> float | None:
+        weights = atom_weights.get(mo)
+        if not weights:
+            return None
+        total = sum(weights.values())
+        if total <= 0:
+            return None
+        return 100.0 * sum(w for a, w in weights.items() if a in allowed) / total
+
+    lo, hi = config.MULTICONFIG_WINDOW
+    scored: list[tuple[int, float, set[int], set[int]]] = []
+    for mo in window:
+        core = core_excluding(mo)
+        if not core:
+            continue
+        allowed = _bonded_neighbourhood(geometry, core)
+        pct = pct_on(mo, allowed)
+        if pct is not None and pct < 50.0:
+            scored.append((mo, pct, core, allowed))
+
+    for mo, pct, core, allowed in sorted(scored, key=lambda t: t[1]):
+        def allowed_pct(other: int, _allowed: set[int] = allowed) -> float | None:
+            return pct_on(other, _allowed)
+        noon = occupations.get(mo, 1.0)
+        over_occupied = noon >= 1.0
+        candidates = [
+            other for other in occupations
+            if other not in window
+            and (allowed_pct(other) or 0.0) >= 50.0
+            and ((occupations[other] > hi) if over_occupied else (occupations[other] < lo))
+        ]
+        if not candidates:
+            continue
+        replacement = min(candidates, key=lambda other: abs(other - mo))
+        own = atom_weights.get(mo, {})
+        own_total = sum(own.values()) or 1.0
+        top = sorted(own.items(), key=lambda kv: -kv[1])[:3]
+        breakdown = ", ".join(
+            f"atom {a} ({geometry.get(a, ('?',))[0]}) {100.0 * w / own_total:.0f}%"
+            for a, w in top
+        )
+        why = (
+            f"MO {mo} (NOON {noon:.3f}) draws only {pct:.0f}% of its weight from the "
+            f"active core {sorted(core)} or atoms bonded to it -- it sits on "
+            f"{breakdown}, geometrically remote from the rest of the space; "
+            f"MO {replacement} ({allowed_pct(replacement):.0f}% on the core "
+            f"neighbourhood, occ {occupations[replacement]:.3f}) is the nearest "
+            "genuine participant to rotate in and test for correlation"
+        )
+        return mo, replacement, why
+    return None
+
+
 def find_element_mismatch(
     noons: list[float],
     composition: dict[int, tuple[str, str, int]],
@@ -877,10 +1101,28 @@ def decide(
         # form below still runs as a second pass -- it can catch a
         # shell/atom-level problem in an orbital whose overall element weight
         # is fine, but only for molecules that set those optional fields.
+        # Four passes, cheapest/strongest evidence first. The first three need
+        # no optional sidecar field, so they run on every molecule:
+        #   1. element weight  -- vs the REQUIRED expected_active_elements
+        #   2. shell character -- derived from the space's own dominant
+        #      character, guarded by a strict space-level majority
+        #   3. atom geometry   -- orbitals sitting on atoms remote from the
+        #      active core, using the .out's own coordinates
+        # The dominant-row form last, which only adds anything for molecules
+        # that set expected_active_shells / expected_active_atoms.
         swap = find_weight_mismatch(
             orca.noons, orca.orbital_element_weights, orca.orbital_occupations,
             state.expected_active_elements,
         )
+        if swap is None:
+            swap = find_shell_mismatch(
+                orca.noons, orca.orbital_shell_weights, orca.orbital_occupations,
+            )
+        if swap is None:
+            swap = find_remote_atom_orbital(
+                orca.noons, orca.orbital_atom_weights, orca.orbital_occupations,
+                orca.geometry,
+            )
         if swap is None:
             swap = find_element_mismatch(
                 orca.noons, orca.orbital_composition, orca.orbital_occupations,
