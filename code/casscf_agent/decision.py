@@ -32,6 +32,7 @@ class Diagnosis(str, Enum):
     CONVERGED_CLEAN = "converged_clean"
     UNHANDLED = "unhandled"
     GIVE_UP = "give_up"
+    IMPLAUSIBLE_EXCITATION_ENERGY = "implausible_excitation_energy"
 
 
 class Action(str, Enum):
@@ -133,6 +134,39 @@ def _bump_nroots_for_mult(mults: str, nroots: str, target_mult: int, by: int = 1
             nroots_list[i] += by
             break
     return ",".join(str(n) for n in nroots_list)
+
+
+def _implausible_excitation_energy(orca: OrcaResult) -> str | None:
+    """A physical sanity bound on relative state energies (DE), checked
+    across BOTH the CASSCF and NEVPT2 transition tables.
+
+    Found on a real run: cyclobutadiene's NEVPT2 table reported DE up to
+    576 eV for a molecule whose real valence spectrum tops out under 10 eV.
+    Root mislabeling was NOT the cause there (parsing.py separately fixed
+    that bug, and this molecule's true reference root was still correctly
+    identified) -- the OTHER states' NEVPT2 corrections were themselves
+    catastrophic, a genuine perturbation-theory breakdown (most likely an
+    intruder state), not a bookkeeping error. No other check in this ladder
+    would catch it: rule F compares against literature, which is meaningless
+    once the numbers are this corrupted, and no occupation-based check has
+    anything to look at here at all -- it was only found by a human noticing
+    the number was absurd. This is the automated version of that same
+    judgment call. Vertical excitation energies for the light main-group
+    systems in this sweep are never legitimately anywhere near
+    config.MAX_PLAUSIBLE_EXCITATION_EV eV, so a DE that large is always a
+    corrupted result, not a real answer worth reporting.
+    """
+    for table in (orca.roots_by_mult, orca.nevpt2_roots_by_mult):
+        for mult_block in table.values():
+            for de in mult_block.values():
+                if abs(de) > config.MAX_PLAUSIBLE_EXCITATION_EV:
+                    return (
+                        f"a computed relative state energy of {de:.1f} eV exceeds the "
+                        f"{config.MAX_PLAUSIBLE_EXCITATION_EV} eV physical sanity bound -- "
+                        "this is a corrupted CASSCF/NEVPT2 result (e.g. an intruder-state "
+                        "PT2 breakdown), not a real excitation energy."
+                    )
+    return None
 
 
 def _energy_diverging(energy_history: list[list[float]], active_space_history: list[dict]) -> bool:
@@ -430,6 +464,13 @@ def decide(
             "energy is diverging/oscillating across recent attempts rather than improving.",
             stop=True,
         )
+    if orca is not None:
+        implausible = _implausible_excitation_energy(orca)
+        if implausible:
+            return Decision(
+                Diagnosis.IMPLAUSIBLE_EXCITATION_ENERGY, Action.FLAG_NEEDS_REVIEW,
+                implausible, stop=True,
+            )
 
     # CANCELLED means a human (or admin) killed the job deliberately —
     # auto-resubmitting with more resources (rule A) would fight them, and

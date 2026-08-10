@@ -23,7 +23,16 @@ DECISIONS_LOG = LOGS_DIR / "decisions.csv"
 INPUT_TEMPLATE = "orca_casscf.inp.j2"
 SBATCH_TEMPLATE = "job.sbatch.j2"
 
-DEFAULT_MAX_ATTEMPTS = 6
+# Raised from 6 to 8 after the QUEST session-2/3 sweep: several molecules
+# (allyl, beh, carbon_dimer, criegee_intermediate, ...) legitimately needed
+# 4-5 consecutive rule-E active-space expansions -- ordinary, healthy
+# convergence toward an adequate space, not a stuck loop -- and exhausted the
+# old budget with nothing wrong except needing one or two more attempts. That
+# was compounded by a since-fixed bug (_energy_diverging misreading resize
+# jumps as divergence) that made it look worse than it was, but the budget
+# itself was too tight even accounting for the bug: rule E's root-count
+# sub-check (widened below) will now also compete for the same attempts.
+DEFAULT_MAX_ATTEMPTS = 8
 POLL_INTERVAL_SECONDS = 120
 
 # How many SLURM jobs the concurrent driver (orchestrator.run_until_done_concurrent)
@@ -90,11 +99,33 @@ SPECTATOR_PINNED_TOL = 0.005
 # requested for a single multiplicity, below which the top of that
 # multiplicity's window is judged to be sitting inside a near-degenerate
 # manifold that nroots cut off mid-way, rather than at a natural gap between
-# well-separated states. 0.05 eV is roughly the scale of quasi-degenerate/
-# vibronic coupling -- chosen by analogy to that scale, not from a sweep of
-# real runs the way EDGE_OCCUPIED_MIN/EDGE_VIRTUAL_MAX were. Revisit once
-# there's real data to check it against.
-NROOTS_EDGE_GAP_EV = 0.05
+# well-separated states.
+#
+# Originally 0.05 eV (quasi-degenerate/vibronic scale), chosen by analogy and
+# explicitly flagged as "not yet checked against a real sweep". It now has
+# one: an external benchmark of the QUEST session-2 sweep against QUEST's own
+# CASSCF references found the top root of each SA-CASSCF window scoring far
+# worse than the rest (MedAE 0.92 eV vs 0.48 eV for every lower root, n=80
+# vs n=246) and 51 of 123 (molecule, multiplicity) blocks requesting FEWER
+# roots than QUEST's own curated reference list for that block -- e.g.
+# pyrazine's singlet block requested 3 roots against 12 QUEST tabulates. Both
+# are exactly what an under-sized root window predicts: the classic
+# last-root-in-a-state-average is systematically less accurate, and a tight
+# gap threshold was letting most of these through uncaught. Widened to 0.3 eV
+# (still comfortably under typical excitation-energy spacing for the valence
+# states in this sweep) to request more of the missed roots automatically.
+NROOTS_EDGE_GAP_EV = 0.3
+
+# Rule "implausible excitation energy": see decision._implausible_excitation_energy.
+# Vertical excitation energies for the light main-group QUEST-set systems
+# this sweep covers are never legitimately anywhere near this scale -- found
+# via a real, confirmed case (cyclobutadiene's NEVPT2 table reporting DE up
+# to 576 eV, a genuine perturbation-theory breakdown, likely an intruder
+# state) that a single-molecule manual override caught but nothing in the
+# automated ladder would have. 30 eV is generous headroom above even a core-
+# level transition, which this sweep never targets, so it only fires on a
+# result that is definitely corrupted, not merely surprising.
+MAX_PLAUSIBLE_EXCITATION_EV = 30.0
 
 SLURM_FAILURE_STATES = {"FAILED", "TIMEOUT", "OUT_OF_MEMORY", "NODE_FAIL", "CANCELLED"}
 
