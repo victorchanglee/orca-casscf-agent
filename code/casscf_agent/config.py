@@ -224,6 +224,13 @@ FALLBACK_COVALENT_RADIUS_ANG = 1.5
 # contributing next to nothing.
 ACTIVE_CORE_WEIGHT_PCT = 20.0
 
+# Rule E, occupied-side auto-revert. After an occupied-side expansion, an
+# orbital coming back at or above this occupation is inert -- the expansion
+# added a passenger rather than capturing correlation, and gets undone.
+# 1.99 is the number CLAUDE.md already used when this revert was a manual
+# instruction; every measured false fire returned >= 1.991.
+INERT_AFTER_EXPANSION_NOON = 1.99
+
 SLURM_FAILURE_STATES = {"FAILED", "TIMEOUT", "OUT_OF_MEMORY", "NODE_FAIL", "CANCELLED"}
 
 # ORCA scratch files left behind in an attempt directory (see .gitignore's

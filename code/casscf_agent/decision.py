@@ -33,6 +33,7 @@ class Diagnosis(str, Enum):
     UNHANDLED = "unhandled"
     GIVE_UP = "give_up"
     IMPLAUSIBLE_EXCITATION_ENERGY = "implausible_excitation_energy"
+    OCCUPIED_EXPANSION_WAS_INERT = "occupied_expansion_was_inert"
 
 
 class Action(str, Enum):
@@ -43,6 +44,7 @@ class Action(str, Enum):
     SWITCH_ORBSTEP = "switch_orbstep"
     ROTATE_ORBITALS = "rotate_orbitals"
     EXPAND_ACTIVE_SPACE = "expand_active_space"
+    REVERT_ACTIVE_SPACE = "revert_active_space"
     EXPAND_NROOTS = "expand_nroots"
     FLAG_NEEDS_REVIEW = "flag_needs_review"
     MARK_CONVERGED = "mark_converged"
@@ -1053,6 +1055,42 @@ def decide(
 
     bad = _bad_orbitals(orca.noons)
     occupied_boundary, virtual_boundary = _boundary_orbitals(orca.noons)
+    # The occupied side of rule E is a hypothesis, not a signal (see
+    # state.pending_occupied_expansion). Once it has been tried and reverted
+    # for this molecule, the direction is answered -- stop re-proposing it.
+    if state.occupied_expansion_exhausted:
+        occupied_boundary = []
+
+    # E, occupied-side verdict. An occupied-side expansion is checked on the
+    # attempt that follows it: if the space now holds an orbital pinned at
+    # config.INERT_AFTER_EXPANSION_NOON or above, the added orbital is a
+    # passenger and the expansion captured nothing, so it is undone and the
+    # direction marked exhausted. This runs BEFORE rule E can fire again, so
+    # a useless expansion cannot chain into another one.
+    if state.pending_occupied_expansion and orca.casscf_converged and orca.noons:
+        previous = state.pending_occupied_expansion
+        if max(orca.noons) >= config.INERT_AFTER_EXPANSION_NOON:
+            return Decision(
+                Diagnosis.OCCUPIED_EXPANSION_WAS_INERT, Action.REVERT_ACTIVE_SPACE,
+                f"the occupied-side expansion to ({state.active_space.nel},"
+                f"{state.active_space.norb}) added an orbital that converged to "
+                f"{max(orca.noons):.5f} -- inert, so it captured no correlation. "
+                f"Reverting to ({previous['nel']},{previous['norb']}) and not "
+                "retrying this direction: CASSCF pins every inactive orbital at "
+                "exactly 2.0, so a low occupied edge cannot distinguish 'more "
+                "correlation below' from 'bottom of the manifold', and measured "
+                "over a full sweep this branch was 0-for-4.",
+                state_updates={
+                    "active_space.nel": previous["nel"],
+                    "active_space.norb": previous["norb"],
+                    "pending_occupied_expansion": None,
+                    "occupied_expansion_exhausted": True,
+                    "suppress_moinp": True,
+                },
+            )
+        # Productive after all -- keep the larger space, clear the hypothesis,
+        # and leave the direction available.
+        state.pending_occupied_expansion = None
 
     # E. Converged cleanly but boundary occupations show the space is too small.
     # Checked ahead of C/D since it applies specifically to a converged result.
@@ -1061,8 +1099,16 @@ def decide(
             updates = {
                 "active_space.norb": state.active_space.norb + 1,
                 "active_space.nel": state.active_space.nel + 2,
+                # Remember what to fall back to: this expansion is a
+                # hypothesis, and the next attempt decides its fate.
+                "pending_occupied_expansion": {
+                    "nel": state.active_space.nel,
+                    "norb": state.active_space.norb,
+                },
             }
-            detail = f"occupied-side boundary NOON(s) {occupied_boundary} near the active-space edge"
+            detail = (f"occupied-side boundary NOON(s) {occupied_boundary} near the "
+                      "active-space edge (hypothesis -- reverted automatically if the "
+                      "added orbital comes back inert)")
         else:
             updates = {"active_space.norb": state.active_space.norb + 1}
             detail = f"virtual-side boundary NOON(s) {virtual_boundary} near the active-space edge"

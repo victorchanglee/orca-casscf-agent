@@ -66,6 +66,24 @@ class MoleculeState:
     # solution. Set by rule E; cleared after the attempt it applies to.
     suppress_moinp: bool = False
 
+    # Rule E, occupied-side expansion tracking. That branch asks a question
+    # CASSCF cannot answer -- every inactive orbital is pinned at exactly 2.0
+    # by construction, so "is there a correlated orbital just below the
+    # window" reads identically whether the answer is yes or no. Measured over
+    # one sweep it was 0-for-4 (alch2, butadiene, formamide, acrolein), adding
+    # an inert orbital every time.
+    #
+    # Rather than delete the branch outright, an occupied-side expansion is
+    # treated as a hypothesis and checked on the next attempt: {"nel", "norb"}
+    # of the space it expanded FROM, so the move can be undone if the added
+    # orbital comes back inert. Cleared once the verdict is in.
+    pending_occupied_expansion: dict | None = None
+    # Set when such an expansion has been tried and reverted. Suppresses the
+    # occupied side of rule E from then on for this molecule -- the direction
+    # is answered, and retrying it just burns attempts. The virtual side is
+    # unaffected; it is sound and stays live.
+    occupied_expansion_exhausted: bool = False
+
     # Fields carried between cycles that aren't part of the persisted schema
     # verbatim in CLAUDE.md but are needed to apply "one change at a time":
     extra_convergence_keywords: str | None = None

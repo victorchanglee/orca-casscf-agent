@@ -122,6 +122,8 @@ def _describe_action(decision: Decision) -> str:
         return f"rotate_{pair['orb1']}_{pair['orb2']}"
     if decision.action == Action.EXPAND_ACTIVE_SPACE:
         return f"expand_norb_{u.get('active_space.norb')}"
+    if decision.action == Action.REVERT_ACTIVE_SPACE:
+        return f"revert_norb_{u.get('active_space.norb')}"
     if decision.action == Action.EXPAND_NROOTS:
         return f"expand_nroots_{u.get('nroots')}"
     if decision.action == Action.RESUBMIT_INCREASE_RESOURCES:

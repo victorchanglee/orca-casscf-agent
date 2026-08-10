@@ -539,9 +539,25 @@ Measured over one sweep, the occupied-side branch returned an inert orbital
 (≥1.991) every time it fired — alch2, butadiene, formamide, acrolein — each
 costing an attempt and a manual revert. The virtual side is sound: virtuals
 run upward in a continuum, so "there is more above" is a safe inference, and
-both virtual-side expansions were productive. **Treat an occupied-side
-expansion as a hypothesis to check, not an action to take, and revert it if
-the added orbital comes back above ~1.99.**
+both virtual-side expansions were productive. **That check is now enforced in code, not left to judgement.** An
+occupied-side expansion records the space it expanded from
+(`state.pending_occupied_expansion`) and is settled on the very next
+attempt: if the space comes back holding an orbital at or above
+`INERT_AFTER_EXPANSION_NOON` (**1.99**), the added orbital is a passenger,
+the expansion is undone, and `occupied_expansion_exhausted` suppresses the
+occupied side of rule E for that molecule from then on — the direction has
+been answered and retrying it only burns attempts. The verdict is evaluated
+*before* rule E can fire again, so a useless expansion cannot chain into
+another one. A productive expansion (added orbital genuinely correlating)
+is kept and the hypothesis simply cleared.
+
+The virtual side is untouched by any of this and stays live.
+
+Note the cost honestly: a false occupied-side fire now spends **two**
+attempts (the expansion and its revert) where before it spent one and left
+a padded space behind. What is bought is that the molecule ends at the
+active space actually believed correct, and that the direction is never
+retried across later cycles.
 → The active space is too small. Expand `norb` (and `nel` if the added
   orbital is occupied) by including that orbital, and resubmit from the
   converged `.gbw` of this attempt. Increase active space by the minimum
