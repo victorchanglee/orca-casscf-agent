@@ -436,6 +436,17 @@ def find_element_mismatch(
       (or even shell) alone when a molecule has several atoms of the same
       element.
 
+      CAUTION -- this dimension is only sound for LOCALIZED orbitals. All
+      three dimensions come from a single dominant Loewdin row, and for a
+      delocalized orbital that pick is noise: a benzene pi orbital spread
+      over six carbons at ~16.5% each gets its "dominant atom" from whichever
+      carbon landed a few tenths higher. Verified directly -- declaring a
+      subset ([0,1]) of a pi system that truly spans [0..5] makes this flag
+      and rotate out a perfectly good pi orbital. Element and shell are
+      immune (every row is C, every row is pz); only atom is sensitive.
+      Declare every atom the space is genuinely delocalized over, or leave
+      this empty for delocalized systems. See CLAUDE.md rule D.
+
     Unset/empty for either optional dimension skips that dimension of the
     check rather than guessing at what "should" be there -- the same
     degrade-gracefully behavior expected_active_elements itself has when

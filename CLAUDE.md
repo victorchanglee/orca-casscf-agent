@@ -362,6 +362,32 @@ pins down shell type or specific atoms; most spaces won't have that level
 of precision stated, and that's fine — `expected_active_elements` alone
 still runs.
 
+**`expected_active_atoms` has a delocalization trap — read this before
+setting it.** All three dimensions are derived from a *single dominant*
+Löwdin row per orbital (the largest single (atom, shell) contribution).
+For a localized orbital that is meaningful: a spurious H-1s spectator is
+genuinely ~68% one hydrogen, which is exactly the case the check was built
+for. For a **delocalized** orbital it is not. A benzene π orbital spread
+over six ring carbons at ~16.5% each has its "dominant atom" decided by
+which carbon happened to land a few tenths of a percent higher — noise, not
+chemistry. Verified directly: with six near-equal carbons, the assigned
+dominant atom varies arbitrarily per MO, and declaring a *subset*
+(`[0,1]` when the π system truly spans `[0..5]`) makes the check flag a
+perfectly good π orbital and rotate it out.
+
+Element and shell are immune to this — every row is `C` and every row is
+`pz`, so the dominant pick doesn't matter. Only the atom dimension is
+sensitive. So:
+
+- Declare **every** atom the space's orbitals are genuinely delocalized
+  over, never a subset of a conjugated system.
+- Prefer leaving `expected_active_atoms` empty for delocalized π systems
+  entirely; it adds little there (element+shell already pin the space down)
+  and carries the whole false-positive risk.
+- Its real value is the localized case: distinguishing a spectator
+  substituent atom from the chromophore atom it is standing in for, where
+  the dominant contribution genuinely is one atom.
+
 **E. CASSCF converges cleanly, but the requested space — orbitals or roots —
 is clipping correlation**
 
