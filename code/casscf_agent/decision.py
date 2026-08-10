@@ -318,13 +318,13 @@ def propose_reallocation(
         return None
 
     for mo, noon in sorted(spectators, key=lambda s: -abs(s[1] - 1.0)):
-        if composition.get(mo, ("", ""))[1] == dominant:
+        if composition.get(mo, ("", "", -1))[1] == dominant:
             continue  # right character already; a rotation would not help
         over_occupied = noon >= 2.0 - tol
         candidates = [
             other for other in occupations
             if other not in window
-            and composition.get(other, ("", ""))[1] == dominant
+            and composition.get(other, ("", "", -1))[1] == dominant
             and ((occupations[other] > hi) if over_occupied else (occupations[other] < lo))
         ]
         if not candidates:
@@ -332,8 +332,8 @@ def propose_reallocation(
         # Nearest to the active window: the least disruptive swap that still
         # brings in the right character.
         replacement = min(candidates, key=lambda other: abs(other - mo))
-        spec_el, spec_sh = composition.get(mo, ("?", "?"))
-        rep_el, rep_sh = composition.get(replacement, ("?", "?"))
+        spec_el, spec_sh, _spec_atom = composition.get(mo, ("?", "?", -1))
+        rep_el, rep_sh, _rep_atom = composition.get(replacement, ("?", "?", -1))
         why = (
             f"MO {mo} ({spec_el} {spec_sh}, NOON {noon:.3f}) is pinned at "
             f"{'full' if over_occupied else 'zero'} occupancy and is not the "
@@ -367,38 +367,80 @@ def _rotation_source_gbw(state: MoleculeState) -> str | None:
     return state.best_converged_gbw or state.last_converged_gbw
 
 
+def _composition_matches(
+    entry: tuple[str, str, int],
+    expected_elements_lower: set[str],
+    expected_shells_lower: set[str] | None,
+    expected_atoms: set[int] | None,
+) -> bool:
+    """True if a (element, shell, atom_idx) composition entry satisfies every
+    declared criterion. Each of shell/atoms is independently optional
+    (None = that dimension isn't being checked); element is always required
+    since find_element_mismatch already refuses to run without it.
+    """
+    elem, shell, atom_idx = entry
+    if not elem or elem.lower() not in expected_elements_lower:
+        return False
+    if expected_shells_lower is not None and shell[:1].lower() not in expected_shells_lower:
+        return False
+    if expected_atoms is not None and atom_idx not in expected_atoms:
+        return False
+    return True
+
+
 def find_element_mismatch(
     noons: list[float],
-    composition: dict[int, tuple[str, str]],
+    composition: dict[int, tuple[str, str, int]],
     occupations: dict[int, float],
     expected_elements: list[str] | None,
+    expected_shells: list[str] | None = None,
+    expected_atoms: list[int] | None = None,
 ) -> tuple[int, int, str] | None:
     """A (wrong_mo, replacement_mo, why) swap when an active orbital's
-    dominant ELEMENT isn't one the sidecar declared the space should be built
-    from -- independent of that orbital's occupation number.
+    composition doesn't match what the sidecar declared the space should be
+    built from -- independent of that orbital's occupation number.
 
-    propose_reallocation() above only looks at orbitals PINNED near 0 or 2 (a
-    "spectator"): a mid-window occupation is normally good evidence an orbital
-    is genuinely correlating. But "genuinely correlating" and "the wrong atom"
-    are not mutually exclusive -- an orbital can carry real multireference
-    weight while still being built from an atom that has no business in the
-    space, if the initial guess or a MOREAD pulled in a spurious orbital that
-    happens to mix in and correlate. That is exactly what a spot-check of
-    converged QUEST-sweep formaldehyde-family carbonyls turned up: a CAS(6,5)
-    orbital at NOON 0.33 (safely mid-window, invisible to any occupation-based
-    test) whose Loewdin composition was 68% combined H-1s character in a space
-    the citation describes as entirely C-O centered (sigma/sigma*, pi/pi*, one
-    O lone pair). Occupation-based checks cannot see this at all; only reading
-    the composition table itself can.
+    Checks up to three independent dimensions, each read straight from the
+    sidecar (MoleculeState.expected_active_elements/_shells/_atoms), never
+    inferred by majority vote over the space's own orbitals: a deliberately
+    small active space can legitimately have its true chromophore atom (or
+    a single minority-character orbital, or the one atom that genuinely
+    differs from its symmetry-equivalent neighbors) as a minority by count,
+    which no orbital-count statistic can distinguish from a corrupted space
+    that mixed in something genuinely spurious. Only a stated expectation can
+    tell the two apart.
 
-    expected_elements is read from the sidecar (MoleculeState.
-    expected_active_elements), not inferred by majority vote over the space's
-    own orbitals: a deliberately small active space can legitimately have its
-    true chromophore atom as a minority of the orbitals by count (e.g. one O
-    lone pair among five mostly-C orbitals), which no orbital-count statistic
-    can distinguish from a corrupted space that mixed in a genuinely spurious
-    atom. Empty/unset (not yet backfilled for this molecule) disables the
-    check entirely rather than guessing at what "should" be there.
+    - ELEMENT (required -- this check doesn't run at all without it): does
+      the dominant atom's element belong to the declared set. This is the
+      original form of the check, and what it alone catches: propose_
+      reallocation() above only looks at orbitals PINNED near 0 or 2 (a
+      "spectator"), but a mid-window occupation is normally good evidence an
+      orbital is genuinely correlating -- and "genuinely correlating" and
+      "the wrong atom" are not mutually exclusive. That is exactly what a
+      spot-check of converged QUEST-sweep formaldehyde-family carbonyls
+      turned up: a CAS(6,5) orbital at NOON 0.33 (safely mid-window,
+      invisible to any occupation-based test) whose Loewdin composition was
+      68% combined H-1s character in a space the citation describes as
+      entirely C-O centered. Occupation-based checks cannot see this at all;
+      only reading the composition table itself can.
+    - SHELL (optional, via expected_active_shells): does the dominant AO
+      shell type (s/p/d/f) belong to the declared set. Catches a same-
+      element orbital with the wrong angular character that ELEMENT alone
+      can't -- e.g. a sigma-type C-2s orbital sitting in a space declared as
+      pure pi.
+    - ATOM (optional, via expected_active_atoms): does the dominant atom's
+      0-indexed position belong to the declared set. Catches a same-element
+      orbital on the wrong specific atom that ELEMENT alone can't -- e.g. a
+      spectator methyl carbon standing in for the conjugated ring carbon it's
+      meant to represent; indistinguishable from the right carbon by element
+      (or even shell) alone when a molecule has several atoms of the same
+      element.
+
+    Unset/empty for either optional dimension skips that dimension of the
+    check rather than guessing at what "should" be there -- the same
+    degrade-gracefully behavior expected_active_elements itself has when
+    entirely unset (except elements is required, so an empty list there
+    disables the whole check, per molecule_setup.init_state()).
     """
     if not expected_elements:
         return None
@@ -406,28 +448,45 @@ def find_element_mismatch(
     if not window or not composition:
         return None
 
-    expected_lower = {e.lower() for e in expected_elements}
+    expected_elements_lower = {e.lower() for e in expected_elements}
+    expected_shells_lower = {s[:1].lower() for s in expected_shells} if expected_shells else None
+    expected_atoms_set = set(expected_atoms) if expected_atoms else None
+
     lo, hi = config.MULTICONFIG_WINDOW
     for mo, noon in sorted(zip(window, noons), key=lambda p: -abs(p[1] - 1.0)):
-        elem, shell = composition.get(mo, ("", ""))
-        if not elem or elem.lower() in expected_lower:
+        entry = composition.get(mo, ("", "", -1))
+        elem, shell, atom_idx = entry
+        if not elem:
             continue
+        if _composition_matches(entry, expected_elements_lower, expected_shells_lower, expected_atoms_set):
+            continue
+        reasons = []
+        if elem.lower() not in expected_elements_lower:
+            reasons.append(f"element {elem} not in {sorted(expected_elements)}")
+        if expected_shells_lower is not None and shell[:1].lower() not in expected_shells_lower:
+            reasons.append(f"shell {shell} not in {sorted(expected_shells)}")
+        if expected_atoms_set is not None and atom_idx not in expected_atoms_set:
+            reasons.append(f"atom index {atom_idx} not in {sorted(expected_atoms)}")
+
         over_occupied = noon >= 1.0
         candidates = [
             other for other in occupations
             if other not in window
-            and composition.get(other, ("", ""))[0].lower() in expected_lower
+            and _composition_matches(
+                composition.get(other, ("", "", -1)),
+                expected_elements_lower, expected_shells_lower, expected_atoms_set,
+            )
             and ((occupations[other] > hi) if over_occupied else (occupations[other] < lo))
         ]
         if not candidates:
             continue
         replacement = min(candidates, key=lambda other: abs(other - mo))
-        rep_elem, rep_shell = composition.get(replacement, ("?", "?"))
+        rep_elem, rep_shell, rep_atom = composition.get(replacement, ("?", "?", -1))
         why = (
             f"MO {mo} ({elem} {shell}, NOON {noon:.3f}) is not built from the active "
-            f"space's declared atom set ({', '.join(expected_elements)}); "
-            f"MO {replacement} ({rep_elem} {rep_shell}, occ {occupations[replacement]:.3f}) "
-            "is, and sits just outside the window"
+            f"space's declared composition ({'; '.join(reasons)}); "
+            f"MO {replacement} ({rep_elem} {rep_shell}, atom {rep_atom}, "
+            f"occ {occupations[replacement]:.3f}) is, and sits just outside the window"
         )
         return mo, replacement, why
     return None
@@ -690,6 +749,8 @@ def decide(
         swap = find_element_mismatch(
             orca.noons, orca.orbital_composition, orca.orbital_occupations,
             state.expected_active_elements,
+            state.expected_active_shells,
+            state.expected_active_atoms,
         )
         if swap:
             wrong_idx, replacement, why = swap
@@ -724,12 +785,12 @@ def decide(
         lo, hi = config.MULTICONFIG_WINDOW
         mismatched = [
             (idx, orca.orbital_occupations.get(idx, 1.0)) for idx in window
-            if orca.orbital_composition.get(idx, ("", ""))[0].lower() != expected_metal.lower()
+            if orca.orbital_composition.get(idx, ("", "", -1))[0].lower() != expected_metal.lower()
         ]
         for wrong_idx, wrong_occ in sorted(mismatched, key=lambda p: -abs(p[1] - 1.0)):
             over_occupied = wrong_occ >= 1.0
             candidates = [
-                idx for idx, (atom, _shell) in orca.orbital_composition.items()
+                idx for idx, (atom, _shell, _atom_idx) in orca.orbital_composition.items()
                 if idx not in window
                 and atom.lower() == expected_metal.lower()
                 and ((orca.orbital_occupations.get(idx, 0.0) > hi) if over_occupied

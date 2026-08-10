@@ -11,6 +11,8 @@ Expected molecules/<mol_id>.json:
 {
   "nel": 10, "norb": 15, "mults": "3,1", "nroots": "7,9",
   "expected_active_elements": ["Mo", "N"],
+  "expected_active_shells": ["d", "p"],
+  "expected_active_atoms": [0, 3, 4],
   "charge": 0, "mult_ground": 3,
   "metal_center": "Mo", "d_electron_count": "d2",
   "ligand_keywords": ["tolyl", "aryl"],
@@ -28,6 +30,16 @@ falls back to a default. init_state() refuses to run rather than invent any
 of the required fields, expected_active_elements included -- an empty list
 would silently disable the composition check for this molecule the same way
 a missing nel/norb would silently invent an active space.
+
+expected_active_shells and expected_active_atoms are OPTIONAL companions to
+expected_active_elements, not required: element alone can't catch a same-
+element orbital with the wrong angular character (e.g. a sigma-type C 2s
+orbital in a space declared pure pi) or on the wrong specific atom (e.g. a
+spectator methyl carbon standing in for the conjugated ring carbon it's
+meant to represent -- indistinguishable from the right carbon by element
+alone). Set them only when the sizing rationale actually pins down shell
+type or specific atoms; leaving either empty just skips that dimension of
+the check, same degrade-gracefully behavior as an unset metal_center.
 
 Keep `mem` consistent with nprocs * maxcore_mb plus headroom: ORCA's
 %maxcore is per process, so those two together are what the job actually
@@ -114,6 +126,8 @@ def init_state(mol_id: str) -> MoleculeState:
         d_electron_count=meta.get("d_electron_count"),
         ligand_keywords=meta.get("ligand_keywords", []),
         expected_active_elements=meta.get("expected_active_elements", []),
+        expected_active_shells=meta.get("expected_active_shells", []),
+        expected_active_atoms=meta.get("expected_active_atoms", []),
         grounded_in=meta.get("grounded_in", []),
         grounding_type=meta.get("grounding_type"),
         basis=meta.get("basis"),

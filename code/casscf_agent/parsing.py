@@ -181,8 +181,13 @@ class OrcaResult:
     nevpt2_state_energies: list[float] = field(default_factory=list)
     nevpt2_roots_by_mult: dict[int, dict[int, float]] = field(default_factory=dict)
     noons: list[float] = field(default_factory=list)
-    # orbital_index -> (atom_symbol, ao_shell), dominant AO character per orbital
-    orbital_composition: dict[int, tuple[str, str]] = field(default_factory=dict)
+    # orbital_index -> (atom_symbol, ao_shell, atom_index), dominant AO
+    # character per orbital. atom_index is ORCA's own 0-indexed atom number
+    # from the LOEWDIN block (matches the .xyz file's atom order) -- lets a
+    # caller distinguish "this orbital is carbon" from "this orbital is THIS
+    # specific carbon", which element alone can't (decision.find_element_
+    # mismatch's expected_active_atoms check).
+    orbital_composition: dict[int, tuple[str, str, int]] = field(default_factory=dict)
     # Absolute MO index -> occupation, from the same LOEWDIN block. Needed to
     # tell an occupied rotation partner from a virtual one.
     orbital_occupations: dict[int, float] = field(default_factory=dict)
@@ -299,13 +304,18 @@ def parse_orca_output(out_path: Path) -> OrcaResult:
 
 def parse_orbital_compositions(
     text: str,
-) -> tuple[dict[int, tuple[str, str]], dict[int, float]]:
-    """Dominant (element, AO shell) and occupation for each MO.
+) -> tuple[dict[int, tuple[str, str, int]], dict[int, float]]:
+    """Dominant (element, AO shell, atom index) and occupation for each MO.
 
     Reads the LOEWDIN ORBITAL-COMPOSITIONS column matrix (see the regexes
     above). Returns the single largest contribution per MO, which is what
     identifies an orbital's character: on a planar molecule a dominant `pz`
-    means pi, while `s`/`px`/`py` mean sigma or a lone pair.
+    means pi, while `s`/`px`/`py` mean sigma or a lone pair. The atom index
+    is ORCA's own 0-indexed atom number for that row (matches the .xyz file's
+    atom order) -- it distinguishes "this orbital is carbon" from "this
+    orbital is THIS carbon", which the element alone cannot; two atoms of the
+    same element in the same molecule (e.g. a chromophore ring carbon vs a
+    spectator methyl carbon) are indistinguishable by element/shell alone.
 
     Both dicts are keyed by absolute MO index, so they line up with the
     indices `rotate {i,j,angle}` expects.
@@ -314,7 +324,7 @@ def parse_orbital_compositions(
     if not header:
         return {}, {}
 
-    best: dict[int, tuple[float, str, str]] = {}   # mo -> (percent, element, shell)
+    best: dict[int, tuple[float, str, str, int]] = {}   # mo -> (percent, element, shell, atom_idx)
     occupations: dict[int, float] = {}
     columns: list[int] = []
     pending_numeric: list[list[float]] = []
@@ -328,10 +338,11 @@ def parse_orbital_compositions(
 
         row = COMPOSITION_MATRIX_ROW_RE.match(line)
         if row:
-            _atom_idx, element, shell, values = row.groups()
+            atom_idx_str, element, shell, values = row.groups()
+            atom_idx = int(atom_idx_str)
             for col, value in zip(columns, [float(v) for v in values.split()]):
-                if value > best.get(col, (0.0, "", ""))[0]:
-                    best[col] = (value, element, shell)
+                if value > best.get(col, (0.0, "", "", -1))[0]:
+                    best[col] = (value, element, shell, atom_idx)
             continue
 
         if COMPOSITION_INDEX_ROW_RE.match(line):
@@ -352,5 +363,5 @@ def parse_orbital_compositions(
         if len(pending_numeric) == 2 and len(pending_numeric[1]) == len(columns):
             occupations.update(dict(zip(columns, pending_numeric[1])))
 
-    composition = {mo: (element, shell) for mo, (_pct, element, shell) in best.items()}
+    composition = {mo: (element, shell, atom_idx) for mo, (_pct, element, shell, atom_idx) in best.items()}
     return composition, occupations

@@ -138,6 +138,32 @@ class MoleculeState:
     # corrupted space with a genuinely spurious atom mixed in.
     expected_active_elements: list[str] = field(default_factory=list)
 
+    # Optional, finer-grained companions to expected_active_elements -- same
+    # degrade-gracefully pattern (empty disables that specific check, not the
+    # whole composition check), but neither is required the way elements is.
+    # Element alone can't catch two real failure modes: a same-element orbital
+    # with the wrong ANGULAR CHARACTER (e.g. a sigma-type C 2s orbital sitting
+    # in a space declared as pure pi), or a same-element orbital on the WRONG
+    # SPECIFIC ATOM (e.g. a spectator methyl carbon standing in for the
+    # conjugated ring carbon it's meant to represent -- indistinguishable from
+    # the right carbon by element/shell alone when a molecule has several of
+    # the same element). Like expected_active_elements, neither is inferred
+    # by majority vote over the space's own orbitals: a deliberately
+    # minority-role orbital (one sigma lone pair among several pi orbitals,
+    # or the one atom that's genuinely different from its symmetry-equivalent
+    # neighbors) is legitimate, not evidence of corruption -- only a stated
+    # expectation can tell the two apart from a real mistake.
+    #
+    # expected_active_shells: AO shell types (first-letter granularity: "s",
+    # "p", "d", "f" -- not px/py/pz) the active space's orbitals should carry.
+    # Compared against decision.find_element_mismatch's parsed shell string's
+    # first character.
+    expected_active_shells: list[str] = field(default_factory=list)
+    # expected_active_atoms: 0-indexed atom numbers (ORCA's own LOEWDIN
+    # numbering, matching the .xyz file's atom order) the active space's
+    # orbitals should be built from.
+    expected_active_atoms: list[int] = field(default_factory=list)
+
     # literature.csv entry_ids the initial active space was grounded in, from
     # the sidecar. CLAUDE.md already requires citing them ("an uncited active
     # space is indistinguishable from a guess"), but until this field existed

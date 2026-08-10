@@ -335,6 +335,33 @@ molecule, the check is silently skipped rather than guessed at; backfilling
 it for already-converged molecules is worth doing opportunistically, not
 required before trusting an old result that predates this rule.
 
+**Element alone has two blind spots.** It can tell an H-centered orbital
+from a C-centered one, but not a same-element orbital with the wrong
+*character* (a σ-type C 2s orbital sitting in a space declared pure π), and
+not a same-element orbital on the wrong *specific atom* (a spectator methyl
+carbon standing in for the conjugated ring carbon it's meant to represent —
+indistinguishable from the right carbon by element alone when a molecule
+has several atoms of that element). Two **optional** sidecar fields close
+each gap, same degrade-gracefully behavior as an unset `metal_center` —
+neither is required the way `expected_active_elements` is, and leaving
+either empty just skips that one dimension of the check:
+
+- `expected_active_shells` — AO shell types (`s`/`p`/`d`/`f`, not
+  `px`/`py`/`pz`) the space's orbitals should carry, e.g. `["p"]` for a
+  pure-π conjugated system.
+- `expected_active_atoms` — 0-indexed atom numbers (ORCA's own LOEWDIN
+  numbering, matching the `.xyz` file's atom order) the space's orbitals
+  should be built from.
+
+Like `expected_active_elements`, neither is inferred by majority vote over
+the space's own orbitals — a deliberately minority-role orbital (one σ
+lone pair among several π orbitals, or the one atom that's genuinely
+different from its symmetry-equivalent neighbors) is legitimate, not
+evidence of corruption. Set them only when the sizing rationale actually
+pins down shell type or specific atoms; most spaces won't have that level
+of precision stated, and that's fine — `expected_active_elements` alone
+still runs.
+
 **E. CASSCF converges cleanly, but the requested space — orbitals or roots —
 is clipping correlation**
 
