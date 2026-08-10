@@ -65,11 +65,35 @@ def _bad_orbitals(noons: list[float]) -> list[float]:
 def _boundary_orbitals(noons: list[float]) -> tuple[list[float], list[float]]:
     """Edges where correlation is being cut off: (occupied side, virtual side).
 
-    NOONs arrive energy-ordered, so noons[0] is the lowest active orbital and
-    noons[-1] the highest. An edge orbital still far from its integer limit
-    means the window is clipping correlation and should grow on that side; an
-    edge already at 2.0 or 0.0 means the window has reached the end of the
-    correlated manifold and growing it only adds inert orbitals.
+    Scans EVERY active orbital to find the true extremes by VALUE -- the
+    most-occupied orbital (max) for the occupied side, the least-occupied
+    (min) for the virtual side -- rather than trusting positional indices.
+
+    The question each side asks is about the boundary of the correlated
+    manifold, not about any individual orbital:
+      - occupied: if even the MOST occupied active orbital is still well
+        short of 2.0, the window may be cutting off correlated orbitals
+        below it.
+      - virtual: if even the LEAST occupied active orbital still carries
+        real weight, the window may be cutting off correlated orbitals
+        above it.
+    An extreme already at 2.0 or 0.0 means the window has reached the end of
+    the correlated manifold and growing it only adds inert orbitals.
+
+    Previously this read noons[0] and noons[-1] by position, relying on
+    ORCA's energy ordering to make those the extremes. max/min are exactly
+    equivalent whenever that ordering holds, and correct rather than
+    silently wrong when it doesn't -- and strictly more conservative, since
+    max(noons) >= noons[0] and min(noons) <= noons[-1], so this can only
+    ever fire less often than the positional form, never more.
+
+    Deliberately NOT a test over all orbitals individually: the thresholds
+    here delimit the CORRELATED range, so "is any active orbital correlated"
+    is true of every healthy space by construction (measured on a real
+    converged cno space: 8 of 10 orbitals sit inside these bounds, and 9 of
+    10 are genuinely multireference). Applying the test per-orbital would
+    expand every molecule on every attempt until its budget ran out. Only
+    the manifold's edges carry the "is correlation being clipped" signal.
 
     This deliberately does NOT use config.BOUNDARY_LOW/BOUNDARY_HIGH, which
     test for edge orbitals that are *weakly* correlating -- the opposite
@@ -78,8 +102,10 @@ def _boundary_orbitals(noons: list[float]) -> tuple[list[float], list[float]]:
     """
     if not noons:
         return [], []
-    occupied_side = [noons[0]] if noons[0] < config.EDGE_OCCUPIED_MIN else []
-    virtual_side = [noons[-1]] if noons[-1] > config.EDGE_VIRTUAL_MAX else []
+    most_occupied = max(noons)
+    least_occupied = min(noons)
+    occupied_side = [most_occupied] if most_occupied < config.EDGE_OCCUPIED_MIN else []
+    virtual_side = [least_occupied] if least_occupied > config.EDGE_VIRTUAL_MAX else []
     return occupied_side, virtual_side
 
 

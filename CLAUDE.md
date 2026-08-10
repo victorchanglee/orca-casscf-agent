@@ -396,12 +396,31 @@ The band test this rule used to describe — orbitals at roughly 0.02–0.05 or
 with the truth** (commit `b1d9ce3`). An edge orbital at 1.97 is barely
 correlating, which means the window already reached the end of the correlated
 manifold; the band fired only where expanding proved harmful. The implemented
-test looks at the edge orbitals *inside* the space: `noons[0]` below
-`EDGE_OCCUPIED_MIN` (1.95) or `noons[-1]` above `EDGE_VIRTUAL_MAX` (0.05).
+test looks at the extremes of the space *by value*, scanning every active
+orbital: the **most**-occupied one below `EDGE_OCCUPIED_MIN` (1.95), or the
+**least**-occupied one above `EDGE_VIRTUAL_MAX` (0.05).
+
+This reads `max(noons)`/`min(noons)` rather than `noons[0]`/`noons[-1]`.
+Those are identical whenever ORCA's energy ordering is monotonic in
+occupation (verified equivalent across every ordered case, and over 20 000
+randomized spaces the value form never fires where the positional form
+didn't — `max >= noons[0]` and `min <= noons[-1]`, so it can only ever be
+more conservative). Where the ordering isn't monotonic, the positional form
+is simply wrong: on `[1.60, 1.97, 0.01, 0.30]` it fires on *both* sides even
+though the space is saturated at 1.97/0.01.
+
+**It is deliberately not a per-orbital test.** These thresholds delimit the
+*correlated* range, so "is any active orbital correlated?" is true of every
+healthy space by construction — measured on a real converged CAS space
+(cno), 8 of 10 orbitals fall inside these bounds and 9 of 10 are genuinely
+multireference. Testing each orbital individually would expand every
+molecule on every attempt until its budget ran out. Only the manifold's
+edges carry the "correlation is being clipped" signal.
 
 **The occupied-side half of that is also unreliable, and is not yet fixed.**
-A low `noons[0]` means that orbital is strongly correlated — it does *not*
-follow that another correlating orbital sits below it, and often the opposite:
+A low most-occupied NOON means that orbital is strongly correlated — it does
+*not* follow that another correlating orbital sits below it, and often the
+opposite:
 you are at the bottom of the manifold with inert σ beneath. CASSCF cannot
 distinguish the two, because every inactive orbital is pinned at exactly 2.0
 by construction, so the signal this test needs is absent from the output.
