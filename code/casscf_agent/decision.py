@@ -595,22 +595,39 @@ def find_shell_mismatch(
     return None
 
 
+def _are_bonded(
+    geometry: dict[int, tuple[str, float, float, float]], a: int, b: int
+) -> bool:
+    """True if atoms a and b are within covalent-bonding distance of each
+    other, judged PER ELEMENT PAIR from covalent radii.
+
+    A single global distance cannot do this job: measured on this sweep's own
+    geometries, a 1.9 A cutoff fails to recognise the only bond in cucl
+    (Cu-Cl 2.07 A) and zns (Zn-S 2.07 A), both diatomics, and Al-C in alch2
+    (1.96 A) -- while still being loose enough elsewhere. Radii scale with
+    the elements involved, so the test has to as well.
+    """
+    if a not in geometry or b not in geometry:
+        return False
+    el_a, ax, ay, az = geometry[a]
+    el_b, bx, by, bz = geometry[b]
+    r_a = config.COVALENT_RADII_ANG.get(el_a.capitalize(), config.FALLBACK_COVALENT_RADIUS_ANG)
+    r_b = config.COVALENT_RADII_ANG.get(el_b.capitalize(), config.FALLBACK_COVALENT_RADIUS_ANG)
+    limit = (r_a + r_b) * config.COVALENT_BOND_TOLERANCE
+    dist = ((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2) ** 0.5
+    return dist <= limit
+
+
 def _bonded_neighbourhood(
     geometry: dict[int, tuple[str, float, float, float]], core: set[int]
 ) -> set[int]:
-    """core plus every atom directly bonded to it (within
-    config.BONDED_DISTANCE_ANG of any core atom)."""
+    """core plus every atom covalently bonded to it (see _are_bonded)."""
     near = set(core)
-    for idx, (_el, x, y, z) in geometry.items():
+    for idx in geometry:
         if idx in near:
             continue
-        for c in core:
-            if c not in geometry:
-                continue
-            _e, cx, cy, cz = geometry[c]
-            if ((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2) ** 0.5 <= config.BONDED_DISTANCE_ANG:
-                near.add(idx)
-                break
+        if any(_are_bonded(geometry, idx, c) for c in core):
+            near.add(idx)
     return near
 
 
@@ -667,11 +684,18 @@ def find_remote_atom_orbital(
                 continue
             for atom, w in atom_weights.get(mo, {}).items():
                 pooled[atom] = pooled.get(atom, 0.0) + w
-        total = sum(pooled.values())
-        if total <= 0:
+        if not pooled:
+            return set()
+        # Relative to the LARGEST contributor, not to the total: an absolute
+        # share-of-total bar means different things at different molecule
+        # sizes (an even split is 50% each for a diatomic but ~10% each for
+        # naphthalene), so a fixed percentage silently changes strictness
+        # with atom count. "Comparable to the biggest participant" does not.
+        largest = max(pooled.values())
+        if largest <= 0:
             return set()
         return {a for a, w in pooled.items()
-                if 100.0 * w / total >= config.ACTIVE_CORE_WEIGHT_PCT}
+                if 100.0 * w / largest >= config.ACTIVE_CORE_WEIGHT_PCT}
 
     def pct_on(mo: int, allowed: set[int]) -> float | None:
         weights = atom_weights.get(mo)

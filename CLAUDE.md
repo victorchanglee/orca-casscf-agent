@@ -412,10 +412,22 @@ itself (not the `.xyz`, so indices are guaranteed to match ORCA's Löwdin
 numbering).
 
 For each active orbital in turn, the **active core** is recomputed from the
-*other* orbitals only — atoms carrying ≥ `ACTIVE_CORE_WEIGHT_PCT` (**5%**)
-of their pooled weight. Allowed = that core plus everything within
-`BONDED_DISTANCE_ANG` (**1.9 Å**) of it, since a bonded substituent can
-legitimately donate into a chromophore. An orbital drawing under half its
+*other* orbitals only — atoms carrying ≥ `ACTIVE_CORE_WEIGHT_PCT` (**20%**)
+of the *largest single contributor*, a scale-free test rather than a share
+of the total (an even split is 50% each for a diatomic but ~10% each for
+naphthalene, so a fixed share-of-total silently changes strictness with atom
+count). Allowed = that core plus everything **covalently bonded** to it,
+judged per element pair from Cordero covalent radii × `COVALENT_BOND_TOLERANCE`
+(**1.2**), since a bonded substituent can legitimately donate into a
+chromophore.
+
+**Bonding cannot use one global distance.** Measured on this sweep's own
+geometries, a 1.9 Å cutoff failed to recognise the *only* bond in `cucl`
+(Cu–Cl 2.07 Å) and `zns` (Zn–S 2.07 Å) — both diatomics — so their core
+would collapse to a single atom and the partner's orbitals would read as
+remote. `alch2` (Al–C 1.96 Å) failed the same way. Radii scale with the
+elements involved, so the test has to as well; it still correctly refuses
+benzene's para carbons at 2.79 Å. An orbital drawing under half its
 weight from that neighbourhood is a spectator that drifted in, and the
 replacement is the nearest genuine participant — rotating it in to test
 whether it actually correlates.

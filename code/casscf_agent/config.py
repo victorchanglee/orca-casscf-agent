@@ -190,17 +190,39 @@ MIN_ORBITAL_SHELL_WEIGHT_PCT = 30.0
 # .out's own CARTESIAN COORDINATES block so atom indices match the LOEWDIN
 # numbering.
 #
-# BONDED_DISTANCE_ANG: two atoms this close or closer are treated as bonded
-# neighbours. 1.9 A covers ordinary single/double bonds across the light
-# main-group elements in this sweep (C-C 1.54, C-O 1.43, C=O 1.21, C-S 1.82)
-# without linking atoms that merely sit near each other across a ring.
+# Bonding is decided PER ELEMENT PAIR from covalent radii, not by one global
+# distance. A single cutoff cannot work: measured across this sweep's own
+# geometries, a 1.9 A global value leaves cucl (Cu-Cl 2.07 A) and zns
+# (Zn-S 2.07 A) -- both DIATOMICS -- with their only bond unrecognised, so
+# the "active core" would collapse to one atom and the other atom's orbitals
+# would read as geometrically remote. alch2 (Al-C 1.96 A) fails the same way.
 #
-# ACTIVE_CORE_WEIGHT_PCT: an atom is part of the "active core" when it
-# carries at least this share of the active space's total weight. Set low
-# because a core atom's weight is split across many orbitals; the point is
-# to separate real participants from atoms contributing almost nothing.
-BONDED_DISTANCE_ANG = 1.9
-ACTIVE_CORE_WEIGHT_PCT = 5.0
+# Cordero et al. (2008) covalent radii, Angstrom, for the elements this
+# sweep actually contains. Two atoms count as bonded when their separation
+# is within COVALENT_BOND_TOLERANCE of the sum of their radii.
+COVALENT_RADII_ANG = {
+    "H": 0.31, "Be": 0.96, "B": 0.84, "C": 0.76, "N": 0.71, "O": 0.66,
+    "F": 0.57, "Al": 1.21, "S": 1.05, "Cl": 1.02, "Sc": 1.70, "Ti": 1.60,
+    "Cu": 1.32, "Zn": 1.22,
+}
+# 1.2 is the usual slack for a covalent-radius bond test: generous enough for
+# a stretched or polarised bond, tight enough not to link atoms that merely
+# sit near each other (benzene's para carbons are 2.78 A against a 1.83 A
+# C-C threshold, correctly unbonded). Unknown elements fall back to
+# FALLBACK_COVALENT_RADIUS_ANG rather than silently becoming unbondable.
+COVALENT_BOND_TOLERANCE = 1.2
+FALLBACK_COVALENT_RADIUS_ANG = 1.5
+
+# ACTIVE_CORE_WEIGHT_PCT: an atom joins the "active core" when it carries at
+# least this share OF THE LARGEST single atom contribution -- relative, not
+# an absolute share of the total, so it does not silently change meaning with
+# molecule size. An absolute 5%-of-total bar means something very different
+# for a diatomic (where an even split is 50% each) than for naphthalene
+# (where 10 carbons split ~10% each); relative-to-largest asks the
+# scale-free question "does this atom participate comparably to the biggest
+# participant?" 20% keeps genuine minor participants while excluding atoms
+# contributing next to nothing.
+ACTIVE_CORE_WEIGHT_PCT = 20.0
 
 SLURM_FAILURE_STATES = {"FAILED", "TIMEOUT", "OUT_OF_MEMORY", "NODE_FAIL", "CANCELLED"}
 
