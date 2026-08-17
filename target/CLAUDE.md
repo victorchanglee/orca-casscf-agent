@@ -1,0 +1,968 @@
+# CASSCF Decision Agent — Policy
+
+You are running an autonomous loop that takes molecule geometries, builds ORCA
+CASSCF inputs, submits them to SLURM, reads the results, and decides what to
+do next. Follow this policy exactly.
+
+**Decision authority (granted by the user 2026-07-14): Claude makes chemistry
+decisions autonomously — no human sign-off required.** This covers initial
+active-space/multiplicity/charge choices (writing the `molecules/<mol_id>.json`
+sidecar), stage transitions in an active-space buildup protocol, orbital
+rotation choices, and toggling NEVPT2/SOC during intermediate stages for
+efficiency. Ground every decision in: (1) the `active_space_protocol` column
+of `database/literature.csv` for analogous systems, (2) literature precedent
+in that file, (3) the escalation ladder below for convergence problems.
+Log every decision with reasoning to `logs/decisions.csv` and
+`state.json.notes` — the audit trail replaces the ask-first gate. Planned
+buildup-stage transitions may combine expansion and rotation in one step
+(the isolate-variables rule below applies to convergence *debugging*, not to
+protocol stages). Still set `needs_review` and stop for: give-up conditions,
+rule F literature conflicts, and anything that looks like data corruption or
+infrastructure failure outside the ladder.
+
+## Layout
+
+```
+molecules/<mol_id>.xyz         input geometry, one file per molecule
+molecules/<mol_id>.json        initial active space etc., written from
+                               literature.csv (see "Starting a new molecule")
+runs/<mol_id>/attempt_NN/      one folder per submission attempt
+runs/<mol_id>/state.json       status + full history for this molecule
+templates/orca_casscf.inp.j2   input template
+templates/job.sbatch.j2        SLURM template
+manual/orca/text/              ORCA 6.1 manual chapters, greppable, marked by
+                               section (see "ORCA manual" below)
+manual/anvil/                  cluster job-submission notes
+database/literature.csv        reference database (see schema at top of file)
+test/questdb/                  QUEST benchmark set — HELD OUT for validation,
+                               never consulted while deciding (see "Databases")
+code/                           Python implementation of this policy (casscf_agent package)
+logs/decisions.csv             append-only audit log, one row per decision
+```
+
+## state.json schema
+
+```json
+{
+  "mol_id": "<mol_id>",
+  "status": "running | converged | needs_review | abandoned",
+  "attempt": 2,
+  "max_attempts": 6,
+  "current_job_id": "1234567",
+  "active_space": {"nel": 10, "norb": 15},
+  "mults": "3,1",
+  "nroots": "7,9",
+  "actions_tried": ["initial", "rotate_130_128", "slowconv+soscf"],
+  "last_gbw": "runs/<mol_id>/attempt_01/<mol_id>.gbw",
+  "notes": "free text, append don't overwrite"
+}
+```
+
+Read this file at the start of every cycle. If it doesn't exist, this is
+attempt 0 — create it.
+
+## Starting a new molecule: the sidecar
+
+A geometry alone is not enough to start. `molecules/<mol_id>.xyz` needs a
+`molecules/<mol_id>.json` sidecar giving at minimum `nel`, `norb`, `mults`
+and `nroots`; `molecule_setup` refuses to run without it rather than invent
+an active space. Everything else in the sidecar is optional and falls back
+to a default (`charge` 0, `basis`, `rel_method`, `nprocs`, `maxcore_mb`,
+`max_attempts`, `partition`, `walltime`, `do_nevpt2` on, `do_soc`/`do_ssc`
+off).
+
+**You write that sidecar, from `database/literature.csv`.** Start with:
+
+```
+python -m casscf_agent propose --mol-id <mol_id> [--d-count d6] [--ligands porphyrin,imidazole]
+```
+
+which prints the candidate entries — their `active_space_nel`/`norb`,
+`active_space_orbital_description`, `active_space_protocol`, multiplicities,
+method and citation. It deliberately stops there: it will not pick an active
+space, because reading a number off the nearest row is not the same as judging
+that the row is analogous.
+
+It searches two different ways depending on the molecule:
+
+- **A transition/f-block metal in the geometry** → searches by
+  `metal_center` → `d_electron_count` → `ligand_set`.
+- **Anything else** (most of the workload — 83 of the 94 QUEST structures)
+  → searches `compound_name`/`formula` by name, since an organic has none of
+  those three keys. Add `--name TERM` (repeatable) for names the `mol_id`
+  does not match: a systematic name, or a **parent chromophore** — for a
+  substituted carbonyl, `--name formaldehyde` is often what grounds it.
+
+A name match is **not** analogy, and the tool says so: it is a way to find
+candidate rows, nothing more.
+
+That judgement is yours, and these rules bound it:
+
+- Analogous means the same **chemistry**, not the same atoms. For a metal
+  complex: **same metal, same oxidation state, same coordination
+  environment**. For a main-group/organic system there is no such key in the
+  schema, and the criterion is the **chromophore** — same functional group
+  and conjugation (carbonyl n→π\*, conjugated π, amide). Formaldehyde grounds
+  acetaldehyde because both are carbonyls, not because both contain carbon;
+  cyclobutadiene does not ground butadiene despite matching on name. An entry
+  for the exact
+  structure (`structure_file` match) outranks any analogue.
+- Prefer what the `active_space_protocol` column reasons about over a bare
+  orbital count: the good entries record *which* orbitals and *why*, often
+  including which smaller spaces were tried and failed.
+- **Cite the `entry_id`s you relied on** in the sidecar's `grounded_in` list
+  (a real field, not prose) and in the first `logs/decisions.csv` row for the
+  molecule. An uncited active space is indistinguishable from a guess.
+  `grounded_in` is also what makes the rule F cross-check work at all for
+  anything without a metal: `find_comparable()` selects rows by
+  `metal_center` → `d_electron_count` → `ligand_set`, and an organic has none
+  of those — `metal_center` is the literal string `none` on 739 of the rows,
+  so the query matches all of them and discriminates nothing. Analogy for
+  organics runs on chromophore (carbonyl n→π\*, conjugated π, amide), which
+  `literature.csv` has no column for. The rows you cite here become the
+  comparison set instead, so the result is checked against the reasoning that
+  chose the space. It takes precedence over the metal query even when a metal
+  IS present, which is deliberate: a generic same-metal match compares against
+  every row for that element (131 flags for a single Fe run) and is mostly
+  noise. Keep the prose explanation too — `grounded_in` records *which* rows,
+  the notes record *why* they are analogous.
+- **Set `expected_active_elements`** — a **required** field, same standing as
+  `nel`/`norb`/`mults`/`nroots`: `molecule_setup.init_state()` refuses to
+  create a new molecule without it, the same way it refuses to invent an
+  active space. A list of atomic symbols (e.g. `["C", "O"]`, `["Sc", "F"]`)
+  naming the atoms the active-space orbitals are claimed to be built from.
+  Every sizing decision already states this in prose (the citation's
+  "orbitals:" description, or the chemical-intuition reasoning) — this field
+  just makes it checkable. It's what the escalation ladder's rule D
+  composition check compares each converged active orbital's actual dominant
+  element against, on every convergence, to catch a spurious orbital (e.g.
+  one built almost entirely from a spectator H) that slipped into the space
+  at an ordinary mid-window occupation where no NOON-based test would ever
+  look. An empty list is refused at sidecar-read time for the same reason an
+  empty `nel` would be — silently disabling the composition check is
+  indistinguishable from silently inventing an active space, and this policy
+  doesn't do either. (Molecules already running before this field became
+  required keep going with the check silently skipped for them; the
+  requirement applies going forward, at `init_state()`, not retroactively.)
+- If nothing is genuinely analogous, that is a `needs_review` — not a guess,
+  and not the nearest row used anyway. Adding a properly cited row to
+  `literature.csv` is the legitimate way forward.
+- **Chemical-intuition fallback (granted by the user 2026-08-08):** when
+  `propose()` turns up nothing genuinely analogous and no independent citation
+  is added to `literature.csv`, Claude may instead size the active space from
+  general quantum-chemistry knowledge (chromophore/electron-counting
+  reasoning, standard textbook treatments for the bonding pattern present),
+  rather than defaulting to `needs_review`. This is **not** the same as citing
+  a row, and must never be dressed up as one:
+  - `grounded_in` stays `[]` (no `entry_id` fabricated or borrowed).
+  - Set `"grounding_type": "chemical_intuition"` in the sidecar (omit the key
+    entirely — do not set it to `"literature"` — for normal cited spaces, so
+    its absence is itself the signal for the common case).
+  - The sidecar's `notes`/the first `logs/decisions.csv` row must spell out
+    the actual chemical reasoning (electron count, orbital character, why
+    this size), the same rigor as a literature citation's summary would get,
+    minus the citation.
+  - Rule F's literature cross-check is skipped for these (there is nothing to
+    check against) — say so explicitly in the run's notes rather than letting
+    the check silently pass.
+  - This flag must propagate to any results export (e.g. `results.csv`) so a
+    reader can immediately tell which excitation energies rest on a citation
+    and which rest on judgment alone.
+- Never copy a value from `test/questdb/` (see "Databases" below).
+- **Sizing `nroots`**: read `nroots_per_mult` *and* `low_lying_states_eV` for
+  the rows you cite in `grounded_in` — the state count matters as much as the
+  active-space size, and `propose()` prints both. Then pad by 1-2 roots per
+  multiplicity beyond what the literature entry used. State-averaging that
+  truncates mid-way through a group of near-degenerate states biases the
+  orbitals of every state in that group, not just the ones left out, so a
+  margin here is worth more than the extra CI cost. Rule E below checks for
+  this directly once a run converges and will expand `nroots` further if the
+  top of the requested window is still crowded — but catching it at sizing
+  time saves the attempt that check would otherwise cost.
+
+The sidecar is read **once**, at attempt 0; from then on `state.json` carries
+the run and the ladder mutates it. So the sidecar stays a record of what was
+originally chosen, and is worth keeping accurate.
+
+## Claude-driven only — autonomous mode is disabled
+
+The programmatic ladder in `code/casscf_agent/decision.py` does **not** decide
+what happens next. It exists as an executable statement of the policy and is
+run for its *opinion*, but the call is the session's, grounded per molecule in
+`literature.csv` and the ORCA manual as this document requires.
+
+This is enforced, not merely advised:
+
+- `run_cycle`, `run_all_once`, `run_until_done` and
+  `run_until_done_concurrent` raise `orchestrator.AutoModeDisabled`.
+- The `run`, `run-all` and `loop` CLI subcommands no longer exist.
+- `orchestrator.record_attempt()` defaults to `apply_ladder=False`: it records
+  **facts only** — the parsed result, `last_gbw`/`last_converged_gbw`, the
+  energy and active-space history, scratch cleanup — leaves `status` at
+  `running`, changes nothing about the active space, roots or keywords, and
+  writes **no** `decisions.csv` row. The ladder's verdict is preserved in
+  `state.json.notes` prefixed `Ladder ADVICE (not applied)`, and
+  `diagnosis_history` records it as `observed:<diagnosis>` so it is never
+  mistaken for a decision that was taken.
+
+The cycle is:
+
+```
+python submit_attempt.py --mol-id <mol_id>       # render + submit, no deciding
+python -m casscf_agent wait --mol-id <mol_id>    # block until the job finishes
+  ... read the .out; apply the ladder below yourself; write state.json;
+      append your own reasoning to logs/decisions.csv ...
+```
+
+The `decisions.csv` row belongs to whoever made the call and must carry their
+reasoning — a row written by `decide()` would be an audit trail of the code,
+not of the decision.
+
+`record_attempt(..., apply_ladder=True)` still restores the old behaviour for a
+deliberate, supervised comparison, but is unreachable from the CLI.
+
+## The loop, one cycle at a time
+
+1. **Pick up work.** For each `mol_id` with `status == running` (or new
+   `.xyz` files with no `state.json` yet), do one cycle. Don't parallelize
+   submissions for the same molecule — one attempt in flight at a time.
+
+2. **Render the input.** Fill `templates/orca_casscf.inp.j2` using the
+   current `active_space`, `mults`, `nroots`, and any `extra_convergence_keywords`
+   or `rotate_pairs` decided in step 6 of the *previous* cycle. Point
+   `moinp_gbw` at `last_gbw` if one exists (orbital continuity between
+   attempts matters — never restart from scratch once you have converged
+   or partially-converged orbitals, unless step 6 explicitly says to).
+
+3. **Submit.** Render `job.sbatch.j2`, `sbatch` it from the new
+   `attempt_NN/` folder, record the job ID in `state.json`.
+
+4. **Wait.** The job script writes a `JOB_FINISHED` sentinel (job id, ORCA
+   exit code, timestamp) into the attempt folder as its very last step —
+   that file appearing is the primary completion signal. Wait on it with
+   `python -m casscf_agent wait --mol-id <mol_id>` run as a background
+   task, so you're re-invoked the moment it exits and can proceed with
+   step 5. Fall back to polling `squeue -j <job_id>` every ~2 minutes
+   (don't hammer the scheduler) for jobs SLURM killed before the sentinel
+   was written. Either way, confirm the final state with
+   `sacct -j <job_id> --format=State`. If it's
+   `FAILED`/`TIMEOUT`/`OUT_OF_MEMORY`, treat as a SLURM-level failure
+   (see step 7), not a chemistry convergence issue.
+
+5. **Parse the output.** From the `.out` file, extract:
+   - SCF convergence: search for `SCF NOT CONVERGED` vs `SCF CONVERGED`
+   - CASSCF convergence: ORCA 6.1 signals it **four different ways**, and
+     matching only the first makes a genuinely converged run parse as failed:
+     `THE CAS-SCF ENERGY   HAS CONVERGED` (energy criterion, ETol),
+     `THE CAS-SCF GRADIENT HAS CONVERGED` (gradient criterion, GTol), on
+     older versions `THE CASSCF CALCULATION HAS CONVERGED`, and — printed by
+     the **TRAH** orbital optimizer only — a SUCCESS banner reading
+     `CASSCF CONVERGED AFTER <n> CYCLES` with none of the other three
+     phrasings anywhere in the file. Any of the four counts;
+     `parsing.CASSCF_CONVERGED_RE` matches all of them. The failure
+     case is an iteration count hitting `maxiter` with none of them present.
+     A run that reached NEVPT2 necessarily converged — ORCA refuses to start
+     PT2 otherwise — so NEVPT2 output contradicting a "not converged" verdict
+     means the parse is wrong, not the run.
+
+     The TRAH form is not exotic: rule C's own escalation switches `orbstep`
+     to TRAH, so the agent reaches that output style *by following this
+     policy*. Found on acetaldehyde attempt 3, which converged in 125 cycles
+     and ran NEVPT2 to completion while parsing as failed — the ladder then
+     proposed escalating orbstep again (to NR) rather than reading the result.
+   - Natural occupations when the `N(occ)` line is absent. TRAH also prints
+     **no** `N(occ)=` line at all, which silently disables *every*
+     occupation-based check in the ladder (rule E's boundaries, rule C's
+     window, rule D's active-window lookup) — a converged run would then be
+     judged on no occupation evidence whatsoever. The occupations are not
+     missing, only that one summary line: `parsing` falls back to the
+     `Determined orbital ranges:` block, which every orbstep prints
+     (`Active   9 -   14 (   6 orbitals)`), and slices those MOs out of the
+     LOEWDIN populations already parsed. That range is the right anchor
+     precisely because it is **declared, not inferred** — filtering for
+     occupations that merely *look* fractional would drop an active orbital
+     pinned at exactly 2.0000 or 0.0000, which is the rule-D spectator case,
+     and misalign the whole window.
+   - Final state energies (one per root/mult)
+   - Natural orbital occupation numbers for the active space orbitals
+     (the `N(Occ)` block under the CASSCF orbital section)
+   - Any ORCA error termination (`aborting the run`, segfault, etc.)
+
+6. **Decide.** Apply the escalation ladder below, in order. Take the
+   *first* applicable action — don't stack multiple fixes in one attempt,
+   so you can tell what actually worked.
+
+7. **Log and loop.** Append a row to `logs/decisions.csv`:
+   `timestamp, mol_id, attempt, diagnosis, action_taken, reasoning`.
+   Update `state.json`. If `status` is still `running` and
+   `attempt < max_attempts`, go to step 2 next cycle. Otherwise stop and
+   report to the user.
+
+## Escalation ladder (apply top to bottom, first match wins)
+
+**A. SLURM-level failure** (OOM, timeout, node failure)
+→ Not a chemistry problem. Increase `--mem` or `--time` proportionally
+  (e.g. +50%) and resubmit identically otherwise. Cap at 2 retries for
+  this category before flagging `needs_review`.
+
+**B. SCF did not converge** (before CASSCF even starts)
+→ First attempt: add `SlowConv`. Still failing: add `SOSCF` and raise
+  `%SCF MAXITER` further (e.g. 2000). Still failing after 2 tries on this
+  category: flag `needs_review` — don't keep guessing at SCF convergence
+  keywords indefinitely.
+
+**C. CASSCF did not converge, orbitals look chemically reasonable**
+(occupation numbers are cleanly split — active orbitals near 0 or 2 don't
+belong in an active space, but you're looking for orbitals with occupations
+solidly outside the ~0.02–1.98 "genuinely multi-configurational" window
+sitting inside the active space)
+→ Reduce `MaxRot` further or switch `orbstep` (e.g. `SuperCI` ↔
+  `NR`), and/or increase `casscf_maxiter`. One change at a time.
+
+**D. CASSCF did not converge or converged to a chemically wrong state,
+AND an orbital with the wrong character is sitting in the active space**
+(e.g. a ligand σ/π orbital where a metal d-orbital should be, or vice
+versa — you can tell from the orbital's dominant AO composition in the
+output, or from an occupation number that doesn't fit the expected
+d-electron count for that oxidation state)
+→ Orbital rotation. Add a `rotate {i,j,90}` pair swapping the wrong
+  orbital with the correct one from outside the active space. Only ever
+  do this from a starting `.gbw` that itself converged (even if to the
+  wrong space) — never rotate orbitals from a non-converged wavefunction,
+  the indices aren't trustworthy.
+
+**Which converged `.gbw` to rotate from: best, not just latest.** A molecule
+can converge to genuinely different electronic states across attempts —
+state-averaging or an intruder state locking onto the wrong root, not a
+numerical failure. Chaining a rotation off whichever attempt
+merely finished *most recently* propagates forward whatever state that
+attempt happened to land in, even when an earlier attempt at the same
+active-space size had already converged to a better (lower-energy) minimum.
+`state.json` tracks `best_converged_gbw`/`best_converged_energy` — the
+lowest ground energy seen among converged attempts **at the current active
+space size** — separately from `last_converged_gbw`, and a rotation should
+prefer the best one when both exist. This comparison is scoped to a fixed
+active-space size on purpose and resets whenever the space resizes: a larger
+active space is essentially always lower by the variational principle
+regardless of solution quality, so "lower energy" only means "found a
+better minimum" when comparing attempts of the same size.
+
+**Compare like with like: CASSCF against CASSCF, never against NEVPT2.**
+This paragraph previously cited cyclopentadienethione's energy "swinging
+between -590.16 and -589.23 Ha across its attempts" as an example of
+state-switching. That was wrong, and the error is instructive enough to
+record rather than silently delete. Re-running the molecule (2026-08-11)
+and extracting *both* levels of theory from each attempt gives:
+
+| attempt | CASSCF | NEVPT2 |
+| --- | --- | --- |
+| 3 (fresh guess at full size) | -589.2313 | -590.1591 |
+| 5 (buildup, `MOREAD`) | -589.2953 | -590.1729 |
+| 6 (+1 root) | -589.2953 | -590.1733 |
+
+Both quoted numbers are reproduced by a *single* attempt — -590.16 is its
+NEVPT2 total energy and -589.23 its CASSCF one. The 0.93 Ha "swing" is just
+the NEVPT2 dynamic-correlation correction for a C5H4S molecule, not two
+electronic states 23.7 eV apart. `parse_orca_output` returns
+`state_energies` (CASSCF) and `nevpt2_state_energies` separately for exactly
+this reason; mixing them manufactures a pathology out of arithmetic.
+
+A **real** state-switch on this molecule was found in the same re-run, and
+it is an order of magnitude smaller: attempt 3's CASSCF minimum sat 64 mEh
+*above* attempt 5's at identical (12,13). What proved it was not any
+historical figure but an internal contradiction — a CAS(6,6) π-only core
+converged to -589.2606, i.e. **below** attempt 3's larger (12,13) space,
+which is variationally impossible when the larger space contains the
+smaller. That contradiction is the reliable test; a remembered number is not.
+
+The fix was a two-stage buildup rather than another fresh guess: converge
+the π core, then grow to the cited (12,13) via `MOREAD`. Worth knowing
+when a cited space is *heterogeneous* — this one is "valence π + lone pair
++ two σ + four sp Rydberg" — because a fresh guess at full size has no way
+to place diffuse Rydberg orbitals sensibly, and the optimizer settles
+somewhere worse. Deliberately inverting rule E's fresh-guess default is
+justified there, and only there.
+
+**D, systematic composition check — runs on every clean convergence, not
+just when something else already looks wrong.** Every occupation-based test
+in this ladder (the boundary check in E, the "pinned spectator" half of D
+above) only looks at an orbital that's already suspicious by its NOON —
+sitting near 0, near 2, or right at the window edge. That misses a real
+failure mode: an orbital can carry perfectly ordinary mid-window occupation
+(genuine multireference weight, invisible to any occupation test) while
+still being built from an atom that has no business in the active space,
+because the initial guess or a `MOREAD` pulled in a spurious orbital that
+happened to mix in and correlate. This was found, not hypothesized: a
+post-hoc audit of the formaldehyde-family carbonyl active spaces (CAS(6,5),
+grounded in `W2099962686-f`) turned up a converged, clean-looking orbital at
+NOON 0.33 — comfortably mid-window — whose Löwdin composition was 68%
+combined H-1s character, in a space the citation describes as entirely
+C–O-centered (σ/σ*, π/π*, one O lone pair). No occupation-based check in
+this ladder could ever have caught that; only reading what atom the orbital
+is actually built from does.
+
+→ Check every active orbital's dominant **element** (not just AO shell —
+`s`/`p`/`d` alone can't tell an H-centered orbital from a C-centered one)
+against `state.expected_active_elements`, a sidecar field naming the atoms
+the space is declared to be built from (e.g. `["C", "O"]` for a carbonyl
+n→π* space, `["Sc", "F"]` for ScF). If an active orbital's dominant element
+isn't in that set, and a same-side candidate (occupied-like for an
+over-occupied mismatch, virtual-like for an under-occupied one) with an
+expected element sits just outside the window, rotate them — same
+mechanics as the rotation above, restarting from the last converged `.gbw`.
+One swap per attempt, and checked *after* E's boundary/root-count
+sub-checks (fix size before identity).
+
+Deliberately **not** inferred by majority vote over the space's own
+orbitals: a small, deliberate active space can legitimately have its true
+chromophore atom as a minority of the orbitals by count (one O lone pair
+among five mostly-C orbitals, say), which no orbital-count statistic can
+tell apart from a corrupted space that mixed in a genuinely spurious atom.
+`expected_active_elements` records what was actually claimed when the space
+was sized, the same way `grounded_in` records what was actually cited — so
+this checks the result against the stated intent, not against itself.
+**Set it in every new sidecar** (both literature-grounded and
+chemical-intuition spaces already state this explicitly in their reasoning
+— it costs nothing extra to also put it in the field). Left empty for a
+molecule, the check is silently skipped rather than guessed at; backfilling
+it for already-converged molecules is worth doing opportunistically, not
+required before trusting an old result that predates this rule.
+
+**The check that actually runs is weight-based, and needs no new data.**
+The description above is the *dominant-row* form: it reads the single
+largest Löwdin row per orbital. That is what forces the optional fields
+below, and what creates their delocalization trap. The implemented check
+tried first (`find_weight_mismatch`) instead sums **total Löwdin weight**
+per orbital and asks: what fraction sits on `expected_active_elements`? If
+that is under `config.MIN_EXPECTED_ELEMENT_WEIGHT_PCT` (**50%**), the
+orbital is built more from undeclared atoms than declared ones — rotate it
+out.
+
+This matters because it needs only `expected_active_elements`, which is
+**required and already set on every sidecar**, so it fires on every
+molecule with nothing to backfill. And summing removes the ambiguity that
+made the dominant row untrustworthy:
+
+| | dominant row | total weight |
+|---|---|---|
+| real H-contaminated carbonyl orbital | `H s` (36%, over another H at 32%) | **32%** declared → flagged |
+| benzene π over six carbons | atom decided by 0.4% noise | **99%** declared → clean |
+
+The 50% floor is deliberately permissive — anything with majority declared
+character passes, so a legitimately polarized or partly delocalized orbital
+is safe, and only an orbital built mostly from atoms the space was never
+meant to include trips it. The real case sits at 32%, well clear.
+
+**Shell character is derived, not declared.** Element weight can't see a
+same-element orbital of the wrong angular character — a σ-type C 2s orbital
+in a pure-π carbon space is 100% carbon and passes every element test. There
+is no required field naming the shells, so the expectation is derived from
+the converged space itself, under two guards:
+
+- The **space** must be at least `SPACE_SHELL_DOMINANCE_PCT` (**70%**) one
+  shell letter by total weight before any orbital is judged. A deliberately
+  mixed σ/π/n space (a carbonyl) never qualifies and the check stays silent
+  rather than inventing a character for it.
+- Only an orbital below `MIN_ORBITAL_SHELL_WEIGHT_PCT` (**30%**) of that
+  character is flagged — clearly the odd one out, not merely least typical.
+
+This is the same self-reference `propose_reallocation` already relies on for
+shell, with a strict-majority guard, but on summed weight instead of a
+single dominant row.
+
+**The floor is 30%, not 50%, because of sp hybridization.** A Löwdin
+decomposition splits an sp hybrid ~50/50 s:p, so at a 50% floor every σ
+bonding orbital in a linear sp system sits *exactly on* the threshold and a
+few points of ordinary numerical scatter decides whether it gets flagged —
+a coin-flip false positive on a perfectly legitimate orbital, and this sweep
+is full of sp systems (diacetylene, cyanoacetylene, ethynyl, cyanogen,
+carbon_trimer, CN, CO⁺, NCO…). The separation actually needed is between an
+sp hybrid (~50% p) and the s-dominated contaminant the check exists to catch
+(~12% p). 30% sits between them with ~20 points of margin on each side:
+
+| orbital | p-character | verdict |
+|---|---|---|
+| s-dominated contaminant | ~12% | flagged |
+| sp hybrid σ | ~50% | safe |
+| sp² | ~67% | safe |
+| pure π | ~96% | safe |
+
+**Known limitation:** a genuine s-type lone pair (~10% p) in a strongly
+p-dominant space is flagged too, and it is legitimate — exactly the
+"minority-role orbital is a design feature, not corruption" case this policy
+warns about elsewhere. The 70% space bar filters the common mixed spaces (a
+carbonyl σ/π/n space pools to ~60% p and never qualifies), but a large π
+space carrying one n orbital can clear it. Treat a shell flag on a
+lone-pair-like orbital as a **hypothesis to check, not a verdict** — same
+standing as rule E's occupied-side expansion — and revert if the rotation
+makes things worse.
+
+**Atom location is derived from geometry, leave-one-out.** Atoms cannot be
+settled by majority vote — a spectator-contaminated space includes the
+spectator in its own majority. Geometry breaks that circularity using
+information from outside the orbitals: coordinates parsed from the `.out`
+itself (not the `.xyz`, so indices are guaranteed to match ORCA's Löwdin
+numbering).
+
+For each active orbital in turn, the **active core** is recomputed from the
+*other* orbitals only — atoms carrying ≥ `ACTIVE_CORE_WEIGHT_PCT` (**20%**)
+of the *largest single contributor*, a scale-free test rather than a share
+of the total (an even split is 50% each for a diatomic but ~10% each for
+naphthalene, so a fixed share-of-total silently changes strictness with atom
+count). Allowed = that core plus everything **covalently bonded** to it,
+judged per element pair from Cordero covalent radii × `COVALENT_BOND_TOLERANCE`
+(**1.2**), since a bonded substituent can legitimately donate into a
+chromophore.
+
+**Bonding cannot use one global distance.** Measured on this sweep's own
+geometries, a 1.9 Å cutoff failed to recognise the *only* bond in `cucl`
+(Cu–Cl 2.07 Å) and `zns` (Zn–S 2.07 Å) — both diatomics — so their core
+would collapse to a single atom and the partner's orbitals would read as
+remote. `alch2` (Al–C 1.96 Å) failed the same way. Radii scale with the
+elements involved, so the test has to as well; it still correctly refuses
+benzene's para carbons at 2.79 Å. An orbital drawing under half its
+weight from that neighbourhood is a spectator that drifted in, and the
+replacement is the nearest genuine participant — rotating it in to test
+whether it actually correlates.
+
+**Leave-one-out is what makes this work**, and it was not obvious: pooling
+over the whole space, a real spectator clears the core threshold on its own
+weight (measured — a methyl carbon 4.3 Å off the chromophore carried 18.4%
+of pooled weight against a 5% bar), lands in the core, and renders
+everything trivially allowed. Excluding the orbital under test drops that
+same atom to 0% and the check fires correctly.
+
+**Element alone has two blind spots.** It can tell an H-centered orbital
+from a C-centered one, but not a same-element orbital with the wrong
+*character* (a σ-type C 2s orbital sitting in a space declared pure π), and
+not a same-element orbital on the wrong *specific atom* (a spectator methyl
+carbon standing in for the conjugated ring carbon it's meant to represent —
+indistinguishable from the right carbon by element alone when a molecule
+has several atoms of that element). Two **optional** sidecar fields close
+each gap, same degrade-gracefully behavior as an unset `metal_center` —
+neither is required the way `expected_active_elements` is, and leaving
+either empty just skips that one dimension of the check:
+
+- `expected_active_shells` — AO shell types (`s`/`p`/`d`/`f`, not
+  `px`/`py`/`pz`) the space's orbitals should carry, e.g. `["p"]` for a
+  pure-π conjugated system.
+- `expected_active_atoms` — 0-indexed atom numbers (ORCA's own LOEWDIN
+  numbering, matching the `.xyz` file's atom order) the space's orbitals
+  should be built from.
+
+Like `expected_active_elements`, neither is inferred by majority vote over
+the space's own orbitals — a deliberately minority-role orbital (one σ
+lone pair among several π orbitals, or the one atom that's genuinely
+different from its symmetry-equivalent neighbors) is legitimate, not
+evidence of corruption. Set them only when the sizing rationale actually
+pins down shell type or specific atoms; most spaces won't have that level
+of precision stated, and that's fine — the weight-based check above runs
+regardless, on required data.
+
+These two are a **second pass**, tried only when the weight-based check
+finds nothing. Their value is catching a shell- or atom-level problem in an
+orbital whose overall element weight is fine — e.g. a space that is 100%
+carbon by element but has a σ orbital where a π one belongs. Left unset
+(the current state of all 94 sidecars) that second pass simply finds
+nothing, which costs nothing: the check that matters has already run.
+
+**`expected_active_atoms` has a delocalization trap — read this before
+setting it.** All three dimensions are derived from a *single dominant*
+Löwdin row per orbital (the largest single (atom, shell) contribution).
+For a localized orbital that is meaningful: a spurious H-1s spectator is
+genuinely ~68% one hydrogen, which is exactly the case the check was built
+for. For a **delocalized** orbital it is not. A benzene π orbital spread
+over six ring carbons at ~16.5% each has its "dominant atom" decided by
+which carbon happened to land a few tenths of a percent higher — noise, not
+chemistry. Verified directly: with six near-equal carbons, the assigned
+dominant atom varies arbitrarily per MO, and declaring a *subset*
+(`[0,1]` when the π system truly spans `[0..5]`) makes the check flag a
+perfectly good π orbital and rotate it out.
+
+Element and shell are immune to this — every row is `C` and every row is
+`pz`, so the dominant pick doesn't matter. Only the atom dimension is
+sensitive. So:
+
+- Declare **every** atom the space's orbitals are genuinely delocalized
+  over, never a subset of a conjugated system.
+- Prefer leaving `expected_active_atoms` empty for delocalized π systems
+  entirely; it adds little there (element+shell already pin the space down)
+  and carries the whole false-positive risk.
+- Its real value is the localized case: distinguishing a spectator
+  substituent atom from the chromophore atom it is standing in for, where
+  the dominant contribution genuinely is one atom.
+
+**E. CASSCF converges cleanly, but the requested space — orbitals or roots —
+is clipping correlation**
+
+The band test this rule used to describe — orbitals at roughly 0.02–0.05 or
+1.95–1.98 *just outside* the `norb` window — was **removed as anti-correlated
+with the truth** (commit `b1d9ce3`). An edge orbital at 1.97 is barely
+correlating, which means the window already reached the end of the correlated
+manifold; the band fired only where expanding proved harmful. The implemented
+test looks at the extremes of the space *by value*, scanning every active
+orbital: the **most**-occupied one below `EDGE_OCCUPIED_MIN` (1.95), or the
+**least**-occupied one above `EDGE_VIRTUAL_MAX` (0.05).
+
+This reads `max(noons)`/`min(noons)` rather than `noons[0]`/`noons[-1]`.
+Those are identical whenever ORCA's energy ordering is monotonic in
+occupation (verified equivalent across every ordered case, and over 20 000
+randomized spaces the value form never fires where the positional form
+didn't — `max >= noons[0]` and `min <= noons[-1]`, so it can only ever be
+more conservative). Where the ordering isn't monotonic, the positional form
+is simply wrong: on `[1.60, 1.97, 0.01, 0.30]` it fires on *both* sides even
+though the space is saturated at 1.97/0.01.
+
+**It is deliberately not a per-orbital test.** These thresholds delimit the
+*correlated* range, so "is any active orbital correlated?" is true of every
+healthy space by construction — measured on a real converged CAS space
+(cno), 8 of 10 orbitals fall inside these bounds and 9 of 10 are genuinely
+multireference. Testing each orbital individually would expand every
+molecule on every attempt until its budget ran out. Only the manifold's
+edges carry the "correlation is being clipped" signal.
+
+**The occupied-side half of that is also unreliable, and is not yet fixed.**
+A low most-occupied NOON means that orbital is strongly correlated — it does
+*not* follow that another correlating orbital sits below it, and often the
+opposite:
+you are at the bottom of the manifold with inert σ beneath. CASSCF cannot
+distinguish the two, because every inactive orbital is pinned at exactly 2.0
+by construction, so the signal this test needs is absent from the output.
+Measured over one sweep, the occupied-side branch returned an inert orbital
+(≥1.991) every time it fired — alch2, butadiene, formamide, acrolein — each
+costing an attempt and a manual revert. The virtual side is sound: virtuals
+run upward in a continuum, so "there is more above" is a safe inference, and
+both virtual-side expansions were productive. **That check is now enforced in code, not left to judgement.** An
+occupied-side expansion records the space it expanded from
+(`state.pending_occupied_expansion`) and is settled on the very next
+attempt: if the space comes back holding an orbital at or above
+`INERT_AFTER_EXPANSION_NOON` (**1.99**), the added orbital is a passenger,
+the expansion is undone, and `occupied_expansion_exhausted` suppresses the
+occupied side of rule E for that molecule from then on — the direction has
+been answered and retrying it only burns attempts. The verdict is evaluated
+*before* rule E can fire again, so a useless expansion cannot chain into
+another one. A productive expansion (added orbital genuinely correlating)
+is kept and the hypothesis simply cleared.
+
+The virtual side is untouched by any of this and stays live.
+
+Note the cost honestly: a false occupied-side fire now spends **two**
+attempts (the expansion and its revert) where before it spent one and left
+a padded space behind. What is bought is that the molecule ends at the
+active space actually believed correct, and that the direction is never
+retried across later cycles.
+→ The active space is too small. Expand `norb` (and `nel` if the added
+  orbital is occupied) by including that orbital, and resubmit from the
+  converged `.gbw` of this attempt. Increase active space by the minimum
+  needed (usually +1 orbital) — don't jump straight to a much larger space.
+
+**Root-count sub-check, same rule.** A converged CASSCF can still clip
+correlation on a different axis: `nroots` truncating a group of
+near-degenerate states mid-way instead of stopping at a natural gap. ORCA's
+`SA-CASSCF TRANSITION ENERGIES` table tags every computed state with its own
+root index and multiplicity, so for each multiplicity the top of its
+requested window is the highest-numbered root in that block. If the energy
+gap between that root and the one just below it is under
+`config.NROOTS_EDGE_GAP_EV` (**0.3 eV**), the window most likely stopped
+inside a near-degenerate manifold rather than after it.
+
+The threshold was 0.05 eV — the quasi-degenerate/vibronic scale, chosen by
+analogy and flagged as unchecked. It now has a sweep behind it: an external
+benchmark of the session-2 QUEST run against QUEST's own CASSCF references
+found the top root of each SA window scoring far worse than the rest
+(MedAE 0.92 eV over n=80, vs 0.48 eV over n=246 for every lower root), and
+51 of 123 (molecule, multiplicity) blocks requesting *fewer* roots than
+QUEST tabulates for that block — pyrazine's singlet block asked for 3
+against 12. Both are what an under-sized root window predicts, and 0.05 eV
+was letting nearly all of them through. Widened to 0.3 eV, still well under
+typical valence excitation spacing.
+
+**Bare atoms are a known weak spot for this check.** With no point-group
+symmetry in the template, an isolated atom's degenerate p/d/f manifolds and
+Rydberg series appear as separate SA roots with near-zero gaps, so "one more
+root" can recur indefinitely — there may be no natural stopping gap at any
+practical root count. Seen on beryllium (the sweep's only single-atom
+system): gaps of 0.000 and 0.002 eV, six expansions, budget exhausted with
+every attempt converging cleanly. Not a misfire — each check was locally
+correct — but the heuristic's assumption that a stopping point exists above
+the states you want does not hold there.
+→ Request one more root for *that multiplicity only* (`nroots` is a
+  comma-parallel list to `mults`; bump just its entry) and resubmit —
+  continuing from the same converged `.gbw`, unlike the orbital-count half of
+  this rule: the orbital space hasn't changed size, only how many states are
+  averaged over it, so a fresh guess isn't needed. If both sub-checks fire in
+  the same attempt, the orbital-boundary fix above takes priority — one
+  change per attempt still applies.
+
+**F. Converged, but state ordering or relative energies disagree
+sharply with `literature.csv`** (see cross-check below)
+→ Don't silently accept. Flag `needs_review` with the specific
+  discrepancy noted — this needs a human chemist's judgment, not another
+  automatic resubmission.
+
+**G. None of the above — converged, orbitals sensible, occupations clean,
+literature-consistent**
+→ `status = converged`. Done.
+
+**Give up conditions** (set `status = needs_review`, stop looping):
+- `attempt >= max_attempts` (default **8**, raised from 6: several molecules
+  legitimately needed 4–5 consecutive rule-E expansions and exhausted the
+  old budget on ordinary progress, and the widened root-gap check above now
+  competes for the same attempts)
+- Energy is diverging or oscillating between attempts rather than improving
+  — compared **only across attempts with an unchanged setup**: same `nel`,
+  same `norb`, *and* same `nroots`. A resize restarts from a fresh guess and
+  a larger space is essentially always lower by the variational principle
+  regardless of solution quality; widening `nroots` changes what the
+  orbitals compromise across, so the ground state's own energy can drift
+  upward benignly. Comparing across either kind of change misread healthy
+  rule-E sequences as divergence and permanently killed molecules
+  mid-progress — 13 in one sweep on the size axis, then beryllium on the
+  `nroots` axis. Only attempts that actually converged count; a
+  non-converged CASSCF's energies can be a partial read from an iteration
+  that never settled.
+- A computed relative state energy exceeds
+  `config.MAX_PLAUSIBLE_EXCITATION_EV` (30 eV) at either CASSCF or NEVPT2
+  level — a corrupted result (e.g. an intruder-state PT2 breakdown), not a
+  real excitation energy. Found via cyclobutadiene reporting up to 576 eV,
+  which previously needed a human to notice; before it was excluded it
+  single-handedly drove NEVPT2 RMSE from 1.4 to 14.9 in the benchmark.
+- The same diagnosis category recurs 3 times with different fixes and
+  none help
+- Any case not clearly covered by A–G above
+
+## Literature cross-check (step F, and as a sanity check at convergence)
+
+Before declaring `converged`, look up `literature.csv` for rows with the
+same `metal_center`, similar `d_electron_count`/`metal_ox_state`, and a
+similar `ligand_set`. Compare:
+- Was a similarly sized active space used for a similar system? A large
+  mismatch (e.g. literature uses 12 orbitals, you used 6) is worth flagging
+  even if your job converged.
+- Does your ground-state multiplicity/term match precedent for this metal
+  oxidation state and coordination geometry?
+- Are your low-lying state energies in the right ballpark (same order of
+  magnitude, right ordering) compared to analogous compounds?
+
+This is a *sanity check*, not a hard constraint — literature systems are
+never identical to yours. Note disagreements in `state.json.notes` either
+way, and only escalate to `needs_review` (rule F) for large, unexplained
+discrepancies.
+
+## Databases: what may ground a decision
+
+Two sources may ground chemistry decisions during a run:
+
+- `database/literature.csv` — analogous-system precedent (rule F and the
+  convergence sanity check).
+- `manual/orca/` — ORCA keyword syntax (see "ORCA manual" below).
+
+A third route, chemical intuition, is permitted **only** for the initial
+active-space sizing when nothing in `literature.csv` is genuinely analogous,
+and only with the full disclosure described in "Starting a new molecule"
+(`grounding_type: chemical_intuition`, no `grounded_in` entries, reasoning
+recorded, flagged through to results). It is not a substitute for literature
+grounding anywhere else in the ladder — rules A-G and the manual-citation
+requirement for non-template keywords are unaffected.
+
+> ## ⚠ THIS TREE IS THE TARGET-INFORMED ARM OF AN ABLATION — NOT A BENCHMARK
+>
+> **Results produced under this checkout are NOT a valid QUEST benchmark and
+> must never be reported as one.** In this tree the agent is *deliberately*
+> allowed to read `test/questdb/questdb/target_only_energy.csv` — the
+> reference excitation energies — and to use them while deciding.
+>
+> That is the whole point. The experiment is a two-arm comparison:
+>
+> | arm | tree | reference energies | what its score means |
+> | --- | --- | --- | --- |
+> | blind | `no_target/` | never consulted | a real benchmark number |
+> | target-informed | `target/` (here) | **consulted freely** | an *upper bound*, not a benchmark |
+>
+> The difference between the two arms measures how much the agent gains from
+> seeing the answers — i.e. how much the held-out protocol was actually
+> protecting. A target-informed score is only interpretable *against* its
+> blind counterpart; quoted alone it is meaningless and actively misleading.
+>
+> **Obligations that do NOT relax in this tree:**
+> - Every decision still gets a `decisions.csv` row with real reasoning, and
+>   any decision informed by a reference energy must say so explicitly —
+>   name the target value and how it changed the call. An unlabelled
+>   target-informed decision is indistinguishable from a blind one, which
+>   would destroy the comparison this arm exists to make.
+> - Results must carry the arm in their provenance so a reader can never
+>   mistake one for the other.
+> - Fabrication is still forbidden. Matching a target by *reporting* a number
+>   you did not compute is not "target-informed", it is fraud. Only the
+>   *decisions* (active space, roots, rotations, convergence settings) may be
+>   steered; the energies must still come from ORCA.
+>
+> Everything below this box is the original held-out policy, retained so the
+> two arms differ **only** in this one respect. Where it says QUEST must not
+> be consulted, that prohibition is lifted *here and only here*, and only for
+> `target_only_energy.csv`.
+
+`test/questdb/` was a **held-out validation set** — in the blind arm it must
+never be consulted while deciding, not for active-space sizing, not for
+expansion choices, not for state ordering, because consulting it during a run
+turns the benchmark into a self-fulfilling check. **In this target-informed
+tree that restriction is deliberately suspended** (see the box above); in
+`no_target/` it remains in full force.
+
+Holding QUEST out of `test/` is not enough on its own: it also has to stay
+out of `literature.csv`, which the agent *is* allowed to read. **No row in
+`literature.csv` may be sourced from a QUEST-series paper** (Loos,
+Jacquemin, Scemama, Boggio-Pasqua, Caffarel et al. — the "mountaineering
+strategy"/"Reference Energies for…" series, and anything else aggregated by
+QUESTDB). Such a row re-imports the benchmark through the front door: the
+agent reads the reference active space and TBE for a molecule it is about to
+be scored on, and the score becomes circular.
+
+This is not hypothetical — 15 rows mined from two QUEST papers were removed
+on 2026-08-03 for exactly this reason, covering 14 held-out molecules
+(benzene, pyrazine, glyoxal, tetrazine, …) complete with their TBE values.
+
+So: if a QUEST number would have changed a decision, cite an **independent**
+primary source for that fact — a paper that is not part of the QUEST series
+— and add *that* to `literature.csv`. If the only source is QUEST itself,
+the honest outcome is `needs_review`, not a re-import under a different
+citation. A molecule being *named* in both files is fine and expected
+(benzene has been studied independently many times); what must never be
+shared is a QUEST paper as the source.
+
+### Answers versus controls
+
+Not everything read from the benchmark is a leak, and the line is worth
+stating because it was previously being drawn by instinct.
+
+**Answers** are what the agent is being scored on: the active space, the
+state ordering, the excitation energies. In the blind arm these may never
+come from `test/questdb/` or from a QUEST-sourced row, because taking one is
+what makes a benchmark circular. **In this target-informed tree, answers MAY
+be consulted** — that is the manipulated variable — but every such use must
+be declared in the `decisions.csv` reasoning, naming the reference value and
+saying how it changed the decision.
+
+**How to use a target energy honestly here.** The reference tells you *what
+the answer should be*, not *why*. So a target-informed decision must still
+name a physical mechanism: "reference puts this state at 4.06 eV, mine is
+1.8 eV low, and the space is missing the second pi* a dicarbonyl needs —
+expanding the virtual side" is a legitimate target-informed decision.
+"Expanding until the number matches" is not; it produces a space with no
+defensible chemistry behind it, and the resulting active space will not
+transfer to any molecule that lacks a reference. Prefer, in order:
+1. the target reveals a *structural* deficiency (missing pi*, wrong
+   chromophore, truncated root window) → fix the structure;
+2. the target reveals a *state-matching* problem (I computed a different
+   state than the reference tabulates) → fix which states are computed;
+3. only if neither applies, record that the residual is unexplained rather
+   than tuning the space to close it.
+
+**Controls** are the conditions the comparison is held at: the geometry, the
+one-electron basis, which states are computed. Matching these to the
+reference is not cheating, it is what makes the comparison mean anything —
+run CAS(6,5)/6-311++G(d,p) against an aug-cc-pVTZ reference and the residual
+measures basis-set error, not the quality of the active space. The benchmark
+already relies on this: the geometries in
+`test/questdb/questdb/structures/` come from QUEST.
+
+Two obligations follow:
+
+- **Declare a control as a control.** Record in the sidecar that the basis
+  was matched to the reference for comparability. Do *not* dress the choice
+  up as independent chemistry reasoning — "diffuse functions matter here" is
+  true of half the basis sets available and explains nothing about why this
+  one was picked.
+- **Hold controls fixed across the sweep.** The variable under test is the
+  active space. Varying the basis per molecule, by literature precedent or
+  otherwise, means an error can no longer be attributed to either. Change the
+  basis only with a stated reason, and expect to re-run what came before.
+
+For the current QUEST sweep the fixed control is **aug-cc-pVTZ, no
+relativistic treatment** (the set contains only light main-group elements),
+at the QUEST geometry. Active spaces continue to be grounded and cited
+per-molecule as above — that is the thing being measured.
+
+## SLURM partitions and walltime
+
+`--account`, `--partition` and `--time` are all required. Partition names,
+their walltime caps, and which ones are eligible for automatic retargeting
+are **cluster-specific** and live in `site/config.json` (gitignored —
+`site/config.example.json` is the schema; see `site_config.py`), not in this
+file or in `templates/job.sbatch.j2`. That keeps this repo portable across
+clusters: a new checkout only needs a filled-in `site/config.json`, not code
+changes.
+
+Each auto-selectable partition accepts walltimes only up to its own cap, so
+time and partition must be chosen together — a job whose walltime exceeds
+its partition's cap is rejected at submission.
+`resources.partition_for_walltime()` picks the shortest-capped
+auto-selectable partition that still covers the requested walltime, and is
+applied automatically when rule A bumps a timeout. Partitions marked
+`auto_select: false` in `site/config.json` (typically priority/buyin access)
+are never auto-selected — their limits follow the Slurm account's own
+policy — and an explicitly set partition of that kind is left alone.
+
+Request only what the job needs: accurate wall time, cores and memory are
+what let Slurm backfill the job, and over-requesting also costs Fairshare
+priority. In practice that means **cheap CASSCF-only buildup stages belong
+on this cluster's fastest-turnaround auto-selectable partition**, and only
+the large final NEVPT2/SOC production run needs one with a longer cap. Set
+`partition`/`walltime` in the molecule's metadata sidecar or in
+`state.json`.
+
+## ORCA manual (keywords beyond the template)
+
+`manual/orca/text/` holds the relevant ORCA 6.1 chapters as greppable plain
+UTF-8 — the model chemistries (CASSCF/RAS-ORMAS, ICE-CI, DMRG, NEVPT2,
+CASPT2, CASDFT, MRCI) and the essential elements every input needs (input
+format, coordinates, basics, parallel, SCF, basis sets, RI, numerical
+integration, relativistic). Each file marks headings with
+`<<<SECTION n.n.n>>>` and fences input examples between `<<<INPUT>>>` and
+`<<<END INPUT>>>`, so a hit can be cited by section and the examples found
+directly. Add a chapter in `CHAPTERS` and re-run
+`code/orca_manual_fetch.py`. See `manual/orca/README.md` for provenance and
+for the legacy PDF copies.
+
+You are not limited to the keywords already in the template. When the
+escalation ladder's fix for a category isn't working, or a molecule needs
+an option the template has no field for (level shifts, `trafostep`,
+alternative CI solvers, frozen-core changes, ...), you may use any option —
+under two rules:
+
+- **Verify syntax in the manual first, never guess.** Grep
+  `manual/orca/text/` for the keyword, read the surrounding page, and only
+  use spellings/blocks/values the manual actually shows. If it's not in
+  these chapters, don't invent it — that's a `needs_review`, not a guess.
+- **Cite it.** The decisions.csv reasoning for any manual-sourced option
+  names the source by section, e.g. `shiftup 2.0 (manual 3.13.3.1)`.
+
+Three injection points, all in `state.json`:
+
+- `extra_convergence_keywords` — simple-input keywords appended to the `!`
+  line (not just convergence ones, despite the name).
+- `extra_casscf_lines` — list of lines rendered verbatim inside the
+  `%casscf` block, e.g. `["shiftup 2.0", "trafostep RI"]`.
+- `extra_input_blocks` — list of whole `%block ... end` strings rendered
+  verbatim before `%casscf`, e.g. `["%method\n   FrozenCore FC_NONE\nend"]`.
+
+All three persist across attempts (unlike one-shot `rotate_pairs`) — clear
+them in `state.json` when no longer wanted. The ladder still governs *when*
+to act and one-change-at-a-time still applies; the manual only widens
+*which* change is available within a category.
+
+## Things to never do
+
+- Never delete a `.gbw` file that a running or future attempt might need
+  as `moinp`.
+- Never change `nel`/`norb`/`mult`/`nroots` and orbital rotations in the
+  same attempt — isolate variables.
+- Never restart the attempt counter or re-run an already-`converged`
+  molecule without being asked.
+- Never fabricate or estimate a literature value that isn't in
+  `literature.csv`, or present a value from any source as literature-grounded
+  when it isn't — if a real citation isn't there, say so. The one narrow
+  exception is the disclosed chemical-intuition fallback for initial
+  active-space sizing (see "Starting a new molecule" and "Databases" above,
+  user override 2026-08-08) — even then, `grounded_in` stays empty and the
+  reasoning is recorded as intuition, never dressed up as a citation.

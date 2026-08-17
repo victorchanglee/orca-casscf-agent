@@ -1,0 +1,82 @@
+"""CLI entry point.
+
+Usage:
+    python -m casscf_agent propose --mol-id <mol_id> # literature evidence for the initial active space
+
+The autonomous subcommands (run / run-all / loop) are GONE on purpose. This
+project is Claude-driven: the programmatic ladder in decision.py does not get
+to choose what happens next. The loop is:
+
+    python submit_attempt.py --mol-id <mol_id>       # render + submit, no deciding
+    python -m casscf_agent wait --mol-id <mol_id>    # block until the job finishes
+    ... read the .out, apply CLAUDE.md's ladder yourself, grounded in
+        literature.csv and the ORCA manual, write state.json, and append your
+        own reasoning to logs/decisions.csv ...
+    python -m casscf_agent wait --mol-id <mol_id>    # block until the in-flight job finishes
+
+`wait` is the notification hook for an interactive agent: launch it as a
+background task, and when the process exits (the job's JOB_FINISHED sentinel
+appeared, or SLURM killed the job) the harness re-invokes the agent, which
+then analyzes the printed .out path.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+
+from . import config, propose as propose_mod, slurm, state
+from .orchestrator import attempt_dir
+
+
+def _wait(mol_id: str, poll_interval: int) -> int:
+    st = state.load_state(mol_id)
+    if st is None:
+        print(f"{mol_id}: no state.json — nothing to wait for")
+        return 1
+    if not st.current_job_id:
+        print(f"{mol_id}: no job in flight (status={st.status}, attempt={st.attempt})")
+        return 0
+    adir = attempt_dir(mol_id, st.attempt)
+    final_state = slurm.wait_for_job(st.current_job_id, poll_interval, work_dir=adir)
+    print(f"{mol_id}: job {st.current_job_id} finished, SLURM state {final_state}")
+    print(f"output: {adir / (mol_id + '.out')}")
+    return 0
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(prog="casscf_agent")
+    parser.add_argument("--poll-interval", type=int, default=config.POLL_INTERVAL_SECONDS,
+                         help="seconds between squeue fallback polls while a job is queued/running")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_wait = sub.add_parser("wait", help="block until the in-flight job for a molecule finishes "
+                                          "(run in the background to get notified on completion)")
+    p_wait.add_argument("--mol-id", required=True)
+
+    p_prop = sub.add_parser("propose", help="show literature.csv evidence for a molecule's initial "
+                                            "active space (does not write the sidecar)")
+    p_prop.add_argument("--mol-id", required=True)
+    p_prop.add_argument("--metal", help="override the metal detected from the .xyz")
+    p_prop.add_argument("--d-count", help="narrow by d-electron count, e.g. d6")
+    p_prop.add_argument("--ligands", help="comma-separated ligand keywords to narrow by")
+    p_prop.add_argument("--limit", type=int, default=8, help="max entries to show (default 8)")
+    p_prop.add_argument("--name", action="append", metavar="TERM",
+                        help="extra compound name to search literature.csv for when the molecule "
+                             "has no metal (repeatable). Use for names the mol_id does not match "
+                             "-- a systematic name, or a parent chromophore such as 'formaldehyde' "
+                             "for a substituted carbonyl.")
+
+    args = parser.parse_args(argv)
+
+    if args.command == "wait":
+        return _wait(args.mol_id, args.poll_interval)
+    elif args.command == "propose":
+        ligands = [k.strip() for k in args.ligands.split(",")] if args.ligands else None
+        print(propose_mod.propose(args.mol_id, args.metal, args.d_count, ligands, args.limit, args.name))
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

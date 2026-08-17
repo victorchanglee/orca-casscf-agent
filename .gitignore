@@ -1,8 +1,12 @@
-# ORCA run outputs and runtime state — large and transient (3+ GB per run)
+# ORCA run outputs and runtime state — large and transient (3+ GB per run).
+# `runs_*/` covers archived/renamed sweeps (e.g. runs_no_benchmark_8_14_26/),
+# which the bare `runs/` pattern does not match — without it a finished sweep
+# silently becomes 52 MB of committed ORCA output the moment it is renamed.
 runs/
+runs_*/
 
 # Python environments and bytecode
-code/.venv/
+**/code/.venv/
 __pycache__/
 *.pyc
 
@@ -12,7 +16,7 @@ __pycache__/
 *.densities
 
 # Console output from background agent runs
-logs/nohup_*.log
+**/logs/nohup_*.log
 
 # Local-only working files (user decision, 2026-08-03). These exist in the
 # working tree and the agent needs them -- config.py resolves MOLECULES_DIR
@@ -25,20 +29,20 @@ logs/nohup_*.log
 # it also covers test/questdb/benchmark/molecules/ -- the per-molecule sidecars
 # recording each chosen active space stay local rather than being published.
 molecules/
-logs/decisions.csv
-test/Cr_otolyl_4.xyz
+**/logs/decisions.csv
+**/test/Cr_otolyl_4.xyz
 
 # Holds the SLURM account, which site/config.json already carries and the
 # agent actually reads; nothing consumes this file. Kept locally but not
 # published, so the account is not excluded from git in one file and committed
 # in another.
-test/questdb/benchmark/anvil.md
+**/test/questdb/benchmark/anvil.md
 
 # Per-checkout cluster config (account, ORCA binary path, module names,
 # partition table) -- site-specific, never portable across machines.
 # site/config.example.json stays tracked as the schema template; copy it to
 # site/config.json (gitignored) and fill in real values for this checkout.
-site/config.json
+**/site/config.json
 
 # ORCA manual chapters are tracked (see manual/orca/README.md). They are
 # copyrighted by FACCTs GmbH / the ORCA developers and are kept here only

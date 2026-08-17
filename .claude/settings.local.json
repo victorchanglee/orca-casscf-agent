@@ -13,7 +13,8 @@
       "Bash(module load *)",
       "Bash(xargs du -ch)",
       "Bash(grep -v \"\\\\.densities$\")",
-      "Bash(grep -viE \"\\\\.tmp\\(\\\\.|$\\)\")"
+      "Bash(grep -viE \"\\\\.tmp\\(\\\\.|$\\)\")",
+      "Bash(python3 -m casscf_agent --help)"
     ]
   }
 }
