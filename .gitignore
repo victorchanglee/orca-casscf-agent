@@ -1,6 +1,12 @@
-# Retained locally, never published: the blind-arm sweep this version was
-# reconciled against. Its results/audit trail live on this filesystem only.
+# Retained locally, never published: the other experimental arms this version
+# was reconciled against. Each is a full tree with its own runs/ (GBs), and
+# their results/audit trails live on this filesystem only.
+#   no_target/   blind sweep (the benchmark arm)
+#   target_full/ full-knowledge (oracle) arm
+#   no_rules/    ladder-ablation arm
 no_target/
+target_full/
+no_rules/
 
 # ORCA run outputs and runtime state — large and transient (3+ GB per run).
 # `runs_*/` covers archived/renamed sweeps (e.g. runs_no_benchmark_8_14_26/),

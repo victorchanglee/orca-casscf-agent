@@ -413,6 +413,16 @@ mechanics as the rotation above, restarting from the last converged `.gbw`.
 One swap per attempt, and checked *after* E's boundary/root-count
 sub-checks (fix size before identity).
 
+**Skip any orbital listed in `state.diffuse_active_orbitals`.** Rule G puts
+diffuse orbitals into the space deliberately, and every check in this rule
+would evict them — a Rydberg orbital is delocalised, is not the declared shell
+character, and is not built from the declared elements. That is the correct
+verdict for a valence space and the wrong one for a space that has declared
+it wants them. The exemption is by explicit MO index only: an unset or empty
+list changes nothing, so a valence-only run is policed exactly as before.
+Never infer diffuseness here — an orbital is exempt because it was declared,
+the same way an active space is grounded because it was cited.
+
 Deliberately **not** inferred by majority vote over the space's own
 orbitals: a small, deliberate active space can legitimately have its true
 chromophore atom as a minority of the orbitals by count (one O lone pair
@@ -700,7 +710,98 @@ sharply with `literature.csv`** (see cross-check below)
   discrepancy noted — this needs a human chemist's judgment, not another
   automatic resubmission.
 
-**G. None of the above — converged, orbitals sensible, occupations clean,
+**G. Rydberg states — the ladder cannot reach them by expanding, and has to
+be told to go get them.**
+
+Rules A–F are structurally incapable of producing a Rydberg state. This was
+measured, not suspected: of 362 QUEST reference states for the 2026-08 sweep,
+**87 (24%) are Rydberg, and the sweep computed zero of them.** The cause is
+not that they are hard — it is that they are one orbital outside the window
+and invisible to every test here. Taking each molecule's converged active
+window `lo–hi` and asking where its lowest diffuse orbital sits, the answer
+was **exactly `hi+1` on all 22 molecules checked**. The valence space
+terminates precisely where the Rydberg manifold begins.
+
+Three rules conspire, so three have to give:
+
+- **E cannot discover one.** Its virtual-side test fires on the least-occupied
+  active orbital sitting *above* `EDGE_VIRTUAL_MAX` (0.05) — it looks for
+  appreciable occupation. A Rydberg orbital sits at NOON ≈ 0 until a state
+  occupying it enters the state-average, so the only test that would pull it
+  in cannot see it.
+- **D evicts one if it ever arrives.** A diffuse orbital is delocalised and is
+  not the shell character the rest of a valence space is built from, so both
+  the weight-based element check and the derived-shell check read it as the
+  contaminant they exist to remove — correctly, for every other purpose.
+- **Orbitals and roots must move together.** A diffuse orbital added while
+  `nroots` still covers only valence states stays empty, contributes nothing
+  to the state-averaged energy, and is rotated back out. Adding roots without
+  the orbitals present merely returns higher valence states. Neither works
+  alone, so this is an explicit exception to one-change-at-a-time, on the same
+  footing as the buildup-stage exception above. Record it as a protocol stage.
+
+**Finding the diffuse orbitals needs no reference data.** ORCA's Löwdin table
+aggregates over principal quantum number, so a diffuse 3s is indistinguishable
+from a valence 2s there — which is what blocked this route until MCRPA
+(manual 5.8) was tried. MCRPA is CASSCF linear response; the *orbital* part of
+its excitation vector spans the inactive→virtual and active→virtual blocks, so
+it reaches Rydberg states through the virtual space and names the acceptor MO
+of each one directly (`A 5 ( 18) -> V 0 ( 19)`). Run it from the converged
+`.gbw` with `nroots 1` in `%casscf` and a generous `%mcrpa NRoots`; states
+whose CI weight is ≈ 0 and whose amplitude is carried by an A/I→V pair are the
+Rydberg ones, in energy order.
+
+Because none of that consults `test/questdb/`, **rule G is legal in a blind
+run.** Whether a molecule has low-lying Rydberg states is an *output* of the
+probe, never an input. (Which states to compute is in any case a control, not
+an answer — see "Answers versus controls".)
+
+**Use MCRPA to identify, never to answer.** Its own excitation energies run
+systematically **~+0.5 eV high** (measured: acetone +0.56 over four states,
+butadiene +0.51 over four) because it is CASSCF linear response with no
+dynamic correlation. Reporting those beside SC-NEVPT2 valence numbers mixes
+levels of theory. Put the identified orbitals into the active space and run
+ordinary SA-CASSCF + NEVPT2 instead; acetone's n→3s then lands at 6.653 eV
+against a 6.644 reference.
+
+Also note MCRPA from a singlet reference returns **singlets only** — every
+root came back `1A`. It gives no ordering for a triplet block.
+
+→ **The action**: extend `norb` to swallow the identified acceptors (they are
+  usually contiguous just above the window), or `rotate` a specific MO in when
+  one lies high in the virtual manifold; raise `nroots` to reach the highest
+  Rydberg state in MCRPA's own ordering; restart from the converged `.gbw`.
+  Three thresholds, all calibrated on this sweep:
+
+  | quantity | value | evidence |
+  | --- | --- | --- |
+  | orbitals added | **≥ 6** | +1 populated 0/8 runs; +4 only 9/18; +5 3/3; +6 5/5 |
+  | CI dimension | **≤ 500 k** | `alch2` at CAS(9,16) = 7.9 M failed at every `%maxcore` |
+  | extra roots, non-ground block | **+3** | MCRPA orders singlets only; a triplet manifold is denser, and `acetaldehyde` m3 returned 0 Rydberg states at the singlet count |
+
+  The first of those was itself recalibrated: 4 looked sufficient on 8 runs and
+  turned out to be a coin flip on 18. When the CI cap and the orbital count
+  conflict, the cap wins and the molecule is recorded as reduced coverage —
+  a declared resource limit, not a chemistry judgement.
+
+→ **Declare the diffuse orbitals so D leaves them alone.** Set
+  `diffuse_active_orbitals` in `state.json` to the MO indices deliberately
+  placed in the space. D's element, shell and atom checks skip exactly those
+  indices and police every other active orbital normally. Left unset the
+  behaviour is unchanged, so this cannot silently weaken the check on a
+  valence-only run — an empty list means "none were claimed", not "don't
+  check". E's `INERT_AFTER_EXPANSION_NOON` revert must skip them too: a
+  declared diffuse orbital at NOON ≈ 0 is the expected outcome, not a
+  passenger.
+
+**Verify by character before believing any of it.** A run has only produced a
+Rydberg state if some state's dominant CI configuration actually occupies one
+of the added orbitals. Checking this caught 13 of 25 runs in one arm that had
+converged cleanly and produced nothing — every one of them a molecule where
+too few orbitals had been added. A run that fails this gate is
+`NOT_COMPUTED`, never a state matched by energy order.
+
+**H. None of the above — converged, orbitals sensible, occupations clean,
 literature-consistent**
 → `status = converged`. Done.
 
@@ -729,7 +830,7 @@ literature-consistent**
   single-handedly drove NEVPT2 RMSE from 1.4 to 14.9 in the benchmark.
 - The same diagnosis category recurs 3 times with different fixes and
   none help
-- Any case not clearly covered by A–G above
+- Any case not clearly covered by A–H above
 
 ## Literature cross-check (step F, and as a sanity check at convergence)
 
@@ -762,7 +863,7 @@ active-space sizing when nothing in `literature.csv` is genuinely analogous,
 and only with the full disclosure described in "Starting a new molecule"
 (`grounding_type: chemical_intuition`, no `grounded_in` entries, reasoning
 recorded, flagged through to results). It is not a substitute for literature
-grounding anywhere else in the ladder — rules A-G and the manual-citation
+grounding anywhere else in the ladder — rules A-H and the manual-citation
 requirement for non-template keywords are unaffected.
 
 `test/questdb/` is a **held-out validation set and must never be consulted
@@ -856,6 +957,34 @@ the large final NEVPT2/SOC production run needs one with a longer cap. Set
 `partition`/`walltime` in the molecule's metadata sidecar or in
 `state.json`.
 
+**Size resources by CI DIMENSION, never by root count.** The cost of a CASSCF
+job is set by the determinant space,
+
+```
+dim = C(norb, n_alpha) * C(norb, n_beta)
+```
+
+which grows combinatorially in `norb` and is almost independent of how many
+roots are requested. Sizing on root count instead cost four job-cycles in one
+sweep and the mistake is easy to make, because `nroots` is the number you were
+just editing:
+
+- `cyanoacetylene_2` asked for **4 roots** and was given a 2 h limit on that
+  basis. Its CAS(14,13) is **2.9 M determinants**; it hit the wall at 2:00:23.
+- `alch2` at CAS(9,16) is **7.9 M** and died on "Not enough memory for NEVPT2"
+  at `%maxcore` 3000 **and again at 7000** — no memory setting rescues a space
+  that size, and the template's `%maxcore` had been inherited unchanged from a
+  3-root valence job.
+- Trimming a space is dramatic in the right direction: `tetrazine` CAS(14,14)
+  → CAS(14,11) is 11.8 M → 108 k, and `alch2` CAS(9,16) → CAS(9,12) is 7.9 M
+  → 392 k.
+
+So: compute `dim` before submitting, tier walltime and `%maxcore` on it, and
+refuse to submit above a cap rather than discovering it as a rule-A timeout on
+every large molecule in turn. A threshold calibrated on small carbonyls does
+not transfer to CAS(14,14) — `MIN_ADDED` from rule G is exactly such a rule,
+and the cap has to win when they conflict.
+
 ## ORCA manual (keywords beyond the template)
 
 `manual/orca/text/` holds the relevant ORCA 6.1 chapters as greppable plain
@@ -896,6 +1025,65 @@ them in `state.json` when no longer wanted. The ladder still governs *when*
 to act and one-change-at-a-time still applies; the manual only widens
 *which* change is available within a category.
 
+## Scoring a finished sweep against the benchmark
+
+Nothing in this policy used to say how to *compare* results to
+`test/questdb/`, and the omission was expensive: a first pass reported
+**MedAE 0.708 eV** where character-aware matching on the same runs gives
+**0.172 eV**. The difference was entirely in how states were paired.
+
+**Match by character, never by energy order.** Sort the reference states for a
+molecule, sort yours, pair them off, and you are asserting that you computed
+the same states in the same order. Where a whole class is missing — Rydberg,
+say — every pairing past the gap is shifted onto the wrong partner and reports
+a *coverage* failure as an *accuracy* failure. Partition both sides into
+valence / double / Rydberg first (the reference's own `double_excitation` flag,
+and a diffuse target orbital in the term symbol), and pair only within a class
+and multiplicity. A reference with no like-character computed counterpart is
+**NOT_COMPUTED** — never matched to something else to make an error term
+smaller.
+
+The same artifact recurs *inside* a class when coverage is partial: a molecule
+producing 2 Rydberg states against 6 references had them paired with the two
+lowest, and scored +1.4 to +1.7 eV. Report per-molecule coverage alongside the
+error so partial coverage is visible rather than absorbed.
+
+**Parse NEVPT2 energies by the ROOT column, never by position.** NEVPT2
+reorders states relative to CASSCF — formamide's NEVPT2 state 1 is CASSCF root
+3. The transition table names the root explicitly; use it. Three consecutive
+attempts at this were wrong in different ways, and each produced plausible
+output:
+
+- reading energies positionally silently swapped states;
+- taking only the last `NEVPT2 TRANSITION ENERGIES` block left the other
+  multiplicity's states holding CASSCF energies, which mixes levels of theory
+  and inflated every error by ~3.9 eV — the size of the dynamic correlation;
+- scanning rows to end-of-file let the absorption-spectrum tables overwrite
+  entries, putting one state *below* its own ground state.
+
+That last one is the general lesson: **check that the ground state comes out
+lowest** before trusting any aggregate. It is one line and it catches nearly
+everything.
+
+**Reference every block to the ground multiplicity.** A single-multiplicity
+run reports transition energies against its own lowest root, so a triplet-only
+job reports T→T gaps, not excitation energies. Combine blocks through absolute
+energies, `dE(m,k) = E(m,k) − E(ground_mult, 0)`.
+
+**Prefer narrower state-averaged windows.** Measured over 58 paired states,
+the narrower of two windows was closer to the reference on **60%** of them
+(MedAE 0.215 vs 0.278). Splitting the multiplicities costs nothing — ORCA
+averages across blocks by default (`bweight`, manual 3.13) — though note that
+separated blocks then need the absolute-energy referencing above, and their
+orbitals are no longer balanced against each other.
+
+**Do not state a verdict from a partial sample.** Every early reading in this
+sweep was confidently wrong and later reversed: state-averaging dilution read
+"null, 50%" at n=20, "0.078 eV, 64%" at n=44, and settled at 0.033 eV at n=54;
+the minimum diffuse-orbital count looked settled at 4 on 8 runs and turned out
+to be a coin flip on 18. Report partial results as partial, and let the
+pre-stated stopping point decide, not the first sample that looks conclusive.
+
 ## Things to never do
 
 - Never delete a `.gbw` file that a running or future attempt might need
@@ -904,6 +1092,27 @@ to act and one-change-at-a-time still applies; the manual only widens
   same attempt — isolate variables.
 - Never restart the attempt counter or re-run an already-`converged`
   molecule without being asked.
+- **Never solve an enlarged active space from a fresh guess when converged
+  orbitals for a smaller one exist.** Pre-loading a bigger space and starting
+  cold made 9 of 18 molecules settle into a worse minimum — up to **+68 mEh
+  above** the same space reached incrementally, which is variationally
+  impossible unless the optimiser found a different solution. Reseeding from
+  the converged `.gbw` and changing nothing else recovered a median **+25.2
+  mEh** (formamide +57.8, diazomethane_1 +50.3), and three molecules then
+  landed at or below the incremental result. `MOREAD` from the smaller space
+  is the default; the cyclopentadienethione two-stage buildup documented under
+  rule D is the general case, not a curiosity. The one honest exception is
+  rule E's own orbital-count expansion, where continuing leaves the added
+  orbital inert *by design* — and even there the reseeded variant is worth
+  trying when the space is heterogeneous.
+  Beware the diagnostic trap this creates: comparing ground-state energies
+  across two runs is only variational if `nel`, `norb` **and** `nroots` match.
+  A different state-average optimises different orbitals, so a higher energy
+  under a wider window is not evidence of a worse minimum (criegee_intermediate
+  looked 42.6 mEh worse and was simply averaged over different states).
+  Reseeding is the clean test: if it recovers energy the minimum was bad, and
+  if it reproduces the same number to nine decimals the difference was the
+  state-average.
 - Never fabricate or estimate a literature value that isn't in
   `literature.csv`, or present a value from any source as literature-grounded
   when it isn't — if a real citation isn't there, say so. The one narrow
