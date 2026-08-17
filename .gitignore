@@ -1,3 +1,7 @@
+# Retained locally, never published: the blind-arm sweep this version was
+# reconciled against. Its results/audit trail live on this filesystem only.
+no_target/
+
 # ORCA run outputs and runtime state — large and transient (3+ GB per run).
 # `runs_*/` covers archived/renamed sweeps (e.g. runs_no_benchmark_8_14_26/),
 # which the bare `runs/` pattern does not match — without it a finished sweep
