@@ -497,10 +497,22 @@ sp hybrid (~50% p) and the s-dominated contaminant the check exists to catch
 | sp² | ~67% | safe |
 | pure π | ~96% | safe |
 
-**Known limitation:** a genuine s-type lone pair (~10% p) in a strongly
-p-dominant space is flagged too, and it is legitimate — exactly the
-"minority-role orbital is a design feature, not corruption" case this policy
-warns about elsewhere. The 70% space bar filters the common mixed spaces (a
+**Prefer the irrep when symmetry is available.** This entire test is a way of
+inferring sigma-vs-pi character from Loewdin weights, and a point group states
+it outright: in Cs the out-of-plane pi orbitals are a" and everything sigma-like
+is a', and the equivalent separation holds in C2v and D2h. With `! UseSym` the
+`Irrep` column in `ORBITAL ENERGIES` gives each orbital's symmetry directly, so
+a pi space is defined by its irrep rather than by a p-character percentage —
+no threshold, no hybridisation ambiguity, and no orbital sitting exactly on the
+boundary. Use the weight-based floor below only when the molecule has no usable
+symmetry (C1), or when the space deliberately mixes irreps.
+
+**Known limitation of the weight-based form:** a genuine s-type lone pair (~10%
+p) in a strongly p-dominant space is flagged too, and it is legitimate —
+exactly the "minority-role orbital is a design feature, not corruption" case
+this policy warns about elsewhere. Symmetry removes this failure mode outright:
+a lone pair is a' in a planar molecule, so a space declared as the a" pi system
+never contains it and the check has nothing to fire on. The 70% space bar filters the common mixed spaces (a
 carbonyl σ/π/n space pools to ~60% p and never qualifies), but a large π
 space carrying one n orbital can clear it. Treat a shell flag on a
 lone-pair-like orbital as a **hypothesis to check, not a verdict** — same
