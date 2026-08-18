@@ -1152,6 +1152,31 @@ to act and one-change-at-a-time still applies; the manual only widens
 
 ## Symmetry: `! UseSym`
 
+**Status: available, documented and tested — not the default.** `irreps` is
+opt-in. Leaving it unset reproduces the symmetry-free behaviour this agent has
+always had, and that remains the default for a reason: switching symmetry on
+forces a decision the ladder has no rule for.
+
+Without symmetry, "the lowest N states of this multiplicity" needs no choice.
+With it, every block must name an irrep, so the agent must decide *which* irreps
+the states it wants live in — and a wrong choice is silent and severe, because
+those states are then never computed at all rather than merely mislabelled.
+"A few roots in every irrep" is the obvious answer and is available in one job
+(verified below), but the D2h reduction complicates it exactly where symmetry
+is most attractive: a manifold that is degenerate in the true group is spread
+over several subgroup irreps, so the per-irrep root counts have to be
+coordinated to keep it whole, and there is no measurement here to ground that
+on.
+
+So: use symmetry deliberately, per calculation, when something names the irreps
+— a source that records its state-averaging by irrep, or a probe run
+(`code/sym_probe.py`) that has labelled the orbitals. Do not switch it on
+sweep-wide until there is a rule for choosing irreps, and do not treat that rule
+as a formality: write it against a case with a real degenerate manifold, not
+against a planar organic where every irrep is one-dimensional and the question
+never arises.
+
+
 The template runs without a point group, and that costs more than it saves.
 
 **It makes state selection blind.** Asking for `nroots 3` returns the three
