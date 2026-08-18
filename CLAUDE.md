@@ -319,6 +319,43 @@ sitting inside the active space)
 → Reduce `MaxRot` further or switch `orbstep` (e.g. `SuperCI` ↔
   `NR`), and/or increase `casscf_maxiter`. One change at a time.
 
+**FIRST distinguish "did not converge" from "converged but will not stop".**
+They look identical from outside — no converged banner, an iteration count at
+the ceiling, a job that dies on the wall — and they take opposite fixes. Read
+`dE` and the orbital gradient against **CASSCF's own threshold, 2.50e-04**,
+which ORCA prints as `Orbital gradient convergence`. A run at dE ≈ 1e-11 with
+|grad| already below 2.5e-04 *is converged*; more iterations buy nothing.
+
+**The two convergers fail in opposite directions, so neither is a global
+default.** Measured on one sweep:
+
+- **TRAH will not stop when it is already converged.** It imposes its *own*
+  gradient-norm threshold of **1.00e-05** (printed in its `TRAH setting`
+  block), 25x tighter than CASSCF's 2.50e-04. A block that plateaus between
+  the two iterates toward its 500-macro ceiling on converged orbitals and
+  never reaches NEVPT2. This hit **11 of 80** blocks in one arm, each burning
+  a full 8h wall and producing no excitation energies. Manual 3.13.3.2
+  documents **no settable CASSCF-TRAH tolerance** ("no need to play with any
+  input parameters"), so do not invent a keyword for it.
+- **SuperCI_PT (the default) converges too slowly on hard cases** and
+  exhausts `casscf_maxiter` — 14 blocks in the same sweep reached
+  `MACRO-ITERATION 500` with dE still ~1.9e-06, above `etol 1e-7`, and ORCA
+  aborted with "This wavefunction IS NOT FULLY CONVERGED".
+
+→ **TRAH to converge, SuperCI_PT to finish.** If the diagnosis is *not
+  converged* (large gradient), escalate to `orbstep TRAH`. If the diagnosis is
+  *converged but not stopping* (gradient below 2.5e-04 under TRAH), drop
+  `orbstep` and restart from **TRAH's own orbitals** — not the original guess —
+  under the default SuperCI_PT. That recovered 11/11 blocks in 22 min to 2 h
+  against an 8h timeout, a median ~13x speedup, changing nothing else.
+
+  Note also that SuperCI_PT is the *documented* choice wherever active
+  occupations sit at exactly 2.0 or 0.0 (manual 3.13.3.1: it "is robust with
+  respect to orbitals that are exactly doubly occupied or empty", while
+  SuperCI/DIIS/KDIIS "can struggle" with them). A rule-G Rydberg space is
+  defined by orbitals at NOON ≈ 0, so reaching for TRAH there by reflex is
+  backwards.
+
 **D. CASSCF did not converge or converged to a chemically wrong state,
 AND an orbital with the wrong character is sitting in the active space**
 (e.g. a ligand σ/π orbital where a metal d-orbital should be, or vice
@@ -1320,18 +1357,52 @@ in `ORBITAL ENERGIES`:
 
 That turns several judgement calls into measurements. In particular it is how
 an active-electron count is recovered when a reference gives the orbital count
-but not the electrons: for each irrep take the *n* orbitals closest to the
-HOMO-LUMO midpoint and count how many are occupied; `nel` is twice that.
-Verified on acetaldehyde, whose QUEST space is `(3,2)` over `a',a"` — A' gives
-2 occupied of 3, A" gives 1 of 2 (pi, pi*), so nel = 6 and the space is
-CAS(6,5), reproducing the literature value.
+but not the electrons.
 
-Two cautions on that derivation. It assumes the active window is the frontier
-set in each irrep, which is the usual construction but not a guarantee — a
-space that deliberately reaches down to a lower sigma orbital breaks it. And
-`NormalPrint` truncates the orbital listing near the frontier, which suffices
-for ordinary spaces but may not cover a large one; check the listing extends
-past the window before trusting it.
+**The rule is: interleave around EACH IRREP'S OWN frontier, occupied first.**
+Take the irrep's occupied orbitals ordered downward from its HOMO and its
+virtuals ordered upward from its LUMO, then alternate — HOMO, LUMO, HOMO-1,
+LUMO+1, ... — until the irrep's *n* orbitals are filled. `nel` is the summed
+occupation of the ones taken (2 per doubly-occupied orbital; 1 for a singly
+occupied one, so the same rule serves an open shell).
+
+Worked on acetaldehyde, whose published space is `(3,2)` over `a',a"`:
+A' takes HOMO, LUMO, HOMO-1 = 2 occupied of 3; A" takes HOMO, LUMO = 1 of 2
+(pi, pi*). nel = 2 x 3 = 6, so the space is CAS(6,5), the literature value.
+
+**It is NOT "the n orbitals closest to the HOMO-LUMO midpoint by energy".**
+That phrasing stood here previously and is wrong — it fails the very example
+above. Virtual orbitals cluster tightly just above LUMO while occupied ones are
+spread far below (acetaldehyde: virtuals at 0.026, 0.039, 0.042, 0.053 Eh
+against occupieds at -0.428, -0.505, -0.563), so ranking by |E - midpoint|
+systematically over-selects virtuals: A' returns 1 occupied of 3 and A"
+returns **0** of 2, giving nel = 2 instead of 6. Energy distance is not the
+right metric; position relative to each irrep's own frontier is.
+
+Three cautions on the derivation.
+
+It assumes the active window is the frontier set in each irrep, which is the
+usual construction but not a guarantee — a space that deliberately reaches down
+to a lower sigma orbital breaks it, and so does one that reaches *up* to a
+diffuse acceptor, which sits far above LUMO rather than at the frontier (see
+rule G).
+
+`NormalPrint` truncates the orbital listing, and by more than "may not cover a
+large one" — measured, **vinyl printed 46 MOs of a 161-function basis**. Worse,
+the truncation window is *method-dependent*: UHF and ROHF on the same molecule
+and basis reported different per-irrep MO counts, which is impossible for a
+quantity symmetry and basis fix completely, so at most one could have been
+right and in fact neither was. Use `! LargePrint` whenever the per-irrep
+frontier structure matters; it prints the full space (vinyl: 161 = the basis
+dimension, A':133 A":28) and the character table with irrep indices besides.
+
+And an **open-shell SCF under `! UseSym` may not be reproducible at all.**
+Inputs differing *only* by `NormalPrint` vs `LargePrint` — a pure
+output-verbosity keyword that cannot change physics — gave total energies up to
+**83.58 Eh apart** on 5 of 7 open-shell molecules, every one of them reporting
+`SCF CONVERGED`. The symmetry-constrained solutions are not unique and the run
+settles into different ones. Do not ground a decision on such a run without
+reproducing it first, and prefer to report the molecule as underived.
 
 **Do not infer a missing parameter by fitting it to reference energies.**
 Scanning candidate `nel` values and keeping whichever best reproduced a
@@ -1405,7 +1476,22 @@ pre-stated stopping point decide, not the first sample that looks conclusive.
 - Never delete a `.gbw` file that a running or future attempt might need
   as `moinp`.
 - Never change `nel`/`norb`/`mult`/`nroots` and orbital rotations in the
-  same attempt — isolate variables.
+  same attempt — isolate variables. **This applies to diagnostic and probe
+  runs too, not just chemistry attempts.** Changing the SCF type and adding a
+  convergence keyword together cost three rounds here of not knowing which one
+  had caused what, on a helper calculation whose only job was to label
+  orbitals. Infrastructure debugging deserves the same discipline as the
+  ladder.
+- **Never accept a calculation on a sanity check that cannot fail.** A probe
+  was validated on orbital *counts* — 161 MOs matching the basis dimension, 15
+  electrons matching the molecule — and passed, while its total energies were
+  **positive** (+18.81 Eh for CN, a bound molecule): the SCF had collapsed and
+  the counts could not see it, because counts are fixed by the basis and the
+  formula, not by the solution. Check a **total energy** against something
+  already known — a converged run for the same molecule, or simply the sign —
+  before trusting any derived quantity. It is one line and it catches whole
+  classes of silent failure, the same way "check the ground state comes out
+  lowest" does when scoring.
 - Never restart the attempt counter or re-run an already-`converged`
   molecule without being asked.
 - **Never solve an enlarged active space from a fresh guess when converged
