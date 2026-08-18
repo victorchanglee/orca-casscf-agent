@@ -785,7 +785,11 @@ several times an organic's roots, and that is physics, not slack.
   its own active space if they need one, and take each state from the narrowest
   window that contains it. Splitting a degenerate manifold across two jobs is
   the one case where this is wrong — keep a manifold whole and split between
-  manifolds.
+  manifolds. **With symmetry on this needs care**: orbitals and states are
+  handled only in D2h and its subgroups, so a manifold that is degenerate in
+  the true group (a T2g set in Oh, an E level) is spread over several subgroup
+  irreps. Keeping it whole then means requesting roots in each of those irreps
+  in the same job — see "Symmetry".
 
 **A molecule is not the unit of work.** This ladder assumes one molecule ->
 one active space -> one state-average -> converged, and `state.json` encodes
@@ -1150,6 +1154,42 @@ way, and the mismatch surfaces later as a scoring problem that no amount of
 clever pairing fixes. Requesting the same NUMBER of states is not requesting
 the same states.
 
+**It rewrites the geometry, which is a CONTROL.** `! UseSym` does not merely
+observe symmetry: manual 2.19 says ORCA "reorient[s] and center[s] the molecule"
+and will "replace the input structure by a geometry that corresponds exactly to
+this point group and which minimizes the sum of square distances between the
+atoms of both structures". The geometry is held fixed across a sweep precisely
+so a residual measures the active space and not the structure (see "Answers
+versus controls"), so silently symmetrising it breaks that. Reorientation and
+centring are harmless — the energy is invariant — but the *idealisation* is
+not. If a run uses symmetry, say so in the notes, and do not compare its
+energies against symmetry-free runs of the same molecule as though the
+structures were identical.
+
+**Only D2h and its subgroups are supported for orbitals and states.** The full
+point group is used for geometry cleanup, but manual 2.19 is explicit that "for
+all other purposes such as the construction of symmetry-adapted molecular
+orbitals or to describe electronic states, only D2h and subgroups are currently
+supported"; anything higher is silently reduced. This matters most where
+symmetry would help most: an octahedral or tetrahedral complex is handled in a
+D2h subgroup, so a genuinely degenerate manifold — a T2g set in Oh, an E level
+— appears as SEVERAL subgroup irreps rather than one. Keeping a degenerate
+manifold whole (see rule E) then means requesting roots in *each* component
+irrep, and a per-irrep root count is no longer a per-manifold root count. Check
+the reduced group ORCA reports before assuming an irrep corresponds to a
+physical degeneracy.
+
+**Detection is threshold-dependent and fails quietly.** `SymThresh` defaults to
+1e-4 Bohr, and coordinates carrying ordinary optimisation noise can fall below
+the expected group — the manual's own example finds Ci for a structure that is
+really D3d. The failure is silent: you get a valid calculation in the wrong
+group. Always check the reported point group against what the molecule should
+have, and raise `%Sym SymThresh 1.0e-2 End` if it is too low. Do not raise it
+far: too large a threshold makes the detector treat distinct distances as equal
+and it fails differently (the manual works through an SF6 case).
+
+Also note `l <= 8` is enforced while symmetry is in use.
+
 **Enabling it changes the calculation, not just the output.** Manual 3.13: with
 `! UseSym` "each multiplicity block must have an irreducible representation
 assigned ... (mandatory!)". So `nroots 4` stops meaning "the 4 lowest states of
@@ -1158,6 +1198,25 @@ irrep" — states of other irreps are then not computed at all, and reaching the
 takes another block or another calculation. The template ties the two together:
 setting `irreps` emits both `! UseSym` and the `irrep` list, so symmetry cannot
 be switched on without saying which states are wanted.
+
+**Several irreps can share one job.** The manual documents `irrep` as one index
+per multiplicity block but never shows a multiplicity repeated across irreps.
+It works — verified here, not assumed:
+
+```
+%casscf mult 1,1   irrep 0,1   nroots 2,2 end
+  -> CAS-SCF STATES FOR BLOCK 0 MULT= 1 IRREP= A' NROOTS= 2
+     CAS-SCF STATES FOR BLOCK 1 MULT= 1 IRREP= A" NROOTS= 2
+```
+
+So "a few roots in every irrep" is available in a single calculation, which is
+what makes symmetry usable without knowing the target irreps in advance: it
+buys the labels without the risk of silently omitting the states you wanted.
+
+ORCA also reports how it partitions the active space by irrep —
+`Irrep A' ... #(active)=3` / `Irrep A" ... #(active)=2` — so a published
+per-irrep active-space breakdown can be checked against what was actually run
+rather than inferred.
 
 **It also hides information the ladder needs.** `! UseSym` (manual 3.13)
 auto-detects the point group and prints an `Irrep` column beside every orbital
