@@ -724,12 +724,41 @@ windows was closer to the reference on 60% of them (MedAE 0.215 vs 0.278).
 State-averaging over many roots makes the orbitals a compromise that suits no
 single state well.
 
-→ Past 5 roots in one block, the answer is **another calculation**, not a
-  wider one: run a second job whose window covers the higher states, with its
-  own active space if they need one, and take each state from the narrowest
-  window that contains it. QUEST reaches even Rydberg states this way —
-  acetone's n->3s and n->3pz come from a dedicated CAS(6,7) averaged over 3
-  roots, not from one wide window covering everything.
+**The cap is element-dependent, and the QUEST numbers above are main-group
+only.** QUEST contains light organics exclusively, so a flat cap read off it
+would be badly wrong for a metal. `literature.csv` (2974 rows, parsing
+`nroots_per_mult`, gross prose outliers excluded) gives:
+
+| system | n | median roots | p75 | p90 |
+| --- | --- | --- | --- | --- |
+| main group / organic | 408 | **6** | 10 | 15 |
+| transition metal | 157 | **25** | 45 | 84 |
+| f-block | 136 | **21** | 27 | 70 |
+
+A transition metal wants roughly **four times** the roots of an organic, and
+the f-block tail is far longer still — `[Dy(hfac)3(L)]` is state-averaged over
+"21 sextets, 224 quadruplets and 300 of 490 doublets".
+
+**The distinction is not "how many roots" but WHY.** Averaging over a group of
+near-degenerate states is *required*: a d- or f-manifold's multiplets are
+close-lying and mutually coupled, and truncating one mid-way biases every
+state in it — the same argument that motivates padding `nroots` at sizing
+time. Averaging over well-separated states is what dilutes, because the
+orbitals become a compromise across states that have no reason to share them.
+An organic's low-lying states are few and well spaced, so its state-average
+should be small; a lanthanide's are dense and degenerate, so its must not be.
+
+→ Past the cap for the system at hand — **5 for a main-group molecule with no
+  metal centre, and NOT below the literature median for a metal (~25 for a
+  transition metal, ~21 and often whole manifolds for the f-block)** — the
+  answer is **another calculation**, not a wider one: run a second job whose
+  window covers the higher states, with its own active space if they need one,
+  and take each state from the narrowest window that contains it. Splitting a
+  degenerate manifold across two jobs is the one case where this is wrong;
+  keep a manifold whole and split between manifolds. QUEST reaches even
+  Rydberg states this way — acetone's n->3s and n->3pz come from a dedicated
+  CAS(6,7) averaged over 3 roots, not from one wide window covering
+  everything.
 
 **A molecule is not the unit of work.** This ladder assumes one molecule ->
 one active space -> one state-average -> converged, and `state.json` encodes
