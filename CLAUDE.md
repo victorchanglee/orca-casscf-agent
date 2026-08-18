@@ -1430,6 +1430,23 @@ to a lower sigma orbital breaks it, and so does one that reaches *up* to a
 diffuse acceptor, which sits far above LUMO rather than at the frontier (see
 rule G).
 
+**Subtract any diffuse orbital from the irrep's count BEFORE interleaving.** The
+upward case is not merely a caveat, it is a systematic one-directional error, and
+it is the common one because a space quoted for a Rydberg state contains a
+diffuse acceptor by construction. A diffuse orbital is unoccupied in the ground
+state; occupied-first interleaving hands it an occupied slot anyway, so the count
+comes out too high by exactly 2 electrons per diffuse orbital, never too low.
+The misses concentrate on odd per-irrep counts, where occupied-first is what puts
+the extra orbital on the occupied side.
+
+So: decide which orbitals are diffuse first, drop them from their irrep's count,
+interleave over the valence remainder, and add nothing for them. Which irrep the
+acceptor belongs to follows from the state label with no calculation at all — in
+an abelian group `Gamma_acceptor = Gamma_state (x) Gamma_donor`, and for a 3s
+acceptor it is exactly the totally symmetric irrep, since 3s is totally symmetric
+by definition. Rule G's identification serves the same purpose when the label
+does not name the character.
+
 `NormalPrint` truncates the orbital listing, and by more than "may not cover a
 large one" — measured, **vinyl printed 46 MOs of a 161-function basis**. Worse,
 the truncation window is *method-dependent*: UHF and ROHF on the same molecule
