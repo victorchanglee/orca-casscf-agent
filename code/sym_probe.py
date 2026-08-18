@@ -5,12 +5,19 @@ a threshold between an sp hybrid (~50% p) and an s-dominated contaminant
 (~12%), and leaves a delocalised orbital's "dominant atom" decided by a few
 tenths of a percent of numerical noise. A point group answers both directly.
 
-The important property of this probe is that it is DIAGNOSTIC ONLY. It reads a
-converged .gbw, does no iterations (`! UseSym NoIter`), and writes nothing into
-the production input. Constraining a CASSCF to an irrep is a separate decision
-with a hard failure mode -- pick the wrong irrep and the target states are
-never computed at all -- whereas this cannot change any result, only describe
-it. Costs a couple of minutes per molecule.
+This probe is DIAGNOSTIC ONLY in the sense that matters: it reads a converged
+.gbw, does no iterations, and writes nothing into any production input.
+Constraining a CASSCF to an irrep is a separate decision with a hard failure
+mode -- pick the wrong irrep and the target states are never computed at all.
+
+It is NOT, however, free of side effects on what it describes. `! UseSym`
+reorients, centres and *idealises* the geometry to match the detected point
+group (manual 2.19), so the orbitals labelled here belong to the symmetrised
+structure, not byte-for-byte to the input one. For labelling sigma vs pi that
+is immaterial. Do not reuse these orbital energies as if they came from the
+production geometry, and check `point_group` against what the molecule should
+have -- SymThresh defaults to 1e-4 Bohr and ordinary coordinate noise silently
+yields a lower group.
 
 Writes runs/<mol>/orbital_irreps.json:
     {"point_group": "Cs",

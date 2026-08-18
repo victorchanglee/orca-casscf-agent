@@ -720,6 +720,14 @@ system): gaps of 0.000 and 0.002 eV, six expansions, budget exhausted with
 every attempt converging cleanly. Not a misfire — each check was locally
 correct — but the heuristic's assumption that a stopping point exists above
 the states you want does not hold there.
+**Under symmetry this check changes meaning.** With `! UseSym` the roots in a
+block are the lowest of that multiplicity *and that irrep*, so the gap at the
+top of the window is a gap within one irrep. A small gap there says nothing
+about states of other irreps, and a large one does not mean the window is
+complete — the next state overall may sit in a different block entirely. Judge
+the window per irrep, and reach other irreps by adding blocks rather than by
+widening this one.
+
 → Request one more root for *that multiplicity only* (`nroots` is a
   comma-parallel list to `mults`; bump just its entry) and resubmit —
   continuing from the same converged `.gbw`, unlike the orbital-count half of
