@@ -704,6 +704,42 @@ the states you want does not hold there.
   the same attempt, the orbital-boundary fix above takes priority — one
   change per attempt still applies.
 
+**Cap the state-average at 5, and SPLIT rather than widen beyond it.** This
+sub-check has no upper bound as written, and following it drove molecules to
+13-18 roots. Compared against QUEST's own protocol (`questdb.csv`), that is
+the single largest systematic deviation in this agent's setup:
+
+| | this agent | QUEST |
+| --- | --- | --- |
+| total roots per molecule, median | **8** | **3** |
+| molecules requesting more roots than QUEST's largest single state-average | **40 of 44** | — |
+
+Meanwhile the *active space* is not systematically wrong: our final `norb`
+lands inside QUEST's own range of spaces on 20 of 44 molecules, above on 11
+and below on 13. So the orbital half of rule E is working and the root half
+is not — do not "fix" the space when the window is the problem.
+
+The cost is measured, not assumed: over 58 paired states the narrower of two
+windows was closer to the reference on 60% of them (MedAE 0.215 vs 0.278).
+State-averaging over many roots makes the orbitals a compromise that suits no
+single state well.
+
+→ Past 5 roots in one block, the answer is **another calculation**, not a
+  wider one: run a second job whose window covers the higher states, with its
+  own active space if they need one, and take each state from the narrowest
+  window that contains it. QUEST reaches even Rydberg states this way —
+  acetone's n->3s and n->3pz come from a dedicated CAS(6,7) averaged over 3
+  roots, not from one wide window covering everything.
+
+**A molecule is not the unit of work.** This ladder assumes one molecule ->
+one active space -> one state-average -> converged, and `state.json` encodes
+that. QUEST assumes the opposite: acetone alone uses four spaces (norb 4, 5, 6
+and 7), each averaged over 2-3 roots and each tailored to the states it
+targets. Where a molecule's states genuinely want different spaces, running
+them as separate calculations is the better protocol and is cheaper — those
+jobs have a median CI dimension of ~1200 determinants against the millions a
+single all-purpose space costs.
+
 **F. Converged, but state ordering or relative energies disagree
 sharply with `literature.csv`** (see cross-check below)
 → Don't silently accept. Flag `needs_review` with the specific
@@ -775,14 +811,23 @@ root came back `1A`. It gives no ordering for a triplet block.
 
   | quantity | value | evidence |
   | --- | --- | --- |
-  | orbitals added | **≥ 6** | +1 populated 0/8 runs; +4 only 9/18; +5 3/3; +6 5/5 |
+  | orbitals added | **≥ 5** | +1 populated 0/8 blocks; +2 1/3; +3 5/9; +4 5/6; **+5 10/10**; +6 5/7 |
   | CI dimension | **≤ 500 k** | `alch2` at CAS(9,16) = 7.9 M failed at every `%maxcore` |
   | extra roots, non-ground block | **+3** | MCRPA orders singlets only; a triplet manifold is denser, and `acetaldehyde` m3 returned 0 Rydberg states at the singlet count |
 
-  The first of those was itself recalibrated: 4 looked sufficient on 8 runs and
-  turned out to be a coin flip on 18. When the CI cap and the orbital count
-  conflict, the cap wins and the molecule is recorded as reduced coverage —
-  a declared resource limit, not a chemistry judgement.
+  **Count only blocks that have Rydberg states to find.** A first pass at this
+  threshold scored every finished run, and a block whose molecule simply has no
+  low-lying Rydberg states reports zero — correctly — and looked identical to a
+  failure. That contaminated denominator made +4 look like a coin flip (9/18)
+  and prompted a re-run of the "failures" at +6, all five of which were blocks
+  with no Rydberg references at all. Restricted to blocks that do have them the
+  trend is monotonic and +5 is perfect, which is where the threshold sits.
+  Distinguishing "found nothing" from "there was nothing to find" is the whole
+  content of this calibration.
+
+  When the CI cap and the orbital count conflict, the cap wins and the molecule
+  is recorded as reduced coverage — a declared resource limit, not a chemistry
+  judgement.
 
 → **Declare the diffuse orbitals so D leaves them alone.** Set
   `diffuse_active_orbitals` in `state.json` to the MO indices deliberately
@@ -793,6 +838,19 @@ root came back `1A`. It gives no ordering for a triplet block.
   check". E's `INERT_AFTER_EXPANSION_NOON` revert must skip them too: a
   declared diffuse orbital at NOON ≈ 0 is the expected outcome, not a
   passenger.
+
+**A tailored space may be simpler than all of this.** The machinery above --
+MCRPA identification, multi-acceptor unions, a minimum orbital count, a CI cap
+-- exists because it tries to make ONE wide active space serve valence and
+Rydberg states together. QUEST does not: acetone's n->3s and n->3pz come from
+a dedicated CAS(6,7) state-averaged over 3 roots, one orbital larger than the
+CAS(6,6) it uses for the valence n->pi*. If the molecule's states are being
+run as separate calculations (see rule E's split), the Rydberg action collapses
+to "add the diffuse orbital, average over 2-3 roots" and most of this rule is
+unnecessary. The identification step is still needed when running blind --
+QUEST knows which orbital to add and a blind agent does not -- but the action
+it feeds should be the smallest space that holds the target states, not the
+largest the CI cap allows.
 
 **Verify by character before believing any of it.** A run has only produced a
 Rydberg state if some state's dominant CI configuration actually occupies one
@@ -1024,6 +1082,50 @@ All three persist across attempts (unlike one-shot `rotate_pairs`) — clear
 them in `state.json` when no longer wanted. The ladder still governs *when*
 to act and one-change-at-a-time still applies; the manual only widens
 *which* change is available within a category.
+
+## Symmetry: `! UseSym`
+
+The template runs without a point group, and that costs more than it saves.
+
+**It makes state selection blind.** Asking for `nroots 3` returns the three
+lowest roots of that multiplicity, whichever they are. A reference that
+specifies its states by irrep — QUEST records `state_average_irreps` such as
+`(1,0,0,2)`, meaning one root in a1 and two in a2 — cannot be matched that
+way, and the mismatch surfaces later as a scoring problem that no amount of
+clever pairing fixes. Requesting the same NUMBER of states is not requesting
+the same states.
+
+**It also hides information the ladder needs.** `! UseSym` (manual 3.13)
+auto-detects the point group and prints an `Irrep` column beside every orbital
+in `ORBITAL ENERGIES`:
+
+```
+  NO   OCC          E(Eh)            E(eV)    Irrep
+   4   2.0000      -0.799116       -21.7451    5-A'
+```
+
+That turns several judgement calls into measurements. In particular it is how
+an active-electron count is recovered when a reference gives the orbital count
+but not the electrons: for each irrep take the *n* orbitals closest to the
+HOMO-LUMO midpoint and count how many are occupied; `nel` is twice that.
+Verified on acetaldehyde, whose QUEST space is `(3,2)` over `a',a"` — A' gives
+2 occupied of 3, A" gives 1 of 2 (pi, pi*), so nel = 6 and the space is
+CAS(6,5), reproducing the literature value.
+
+Two cautions on that derivation. It assumes the active window is the frontier
+set in each irrep, which is the usual construction but not a guarantee — a
+space that deliberately reaches down to a lower sigma orbital breaks it. And
+`NormalPrint` truncates the orbital listing near the frontier, which suffices
+for ordinary spaces but may not cover a large one; check the listing extends
+past the window before trusting it.
+
+**Do not infer a missing parameter by fitting it to reference energies.**
+Scanning candidate `nel` values and keeping whichever best reproduced a
+published CASSCF number looked like it worked -- median error fell from 1.03
+to 0.26 eV -- and was overfitting: 30 of 43 molecules had only two or fewer
+reference values constraining a choice among 5-8 candidates, and the winners
+included CAS(2,8) for benzene, whose pi system holds six electrons. A
+parameter derived from structure is worth more than one fitted to answers.
 
 ## Scoring a finished sweep against the benchmark
 

@@ -2,9 +2,11 @@
 # was reconciled against. Each is a full tree with its own runs/ (GBs), and
 # their results/audit trails live on this filesystem only.
 #   no_target/   blind sweep (the benchmark arm)
+#   target/      target-informed arm (state counts consulted)
 #   target_full/ full-knowledge (oracle) arm
 #   no_rules/    ladder-ablation arm
 no_target/
+target/
 target_full/
 no_rules/
 
