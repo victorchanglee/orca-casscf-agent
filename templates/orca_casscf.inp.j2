@@ -17,8 +17,22 @@
   Context keys: nel, norb, mults, nroots, xyz_filename are required (the
   caller validates them). Everything else is optional -- orchestrator drops
   None values so `| default(...)` and bare `{% if %}` apply.
+
+  `irreps` is the symmetry switch: setting it turns on `! UseSym` AND emits the
+  mandatory `irrep` list. Leave it unset for a symmetry-free run. It is one
+  index per multiplicity block, comma-parallel to `mults`/`nroots`.
 -#}
-! {{ rel_method | default("DKH") }} {{ basis | default("cc-pVTZ-DK") }} AutoAux RIJCOSX NormalPrint DEFGRID2 TightSCF {{ extra_convergence_keywords | default("SlowConv") }}
+{#- UseSym is emitted ONLY when `irreps` is also set. Manual 3.13: with
+    symmetry enabled "each multiplicity block must have an irreducible
+    representation assigned ... (mandatory!)", so `! UseSym` without an
+    `irrep` list in %casscf below is an invalid input, not a milder request.
+    Guarding the two together makes that combination unrepresentable rather
+    than a runtime error. Note what symmetry CHANGES: `nroots 4` stops meaning
+    "the 4 lowest states of this multiplicity" and becomes "the 4 lowest of
+    this multiplicity AND this irrep" -- so states of other irreps are no
+    longer computed at all, and reaching them needs another block or another
+    calculation. -#}
+! {{ rel_method | default("DKH") }} {{ basis | default("cc-pVTZ-DK") }} AutoAux RIJCOSX NormalPrint DEFGRID2 TightSCF {{ extra_convergence_keywords | default("SlowConv") }}{% if irreps %} UseSym{% endif %}
 {% if do_nevpt2 | default(true) %}
 {# Simple input spells these with a HYPHEN; the %casscf PTMethod form uses
     an UNDERSCORE (manual 3.16 "A simple Example" -- the manual calls the
@@ -64,6 +78,12 @@ end
 nel {{ nel }}
 norb {{ norb }}
 mult {{ mults }}
+{% if irreps %}
+{# Mandatory whenever UseSym is on (manual 3.13): one irrep index per
+    multiplicity block, comma-parallel to `mults` and `nroots`. The indices are
+    printed in the ORCA output for the detected point group. #}
+irrep {{ irreps }}
+{% endif %}
 nroots {{ nroots }}
 maxiter {{ casscf_maxiter | default(500) }}
 {# TightSCF on the simple-input line also tightens CASSCF's convergence

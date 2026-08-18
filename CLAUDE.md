@@ -567,7 +567,12 @@ either empty just skips that one dimension of the check:
 
 - `expected_active_shells` — AO shell types (`s`/`p`/`d`/`f`, not
   `px`/`py`/`pz`) the space's orbitals should carry, e.g. `["p"]` for a
-  pure-π conjugated system.
+  pure-π conjugated system. **Largely superseded where symmetry is available**:
+  this field exists because element weight cannot see angular character, and an
+  irrep says it exactly. Set `irreps` in the run (which turns on `! UseSym`) and
+  a π space is defined by being the out-of-plane irrep rather than by an AO
+  shell label. Keep this field for C1 molecules, where no irrep distinguishes
+  anything.
 - `expected_active_atoms` — 0-indexed atom numbers (ORCA's own LOEWDIN
   numbering, matching the `.xyz` file's atom order) the space's orbitals
   should be built from.
@@ -603,7 +608,14 @@ perfectly good π orbital and rotate it out.
 
 Element and shell are immune to this — every row is `C` and every row is
 `pz`, so the dominant pick doesn't matter. Only the atom dimension is
-sensitive. So:
+sensitive.
+
+**And the sensitivity is a symmetry problem in disguise.** The six ring carbons
+are equivalent *by symmetry*; asking which one "dominates" a delocalised π
+orbital is asking a question with no answer, which is why 0.4% of numerical
+noise decides it. With `! UseSym` the orbital carries a well-defined irrep
+while its dominant atom remains meaningless, so the irrep is the thing to check
+and the atom is not. Prefer it wherever the molecule has usable symmetry. So:
 
 - Declare **every** atom the space's orbitals are genuinely delocalized
   over, never a subset of a conjugated system.
@@ -1137,6 +1149,15 @@ specifies its states by irrep — QUEST records `state_average_irreps` such as
 way, and the mismatch surfaces later as a scoring problem that no amount of
 clever pairing fixes. Requesting the same NUMBER of states is not requesting
 the same states.
+
+**Enabling it changes the calculation, not just the output.** Manual 3.13: with
+`! UseSym` "each multiplicity block must have an irreducible representation
+assigned ... (mandatory!)". So `nroots 4` stops meaning "the 4 lowest states of
+this multiplicity" and becomes "the 4 lowest of this multiplicity AND this
+irrep" — states of other irreps are then not computed at all, and reaching them
+takes another block or another calculation. The template ties the two together:
+setting `irreps` emits both `! UseSym` and the `irrep` list, so symmetry cannot
+be switched on without saying which states are wanted.
 
 **It also hides information the ladder needs.** `! UseSym` (manual 3.13)
 auto-detects the point group and prints an `Irrep` column beside every orbital
