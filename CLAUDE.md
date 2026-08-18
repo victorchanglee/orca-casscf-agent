@@ -677,15 +677,15 @@ gap between that root and the one just below it is under
 inside a near-degenerate manifold rather than after it.
 
 The threshold was 0.05 eV — the quasi-degenerate/vibronic scale, chosen by
-analogy and flagged as unchecked. It now has a sweep behind it: an external
-benchmark of the session-2 QUEST run against QUEST's own CASSCF references
-found the top root of each SA window scoring far worse than the rest
-(MedAE 0.92 eV over n=80, vs 0.48 eV over n=246 for every lower root), and
-51 of 123 (molecule, multiplicity) blocks requesting *fewer* roots than
-QUEST tabulates for that block — pyrazine's singlet block asked for 3
-against 12. Both are what an under-sized root window predicts, and 0.05 eV
-was letting nearly all of them through. Widened to 0.3 eV, still well under
+analogy and flagged as unchecked. It now has a validation sweep behind it: the
+top root of each state-averaged window scored roughly twice as badly as every
+root below it, which is what an under-sized window predicts, and 0.05 eV was
+letting nearly all such cases through. Widened to 0.3 eV, still well under
 typical valence excitation spacing.
+
+(Per-molecule figures from that sweep are deliberately not reproduced here.
+This file is read while deciding, so a state count quoted for a named molecule
+would hand the agent an answer it is supposed to derive — see "Databases".)
 
 **Bare atoms are a known weak spot for this check.** With no point-group
 symmetry in the template, an isolated atom's degenerate p/d/f manifolds and
@@ -704,70 +704,72 @@ the states you want does not hold there.
   the same attempt, the orbital-boundary fix above takes priority — one
   change per attempt still applies.
 
-**Cap the state-average at 5, and SPLIT rather than widen beyond it.** This
-sub-check has no upper bound as written, and following it drove molecules to
-13-18 roots. Compared against QUEST's own protocol (`questdb.csv`), that is
-the single largest systematic deviation in this agent's setup:
+**Bound the state-average, and SPLIT rather than widen past the bound.** This
+sub-check has no upper bound as written, and following it mechanically drives
+molecules to 13-18 roots. A wide state-average is not free: the orbitals become
+a compromise across every state in it. Measured on this sweep over 58 paired
+states, the narrower of two windows was closer to the reference on 60% of them
+(MedAE 0.215 vs 0.278 eV).
 
-| | this agent | QUEST |
-| --- | --- | --- |
-| total roots per molecule, median | **8** | **3** |
-| molecules requesting more roots than QUEST's largest single state-average | **40 of 44** | — |
+**Two different things look like "more roots" and only one is harmful.**
 
-Meanwhile the *active space* is not systematically wrong: our final `norb`
-lands inside QUEST's own range of spaces on 20 of 44 molecules, above on 11
-and below on 13. So the orbital half of rule E is working and the root half
-is not — do not "fix" the space when the window is the problem.
+- *Averaging over near-degenerate states is required.* Truncating a multiplet
+  mid-way biases every state in it — the same argument that motivates padding
+  `nroots` at sizing time. A dense d- or f-manifold must be averaged whole.
+- *Averaging over well-separated states dilutes*, because the orbitals are then
+  a compromise across states that have no reason to share them.
 
-The cost is measured, not assumed: over 58 paired states the narrower of two
-windows was closer to the reference on 60% of them (MedAE 0.215 vs 0.278).
-State-averaging over many roots makes the orbitals a compromise that suits no
-single state well.
+So the question is never "how many roots is too many" but **"are these states
+degenerate with each other?"** Keep a degenerate group together whatever its
+size; do not pool groups that are well separated.
 
-**The cap is element-dependent, and the QUEST numbers above are main-group
-only.** QUEST contains light organics exclusively, so a flat cap read off it
-would be badly wrong for a metal. `literature.csv` (2974 rows, parsing
-`nroots_per_mult`, gross prose outliers excluded) gives:
+**Get the bound from `literature.csv`, not from a constant.** The right number
+is a property of the system, and a value that suits a closed-shell organic is
+wrong for a metal by a large factor. `propose()` already prints
+`nroots_per_mult` for the candidate rows; read it for the entries you cite in
+`grounded_in` and for comparable systems (same `metal_center`, similar
+`d_electron_count`), and let their range set the ceiling. Sanity figures from
+the database as it stands — recompute rather than trusting these, the file
+grows:
 
-| system | n | median roots | p75 | p90 |
-| --- | --- | --- | --- | --- |
-| main group / organic | 408 | **6** | 10 | 15 |
-| transition metal | 157 | **25** | 45 | 84 |
-| f-block | 136 | **21** | 27 | 70 |
+```
+python - <<'EOF'
+import csv, re, statistics, collections
+rows = list(csv.DictReader(open("database/literature.csv")))
+def roots(r):
+    n = [int(x) for x in re.findall(r"\d+", r.get("nroots_per_mult", "") or "")]
+    return sum(n) if n else None
+g = collections.defaultdict(list)
+for r in rows:
+    t = roots(r)
+    if t and t <= 200:                      # drop prose-parse artifacts
+        g[(r.get("metal_center") or "none").strip()].append(t)
+for k, v in sorted(g.items(), key=lambda kv: -len(kv[1]))[:12]:
+    v = sorted(v)
+    print(f"{k:8s} n={len(v):4d} median={statistics.median(v):5.0f} p75={v[int(.75*len(v))-1]}")
+EOF
+```
 
-A transition metal wants roughly **four times** the roots of an organic, and
-the f-block tail is far longer still — `[Dy(hfac)3(L)]` is state-averaged over
-"21 sextets, 224 quadruplets and 300 of 490 doublets".
+At the time of writing that gives a median of ~6 total roots for systems with
+no metal centre (p75 10), ~25 for a transition metal (p75 45), and ~21 for the
+f-block, whose tail runs much further — one dysprosium entry is state-averaged
+over "21 sextets, 224 quadruplets and 300 of 490 doublets". A metal wants
+several times an organic's roots, and that is physics, not slack.
 
-**The distinction is not "how many roots" but WHY.** Averaging over a group of
-near-degenerate states is *required*: a d- or f-manifold's multiplets are
-close-lying and mutually coupled, and truncating one mid-way biases every
-state in it — the same argument that motivates padding `nroots` at sizing
-time. Averaging over well-separated states is what dilutes, because the
-orbitals become a compromise across states that have no reason to share them.
-An organic's low-lying states are few and well spaced, so its state-average
-should be small; a lanthanide's are dense and degenerate, so its must not be.
-
-→ Past the cap for the system at hand — **5 for a main-group molecule with no
-  metal centre, and NOT below the literature median for a metal (~25 for a
-  transition metal, ~21 and often whole manifolds for the f-block)** — the
-  answer is **another calculation**, not a wider one: run a second job whose
-  window covers the higher states, with its own active space if they need one,
-  and take each state from the narrowest window that contains it. Splitting a
-  degenerate manifold across two jobs is the one case where this is wrong;
-  keep a manifold whole and split between manifolds. QUEST reaches even
-  Rydberg states this way — acetone's n->3s and n->3pz come from a dedicated
-  CAS(6,7) averaged over 3 roots, not from one wide window covering
-  everything.
+→ Past the bound for the system at hand, the answer is **another calculation**,
+  not a wider one: run a second job whose window covers the higher states, with
+  its own active space if they need one, and take each state from the narrowest
+  window that contains it. Splitting a degenerate manifold across two jobs is
+  the one case where this is wrong — keep a manifold whole and split between
+  manifolds.
 
 **A molecule is not the unit of work.** This ladder assumes one molecule ->
 one active space -> one state-average -> converged, and `state.json` encodes
-that. QUEST assumes the opposite: acetone alone uses four spaces (norb 4, 5, 6
-and 7), each averaged over 2-3 roots and each tailored to the states it
-targets. Where a molecule's states genuinely want different spaces, running
-them as separate calculations is the better protocol and is cheaper — those
-jobs have a median CI dimension of ~1200 determinants against the millions a
-single all-purpose space costs.
+that. Where a molecule's states genuinely want different spaces — a valence
+n->pi* and a diffuse state are not well served by the same orbitals — running
+them as separate calculations is both more accurate and cheaper, since several
+small CI problems cost far less than one that must cover everything. Prefer the
+smallest space and window that hold the states you are after, and repeat.
 
 **F. Converged, but state ordering or relative energies disagree
 sharply with `literature.csv`** (see cross-check below)
@@ -779,8 +781,8 @@ sharply with `literature.csv`** (see cross-check below)
 be told to go get them.**
 
 Rules A–F are structurally incapable of producing a Rydberg state. This was
-measured, not suspected: of 362 QUEST reference states for the 2026-08 sweep,
-**87 (24%) are Rydberg, and the sweep computed zero of them.** The cause is
+measured, not suspected: on a 2026-08 validation sweep, roughly a quarter of
+the reference states were Rydberg and **the sweep computed none of them.** The cause is
 not that they are hard — it is that they are one orbital outside the window
 and invisible to every test here. Taking each molecule's converged active
 window `lo–hi` and asking where its lowest diffuse orbital sits, the answer
@@ -871,15 +873,15 @@ root came back `1A`. It gives no ordering for a triplet block.
 **A tailored space may be simpler than all of this.** The machinery above --
 MCRPA identification, multi-acceptor unions, a minimum orbital count, a CI cap
 -- exists because it tries to make ONE wide active space serve valence and
-Rydberg states together. QUEST does not: acetone's n->3s and n->3pz come from
-a dedicated CAS(6,7) state-averaged over 3 roots, one orbital larger than the
-CAS(6,6) it uses for the valence n->pi*. If the molecule's states are being
+Rydberg states together. A dedicated calculation need not: a space one orbital
+larger than the valence one, averaged over a couple of roots, can carry the
+lowest Rydberg states on its own. If the molecule's states are being
 run as separate calculations (see rule E's split), the Rydberg action collapses
 to "add the diffuse orbital, average over 2-3 roots" and most of this rule is
-unnecessary. The identification step is still needed when running blind --
-QUEST knows which orbital to add and a blind agent does not -- but the action
-it feeds should be the smallest space that holds the target states, not the
-largest the CI cap allows.
+unnecessary. The identification step is still needed regardless -- a published
+space may simply name the diffuse orbital, whereas an agent deriving its own
+space has to find it -- but the action it feeds should be the smallest space
+that holds the target states, not the largest the CI cap allows.
 
 **Verify by character before believing any of it.** A run has only produced a
 Rydberg state if some state's dominant CI configuration actually occupies one
