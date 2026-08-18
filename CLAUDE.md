@@ -958,6 +958,49 @@ against a 6.644 reference.
 Also note MCRPA from a singlet reference returns **singlets only** — every
 root came back `1A`. It gives no ordering for a triplet block.
 
+**MCRPA reports no irreps, and `! UseSym` does not change that.** The
+documented `%mcrpa` option list (manual 5.8, the settings table) has no
+symmetry or irrep keyword at all, and the behaviour was checked rather than
+assumed: rerunning with `! UseSym` on — with the CASSCF block confirming
+symmetry was active by printing `IRREP= A'` — still produced states labelled
+`1A`, byte-identical to the symmetry-free run. Two of three test molecules
+additionally aborted outright. So never plan on irrep-resolved MCRPA output;
+if an irrep is needed for a state or an acceptor, it has to come from
+somewhere else.
+
+**A diffuseness measure that works on data the run already wrote.** Set
+`DoNTO true` (it costs nothing extra) and MCRPA saves the acceptor natural
+transition orbitals as `.gbw` files, one per root. Manual 5.8.3 notes NTOs are
+"independent of any unitary transformation of the molecular orbital (inactive,
+active, and virtual) sections" — which matters because it makes them immune to
+the orbital-basis mismatch between an MCRPA run (CASSCF orbitals) and any
+symmetry probe (HF orbitals at the idealised geometry), where MO index *i* in
+one is not MO index *i* in the other.
+
+Convert one with `orca_2mkl <basename> -molden` and score it on the **smallest
+Gaussian exponent** per (atom, angular momentum): the augmenting function of a
+correlation-consistent aug- basis is the lowest-exponent one, and the molden
+file lists exponents explicitly, so this needs no guessing. Measured, it
+separates cleanly:
+
+| molecule | state | diffuse weight | character |
+| --- | --- | --- | --- |
+| formaldehyde | 1 (4.27 eV) | **0.034** | n→pi\* valence |
+| formaldehyde | 3, 4, 7 | 0.84–0.97 | Rydberg |
+| acetone | 1 (4.81 eV) | **0.075** | n→pi\* valence |
+| acetone | 3, 9, 13 | 0.97–0.996 | Rydberg |
+
+**Do not score diffuseness by basis-function INDEX instead.** Weighting the
+highest-index contracted function per shell looks equivalent and is not: in an
+augmented basis the virtual space is largely *spanned* by diffuse functions, so
+index-weight over-reports badly — it flagged acetone's LUMO and 59 of 322 MOs
+as diffuse. The exponent is the physical quantity; the index is a bookkeeping
+artefact.
+
+Treat the result as a spectrum, not a label. Butadiene's lowest state lands at
+0.672 — genuinely intermediate, because its 1Bu carries real valence/Rydberg
+mixing — so a threshold will mislabel mixed states no matter where it is put.
+
 → **The action**: extend `norb` to swallow the identified acceptors (they are
   usually contiguous just above the window), or `rotate` a specific MO in when
   one lies high in the virtual manifold; raise `nroots` to reach the highest
