@@ -368,6 +368,84 @@ d-electron count for that oxidation state)
   wrong space) — never rotate orbitals from a non-converged wavefunction,
   the indices aren't trustworthy.
 
+**A rotation is meaningless without `MOREAD`, and the reason is not obvious:
+ORCA runs NO separate SCF for a CASSCF job.** The output goes
+`INITIAL GUESS: MOREAD` straight into CASSCF, with zero `SCF CONVERGED AFTER`
+lines anywhere. So `%scf rotate` acts on the *guess*, not on a converged set,
+and without `MOREAD` from a `.gbw` you have actually inspected, the indices
+`i` and `j` refer to orbitals nobody has looked at. Measured: the same rotation
+pairs applied with `MOREAD` moved the intended orbitals, and applied to a fresh
+guess moved different ones and landed in a different, worse solution. This is
+why "only from a converged `.gbw`" above is a hard requirement rather than
+good practice.
+
+**Under `! UseSym`, a rotation MUST stay within one irrep.** Orbitals are
+symmetry-adapted and stored in per-irrep blocks; swapping across blocks
+corrupts the assignment. Measured on a D2h case: all four swaps crossed irreps
+(B1u↔Ag, Au↔B2u, B3g↔B3u), the CASSCF **converged normally**, and the total
+energy came out **16.6 Eh ABOVE the corresponding HF energy** — variationally
+impossible, and the only symptom until an energy was read.
+
+The trap inside the trap: the run's per-irrep active-space counts came out
+**exactly matching the target**, precisely *because* orbitals had been moved
+between irrep blocks. A check written to confirm the space was correct
+reported the corruption as a success. So a per-irrep count is NOT evidence
+that a symmetry rotation worked; only an energy is.
+
+It follows that a rotation cannot change the per-irrep *distribution* of the
+active space at all — that distribution is fixed by which irreps the frontier
+orbitals occupy, and within-irrep swaps only reorder inside each block. If the
+space you want has a different irrep distribution than the frontier provides,
+rotation is the wrong tool; use AVAS (below), which is incompatible with
+symmetry and so must be run without it.
+
+**AVAS: construct the active space from atomic orbitals instead of permuting
+indices** (manual 3.13.7). When the *nature* of the wanted space is known —
+"the p orbitals perpendicular to a conjugated plane", "five metal d", "seven
+f" — `%scf avas` takes those target AOs (`shell`, `l`, `m_l`, `center`) and
+builds active orbitals by singular-value decomposition for maximum overlap
+with them:
+
+```
+%scf
+ avas
+  system
+   shell  2, 2
+   l      1, 1
+   m_l    0, 0
+   center 0, 1
+  end
+ end
+end
+```
+
+Nothing is swapped, so nothing crosses an irrep boundary and none of the
+hazards above apply. On a conjugated ring where index rotation had failed four
+different ways, AVAS derived the pi space unaided, with clean paired
+occupations, and reproduced an independently published excitation energy to
+three decimals.
+
+Three things travel with it, all from the manual or measured:
+
+- **"AVAS overwrites the number of active orbitals and electrons in the
+  `%casscf` block!"** `nel`/`norb` become *outputs*. That is useful — a space
+  AVAS derives independently is a genuine check on a cited one — but any
+  reasoning that assumes the requested values survived is wrong.
+- The selection threshold (singular value > 0.4 by default) decides what is
+  taken; a different threshold is a different space.
+- **AVAS cannot be combined with symmetry.** ORCA refuses outright: *"AVAS
+  cannot be used with point-group symmetry at the moment. Sorry!"* Chaining
+  does not rescue it either — AVAS orbitals fed into a later `UseSym` run were
+  discarded and the space re-derived from the frontier. So AVAS and the
+  symmetry section below are alternatives, never a combination.
+
+**Check the energy against HF before believing any of this.** A CASSCF total
+energy cannot exceed the HF energy for the same orbitals, geometry and basis
+(a wide state-average can sit marginally above; 16 Eh above is not that). It
+is one comparison, it needs no reference data, and it is the only thing that
+caught the corruption above — the convergence banner, the occupation numbers
+and the per-irrep counts all looked correct.
+
 **Which converged `.gbw` to rotate from: best, not just latest.** A molecule
 can converge to genuinely different electronic states across attempts —
 state-averaging or an intruder state locking onto the wrong root, not a
@@ -1282,6 +1360,13 @@ to act and one-change-at-a-time still applies; the manual only widens
 *which* change is available within a category.
 
 ## Symmetry: `! UseSym`
+
+**Not combinable with AVAS.** ORCA refuses: *"AVAS cannot be used with
+point-group symmetry at the moment."* Since AVAS is the reliable way to build a
+space whose per-irrep distribution differs from the frontier's (see rule D),
+choosing symmetry here means giving that up, and vice versa. Decide which of the
+two the calculation actually needs — the orbitals or the state labels — rather
+than assuming both are available.
 
 **Status: available, documented and tested — not the default.** `irreps` is
 opt-in. Leaving it unset reproduces the symmetry-free behaviour this agent has
