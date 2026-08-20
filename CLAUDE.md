@@ -589,6 +589,13 @@ one that gets worse as the space improves, is not a sizing problem and will not
 be fixed by adding orbitals. Diagnose it separately rather than folding it into
 a class average, where it cancels against the positive errors and hides both.
 
+**Check the state pairing before the chemistry.** A negative error of whole eV
+is far more often a mis-paired state than a bad space — the calculation computed
+a real state the reference does not list, and scoring handed it the reference's
+lowest entry anyway. It is the cheaper hypothesis and it is settled by reading
+the dominant CI configuration of both, so test it first; see the scoring section
+for the full form.
+
 Since `m_l` names an axis in the *frame*, build the frame to suit: rotate so the
 molecular plane normal is z (making pi `m_l 0`) and the lone-pair axis is x
 (making n `m_l +1`), then name `m_l 0` on every pi centre and `m_l +1` on the
@@ -1844,6 +1851,36 @@ and a diffuse target orbital in the term symbol), and pair only within a class
 and multiplicity. A reference with no like-character computed counterpart is
 **NOT_COMPUTED** — never matched to something else to make an error term
 smaller.
+
+**The converse matters just as much: a COMPUTED state with no reference
+counterpart must be DROPPED, not paired.** A reference set is frequently a
+curated subset rather than the full low-lying spectrum, so a correct calculation
+routinely produces states it does not list. Pair by energy order inside a class
+and your lowest computed state is assigned to the reference's lowest listed one
+— different states whenever the reference skipped anything below it. The
+signature is one-directional and unmistakable: a large **negative** error, whole
+eV rather than tenths, concentrated on the class where the reference lists the
+fewest states. It is a pairing failure, and no change to the active space will
+move it.
+
+**"Valence" is too coarse a class to pair inside.** n→π\* and π→π\* are both
+valence and are not the same state; where the reference lists only one of them,
+energy order will hand it whichever of yours happens to be lower. Sub-partition
+by the donor/acceptor character the reference names in its own term symbol. Where
+a reference specifies a state by **irrep**, the irrep is the discriminator and
+nothing else will do — an n→π\* and a π→π\* generally differ in symmetry, so
+the label settles in one step what a percentage never will. That is a reason to
+run such a molecule under symmetry (see `! UseSym`) rather than to reconstruct
+the assignment afterwards.
+
+**Classify the computed side too, by CI configuration.** A state's dominant
+configuration against the ground one gives its excitation rank directly: one
+orbital changed is a single, two is a double. Pairing a computed single against
+a doubly-excited reference is the same error as pairing across classes, and it
+is invisible unless the computed side is classified at all. Reference sets are
+disproportionately interested in doubles — they are where single-reference
+methods fail — so a molecule whose references are mostly doubles will be scored
+almost entirely on states the ladder must be checked to have actually produced.
 
 The same artifact recurs *inside* a class when coverage is partial. Computing
 only the first few states of a class and pairing them against that class's
