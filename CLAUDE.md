@@ -144,6 +144,42 @@ That judgement is yours, and these rules bound it:
   doesn't do either. (Molecules already running before this field became
   required keep going with the check silently skipped for them; the
   requirement applies going forward, at `init_state()`, not retroactively.)
+- **When the cited row says WHICH orbitals, build them with AVAS rather than
+  trusting the frontier.** `active_space_orbital_description` is filled on 2481
+  of the 2974 rows and is already written in AVAS's own terms — "24 porphyrin pi
+  orbitals + Fe 3d, 4s, 4p, 4d complete shells + 4 N sigma lone pairs", "all Cu
+  3d,4d + O 2p,3p". Taking only `nel`/`norb` off such a row and letting ORCA fill
+  the window from the frontier discards that description, and the two are not the
+  same space: a conjugated pi system requested by count alone comes back as one
+  orbital from each of several irreps, not as the pi set. See rule D for the
+  syntax (`type pz`, `center`, `tol`).
+
+  Three things this does NOT change:
+
+  - **AVAS is not a grounding source.** It builds whatever you name; it never
+    says what to name. A space chosen *by* AVAS rather than realised by it is
+    chemical intuition and takes `grounding_type: chemical_intuition` with an
+    empty `grounded_in`, exactly as any other uncited space would.
+  - **It overwrites `nel`/`norb`**, so a cited `(n,o)` stops being an input and
+    becomes a **check**: an active space arrived at independently from "which
+    atoms, which orbital type" agreeing with the count a source states is real
+    corroboration of the citation, and a disagreement is worth resolving at
+    attempt 0 rather than through a wrong excitation energy six attempts later.
+  - **It cannot reach diffuse orbitals.** The target AOs come from a *minimal*
+    basis, which has no diffuse functions by construction, so a cited space with
+    Rydberg components is rule G's problem, not AVAS's.
+
+  Size the space before submitting: for `|A|` target AOs at most `|A|` occupied
+  and `|A|` virtual orbitals carry weight, so the result is bounded by `2|A|` —
+  enough to compute the CI dimension in advance rather than discovering it as a
+  timeout.
+
+  And name what the citation names, no more. The failure here is generous, not
+  stingy: reaching for a heteroatom lone pair by targeting *both* in-plane p
+  orbitals takes the sigma-framework partner with it, adding two electrons per
+  heteroatom — uniformly, and in the same direction, on every molecule it was
+  tried on. Read back the space AVAS derived before believing any of it.
+
 - If nothing is genuinely analogous, that is a `needs_review` — not a guess,
   and not the nearest row used anyway. Adding a properly cited row to
   `literature.csv` is the legitimate way forward.
@@ -451,10 +487,27 @@ detour around a feature that already exists — and while a rigid rotation is
 energy-invariant and therefore safe, it is still a control being altered for
 no reason.
 
-**`tol` sets the selection threshold** (0.4 by default). It decides how much
-overlap with the target AOs an orbital needs to be taken, so it is part of the
-space definition: quote it whenever the derived space is reported, and treat a
-space that changes under a small `tol` change as unsettled.
+**`tol` sets the selection threshold** (0.4 in ORCA; the method's authors
+recommend 0.05-0.1). It decides how much overlap with the target AOs an orbital
+needs to be taken, so it is part of the space definition: quote it whenever the
+derived space is reported. In practice it is rarely the lever it looks like —
+for a well-defined space the eigenvalues separate by two orders of magnitude
+(measured: ~0.99 for every selected orbital against ~0.003-0.01 for the next
+one), so any threshold in between gives the identical answer. **A space that is
+too small is almost always too FEW TARGETS, not too high a `tol`.** Check the
+printed eigenvalues before touching the threshold: if there is nothing sitting
+between the selected and rejected groups, lowering it will change nothing.
+
+**Size it before submitting.** For `|A|` target AOs at most `|A|` occupied and
+`|A|` virtual orbitals carry weight, so the active space is bounded by `2|A|`.
+That is enough to compute the CI dimension in advance instead of meeting it as
+a timeout.
+
+**Check the space survived the optimisation, not just that it was built.** An
+SVD of the orbital overlaps after CASSCF answers a different question from
+whether AVAS chose well: singular values close to 1.0 mean the active space is
+essentially the one AVAS handed over, and values well below mean the optimiser
+moved somewhere else.
 
 **Name only the centres that carry the space, and do not add lone pairs by
 brute force.** `center` is an explicit list, which is the cleanest control
