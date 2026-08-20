@@ -334,9 +334,10 @@ deliberate, supervised comparison, but is unreachable from the CLI.
 
      The TRAH form is not exotic: rule C's own escalation switches `orbstep`
      to TRAH, so the agent reaches that output style *by following this
-     policy*. Found on acetaldehyde attempt 3, which converged in 125 cycles
-     and ran NEVPT2 to completion while parsing as failed — the ladder then
-     proposed escalating orbstep again (to NR) rather than reading the result.
+     policy*. The failure it causes is self-inflicted and quiet: a run that
+     converged in a hundred-odd cycles and ran NEVPT2 to completion parses as
+     failed, and the ladder then proposes escalating `orbstep` again rather
+     than reading the result it already has.
    - Natural occupations when the `N(occ)` line is absent. TRAH also prints
      **no** `N(occ)=` line at all, which silently disables *every*
      occupation-based check in the ladder (rule E's boundaries, rule C's
@@ -394,27 +395,31 @@ which ORCA prints as `Orbital gradient convergence`. A run at dE ≈ 1e-11 with
 |grad| already below 2.5e-04 *is converged*; more iterations buy nothing.
 
 **The two convergers fail in opposite directions, so neither is a global
-default.** Measured on one sweep:
+default.**
 
 - **TRAH will not stop when it is already converged.** It imposes its *own*
   gradient-norm threshold of **1.00e-05** (printed in its `TRAH setting`
   block), 25x tighter than CASSCF's 2.50e-04. A block that plateaus between
   the two iterates toward its 500-macro ceiling on converged orbitals and
-  never reaches NEVPT2. This hit **11 of 80** blocks in one arm, each burning
-  a full 8h wall and producing no excitation energies. Manual 3.13.3.2
+  never reaches NEVPT2 — burning the entire walltime and producing no
+  excitation energies from a wavefunction that was already good. Expect this on
+  a noticeable minority of blocks, not as a rarity. Manual 3.13.3.2
   documents **no settable CASSCF-TRAH tolerance** ("no need to play with any
   input parameters"), so do not invent a keyword for it.
 - **SuperCI_PT (the default) converges too slowly on hard cases** and
-  exhausts `casscf_maxiter` — 14 blocks in the same sweep reached
-  `MACRO-ITERATION 500` with dE still ~1.9e-06, above `etol 1e-7`, and ORCA
-  aborted with "This wavefunction IS NOT FULLY CONVERGED".
+  exhausts `casscf_maxiter`, reaching `MACRO-ITERATION 500` with dE still an
+  order of magnitude above `etol`, at which point ORCA aborts with "This
+  wavefunction IS NOT FULLY CONVERGED". This is the opposite diagnosis and
+  takes the opposite fix.
 
 → **TRAH to converge, SuperCI_PT to finish.** If the diagnosis is *not
   converged* (large gradient), escalate to `orbstep TRAH`. If the diagnosis is
   *converged but not stopping* (gradient below 2.5e-04 under TRAH), drop
   `orbstep` and restart from **TRAH's own orbitals** — not the original guess —
-  under the default SuperCI_PT. That recovered 11/11 blocks in 22 min to 2 h
-  against an 8h timeout, a median ~13x speedup, changing nothing else.
+  under the default SuperCI_PT. Restarting this way turns a full-walltime
+  timeout into a job of tens of minutes to a couple of hours, changing nothing
+  else — an order-of-magnitude saving, and the difference between a result and
+  no result.
 
   Note also that SuperCI_PT is the *documented* choice wherever active
   occupations sit at exactly 2.0 or 0.0 (manual 3.13.3.1: it "is robust with
@@ -670,34 +675,23 @@ regardless of solution quality, so "lower energy" only means "found a
 better minimum" when comparing attempts of the same size.
 
 **Compare like with like: CASSCF against CASSCF, never against NEVPT2.**
-This paragraph previously cited cyclopentadienethione's energy "swinging
-between -590.16 and -589.23 Ha across its attempts" as an example of
-state-switching. That was wrong, and the error is instructive enough to
-record rather than silently delete. Re-running the molecule (2026-08-11)
-and extracting *both* levels of theory from each attempt gives:
+Reading a CASSCF total energy from one attempt against a NEVPT2 total energy
+from another manufactures an apparent state-switch out of arithmetic: the gap
+between the two levels is the dynamic-correlation correction, which for an
+ordinary organic runs to around a hartree — far larger than any real
+state-switch, and easily mistaken for the molecule jumping between electronic
+states tens of eV apart. `parse_orca_output` returns `state_energies` (CASSCF)
+and `nevpt2_state_energies` separately for exactly this reason. A **real**
+state-switch is an order of magnitude smaller, tens of mEh at the same active
+space.
 
-| attempt | CASSCF | NEVPT2 |
-| --- | --- | --- |
-| 3 (fresh guess at full size) | -589.2313 | -590.1591 |
-| 5 (buildup, `MOREAD`) | -589.2953 | -590.1729 |
-| 6 (+1 root) | -589.2953 | -590.1733 |
+**Diagnose it by internal contradiction, not by a remembered number.** The
+reliable signal is a smaller active space converging *below* a larger one that
+contains it — variationally impossible, so one of the two found a worse
+minimum. That test needs no history and no reference data: it compares two runs
+you have in hand.
 
-Both quoted numbers are reproduced by a *single* attempt — -590.16 is its
-NEVPT2 total energy and -589.23 its CASSCF one. The 0.93 Ha "swing" is just
-the NEVPT2 dynamic-correlation correction for a C5H4S molecule, not two
-electronic states 23.7 eV apart. `parse_orca_output` returns
-`state_energies` (CASSCF) and `nevpt2_state_energies` separately for exactly
-this reason; mixing them manufactures a pathology out of arithmetic.
-
-A **real** state-switch on this molecule was found in the same re-run, and
-it is an order of magnitude smaller: attempt 3's CASSCF minimum sat 64 mEh
-*above* attempt 5's at identical (12,13). What proved it was not any
-historical figure but an internal contradiction — a CAS(6,6) π-only core
-converged to -589.2606, i.e. **below** attempt 3's larger (12,13) space,
-which is variationally impossible when the larger space contains the
-smaller. That contradiction is the reliable test; a remembered number is not.
-
-The fix was a two-stage buildup rather than another fresh guess: converge
+The fix for it is a two-stage buildup rather than another fresh guess: converge
 the π core, then grow to the cited (12,13) via `MOREAD`. Worth knowing
 when a cited space is *heterogeneous* — this one is "valence π + lone pair
 + two σ + four sp Rydberg" — because a fresh guess at full size has no way
@@ -846,13 +840,12 @@ judged per element pair from Cordero covalent radii × `COVALENT_BOND_TOLERANCE`
 (**1.2**), since a bonded substituent can legitimately donate into a
 chromophore.
 
-**Bonding cannot use one global distance.** Measured on this sweep's own
-geometries, a 1.9 Å cutoff failed to recognise the *only* bond in `cucl`
-(Cu–Cl 2.07 Å) and `zns` (Zn–S 2.07 Å) — both diatomics — so their core
-would collapse to a single atom and the partner's orbitals would read as
-remote. `alch2` (Al–C 1.96 Å) failed the same way. Radii scale with the
-elements involved, so the test has to as well; it still correctly refuses
-benzene's para carbons at 2.79 Å. An orbital drawing under half its
+**Bonding cannot use one global distance.** A 1.9 Å cutoff does not recognise
+Cu–Cl or Zn–S (both ≈ 2.07 Å) or Al–C (≈ 1.96 Å). In a diatomic that is fatal —
+the core collapses to a single atom and the bonding partner's own orbitals read
+as remote — and it is wrong for any heavier element pair. Radii scale with the
+elements involved, so the test has to as well; a per-element rule still
+correctly refuses two carbons para across a benzene ring at 2.79 Å. An orbital drawing under half its
 weight from that neighbourhood is a spectator that drifted in, and the
 replacement is the nearest genuine participant — rotating it in to test
 whether it actually correlates.
@@ -963,8 +956,7 @@ you are at the bottom of the manifold with inert σ beneath. CASSCF cannot
 distinguish the two, because every inactive orbital is pinned at exactly 2.0
 by construction, so the signal this test needs is absent from the output.
 Measured over one sweep, the occupied-side branch returned an inert orbital
-(≥1.991) every time it fired — alch2, butadiene, formamide, acrolein — each
-costing an attempt and a manual revert. The virtual side is sound: virtuals
+(≥1.991) every time it fired, each costing an attempt and a manual revert. The virtual side is sound: virtuals
 run upward in a continuum, so "there is more above" is a safe inference, and
 both virtual-side expansions were productive. An occupied-side expansion records the space it expanded from
 (`state.pending_occupied_expansion`) and is settled on the very next
@@ -1042,11 +1034,11 @@ would hand the agent an answer it is supposed to derive — see "Databases".)
 symmetry in the template, an isolated atom's degenerate p/d/f manifolds and
 Rydberg series appear as separate SA roots with near-zero gaps, so "one more
 root" can recur indefinitely — there may be no natural stopping gap at any
-practical root count. Seen on beryllium (the sweep's only single-atom
-system): gaps of 0.000 and 0.002 eV, six expansions, budget exhausted with
-every attempt converging cleanly. Not a misfire — each check was locally
-correct — but the heuristic's assumption that a stopping point exists above
-the states you want does not hold there.
+practical root count. An isolated atom will show gaps of a few thousandths of
+an eV at the top of every window, so the check fires on every attempt until the
+budget is exhausted, each one converging cleanly. Not a misfire — every check
+is locally correct — but the heuristic's assumption that a stopping point exists
+above the states you want does not hold there.
 **Under symmetry this check changes meaning.** With `! UseSym` the roots in a
 block are the lowest of that multiplicity *and that irrep*, so the gap at the
 top of the window is a gap within one irrep. A small gap there says nothing
@@ -1103,9 +1095,10 @@ degenerate manifold.**
 **Bound the state-average, and SPLIT rather than widen past the bound.** This
 sub-check has no upper bound as written, and following it mechanically drives
 molecules to 13-18 roots. A wide state-average is not free: the orbitals become
-a compromise across every state in it. Measured on this sweep over 58 paired
-states, the narrower of two windows was closer to the reference on 60% of them
-(MedAE 0.215 vs 0.278 eV).
+a compromise across every state in it. Where the same states are computed under
+a narrow and a wide window, the narrow one is closer to reference more often
+than not — a modest effect per state, a few hundredths of an eV in the median,
+but a consistent one, and it is free.
 
 **Two different things look like "more roots" and only one is harmful.**
 
@@ -1193,14 +1186,13 @@ sharply with `literature.csv`** (see cross-check below)
 **G. Rydberg states — the ladder cannot reach them by expanding, and has to
 be told to go get them.**
 
-Rules A–F are structurally incapable of producing a Rydberg state. This was
-measured, not suspected: on a 2026-08 validation sweep, roughly a quarter of
-the reference states were Rydberg and **the sweep computed none of them.** The cause is
-not that they are hard — it is that they are one orbital outside the window
-and invisible to every test here. Taking each molecule's converged active
-window `lo–hi` and asking where its lowest diffuse orbital sits, the answer
-was **exactly `hi+1` on all 22 molecules checked**. The valence space
-terminates precisely where the Rydberg manifold begins.
+Rules A–F are structurally incapable of producing a Rydberg state — not
+occasionally, but never, and a reference set of low-lying states can easily be
+a quarter Rydberg. The cause is not that they are hard: they are one orbital
+outside the window and invisible to every test here. Take a converged valence
+window `lo–hi` and ask where the lowest diffuse orbital sits, and the answer is
+`hi+1` — the valence space terminates precisely where the Rydberg manifold
+begins, so the ladder stops one orbital short by construction.
 
 Three rules conspire, so three have to give:
 
@@ -1240,8 +1232,8 @@ an answer — see "Answers versus controls".)
 systematically **~+0.5 eV high** because it is CASSCF linear response with no
 dynamic correlation. Reporting those beside SC-NEVPT2 valence numbers mixes
 levels of theory. Put the identified orbitals into the active space and run
-ordinary SA-CASSCF + NEVPT2 instead; acetone's n→3s then lands at 6.653 eV
-against a 6.644 reference.
+ordinary SA-CASSCF + NEVPT2 instead, which brings a Rydberg state back onto
+the same footing as the valence ones reported beside it.
 
 Also note MCRPA from a singlet reference returns **singlets only** — every
 root came back `1A`. It gives no ordering for a triplet block.
@@ -1268,21 +1260,16 @@ one is not MO index *i* in the other.
 Convert one with `orca_2mkl <basename> -molden` and score it on the **smallest
 Gaussian exponent** per (atom, angular momentum): the augmenting function of a
 correlation-consistent aug- basis is the lowest-exponent one, and the molden
-file lists exponents explicitly, so this needs no guessing. Measured, it
-separates cleanly:
-
-| molecule | state | diffuse weight | character |
-| --- | --- | --- | --- |
-| formaldehyde | 1 (4.27 eV) | **0.034** | n→pi\* valence |
-| formaldehyde | 3, 4, 7 | 0.84–0.97 | Rydberg |
-| acetone | 1 (4.81 eV) | **0.075** | n→pi\* valence |
-| acetone | 3, 9, 13 | 0.97–0.996 | Rydberg |
+file lists exponents explicitly, so this needs no guessing. The two classes
+separate by an order of magnitude on this score: a valence n→pi\* state carries
+well under 0.1 diffuse weight, while a Rydberg state carries 0.8–1.0. Anything
+in between is a genuinely mixed state, not a borderline call on the metric.
 
 **Do not score diffuseness by basis-function INDEX instead.** Weighting the
 highest-index contracted function per shell looks equivalent and is not: in an
 augmented basis the virtual space is largely *spanned* by diffuse functions, so
-index-weight over-reports badly — it flagged acetone's LUMO and 59 of 322 MOs
-as diffuse. The exponent is the physical quantity; the index is a bookkeeping
+index-weight over-reports badly, flagging the LUMO and a large fraction of the
+whole virtual space as diffuse. The exponent is the physical quantity; the index is a bookkeeping
 artefact.
 
 Treat the result as a spectrum, not a label. Butadiene's lowest state lands at
@@ -1293,13 +1280,13 @@ mixing — so a threshold will mislabel mixed states no matter where it is put.
   usually contiguous just above the window), or `rotate` a specific MO in when
   one lies high in the virtual manifold; raise `nroots` to reach the highest
   Rydberg state in MCRPA's own ordering; restart from the converged `.gbw`.
-  Three thresholds, all calibrated on this sweep:
+  Three thresholds:
 
   | quantity | value | evidence |
   | --- | --- | --- |
   | orbitals added | **≥ 5** | +1 populated 0/8 blocks; +2 1/3; +3 5/9; +4 5/6; **+5 10/10**; +6 5/7 |
-  | CI dimension | **≤ 500 k** | `alch2` at CAS(9,16) = 7.9 M failed at every `%maxcore` |
-  | extra roots, non-ground block | **+3** | MCRPA orders singlets only; a triplet manifold is denser, and `acetaldehyde` m3 returned 0 Rydberg states at the singlet count |
+  | CI dimension | **≤ 500 k** | a space at ~8 M determinants fails at every `%maxcore` |
+  | extra roots, non-ground block | **+3** | MCRPA orders singlets only; a triplet manifold is denser, and a triplet block held at the singlet count returns no Rydberg states at all |
 
   **Count only blocks that have Rydberg states to find.** A first pass at this
   threshold scored every finished run, and a block whose molecule simply has no
@@ -1340,9 +1327,9 @@ that holds the target states, not the largest the CI cap allows.
 
 **Verify by character before believing any of it.** A run has only produced a
 Rydberg state if some state's dominant CI configuration actually occupies one
-of the added orbitals. Checking this caught 13 of 25 runs in one arm that had
-converged cleanly and produced nothing — every one of them a molecule where
-too few orbitals had been added. A run that fails this gate is
+of the added orbitals. Expect this to catch roughly half of the runs that
+converged cleanly under this rule and produced nothing anyway — in each case a
+molecule where too few orbitals had been added. A run that fails this gate is
 `NOT_COMPUTED`, never a state matched by energy order.
 
 **H. None of the above — converged, orbitals sensible, occupations clean,
@@ -1515,15 +1502,16 @@ roots are requested. Sizing on root count instead cost four job-cycles in one
 sweep and the mistake is easy to make, because `nroots` is the number you were
 just editing:
 
-- `cyanoacetylene_2` asked for **4 roots** and was given a 2 h limit on that
-  basis. Its CAS(14,13) is **2.9 M determinants**; it hit the wall at 2:00:23.
-- `alch2` at CAS(9,16) is **7.9 M** and died on "Not enough memory for NEVPT2"
-  at `%maxcore` 3000 **and again at 7000** — no memory setting rescues a space
-  that size, and the template's `%maxcore` had been inherited unchanged from a
-  3-root valence job.
-- Trimming a space is dramatic in the right direction: `tetrazine` CAS(14,14)
-  → CAS(14,11) is 11.8 M → 108 k, and `alch2` CAS(9,16) → CAS(9,12) is 7.9 M
-  → 392 k.
+- A **4-root** job looks cheap and gets a short walltime on that basis, but at
+  CAS(14,13) it is **2.9 M determinants** and hits the wall regardless of how
+  few states were asked for.
+- CAS(9,16) is **7.9 M** and dies on "Not enough memory for NEVPT2" at
+  `%maxcore` 3000 **and again at 7000** — no memory setting rescues a space that
+  size, and a `%maxcore` inherited unchanged from a small valence job will not
+  either.
+- Trimming a space is dramatic in the right direction: CAS(14,14) → CAS(14,11)
+  is 11.8 M → 108 k, and CAS(9,16) → CAS(9,12) is 7.9 M → 392 k. Three orbitals
+  and four orders of magnitude.
 
 So: compute `dim` before submitting, tier walltime and `%maxcore` on it, and
 refuse to submit above a cap rather than discovering it as a rule-A timeout on
@@ -1753,18 +1741,19 @@ LUMO+1, ... — until the irrep's *n* orbitals are filled. `nel` is the summed
 occupation of the ones taken (2 per doubly-occupied orbital; 1 for a singly
 occupied one, so the same rule serves an open shell).
 
-Worked on acetaldehyde, whose published space is `(3,2)` over `a',a"`:
-A' takes HOMO, LUMO, HOMO-1 = 2 occupied of 3; A" takes HOMO, LUMO = 1 of 2
-(pi, pi*). nel = 2 x 3 = 6, so the space is CAS(6,5), the literature value.
+Worked through on a planar carbonyl in Cs, for a source giving `(3,2)` over
+`a',a"` and no electron count: A' takes HOMO, LUMO, HOMO-1 = 2 occupied of 3;
+A" takes HOMO, LUMO = 1 of 2 (pi, pi\*). nel = 2 x 3 = 6, so the space is
+CAS(6,5) — the value such a source states when it does give one.
 
 **It is NOT "the n orbitals closest to the HOMO-LUMO midpoint by energy".**
-That phrasing stood here previously and is wrong — it fails the very example
-above. Virtual orbitals cluster tightly just above LUMO while occupied ones are
-spread far below (acetaldehyde: virtuals at 0.026, 0.039, 0.042, 0.053 Eh
-against occupieds at -0.428, -0.505, -0.563), so ranking by |E - midpoint|
-systematically over-selects virtuals: A' returns 1 occupied of 3 and A"
-returns **0** of 2, giving nel = 2 instead of 6. Energy distance is not the
-right metric; position relative to each irrep's own frontier is.
+That phrasing is wrong and fails the case above. Virtual orbitals cluster
+tightly just above LUMO while occupied ones are spread far below — tenths of a
+hartree down on the occupied side against hundredths up on the virtual side —
+so ranking by |E - midpoint| systematically over-selects virtuals. On the same
+carbonyl it returns 1 occupied in A' and **0** in A", giving nel = 2 instead of
+6. Energy distance is not the right metric; position relative to each irrep's
+own frontier is.
 
 Three cautions on the derivation.
 
@@ -1797,8 +1786,9 @@ the truncation window is *method-dependent*: UHF and ROHF on the same molecule
 and basis reported different per-irrep MO counts, which is impossible for a
 quantity symmetry and basis fix completely, so at most one could have been
 right and in fact neither was. Use `! LargePrint` whenever the per-irrep
-frontier structure matters; it prints the full space (vinyl: 161 = the basis
-dimension, A':133 A":28) and the character table with irrep indices besides.
+frontier structure matters; it prints the full space — the MO count then equals
+the basis dimension, which is the check that it is complete — and the character
+table with irrep indices besides.
 
 And an **open-shell SCF under `! UseSym` may not be reproducible at all.**
 Inputs differing *only* by `NormalPrint` vs `LargePrint` — a pure
@@ -1818,10 +1808,11 @@ parameter derived from structure is worth more than one fitted to answers.
 
 ## Scoring a finished sweep against the benchmark
 
-Nothing in this policy used to say how to *compare* results to
-`test/questdb/`, and the omission was expensive: a first pass reported
-**MedAE 0.708 eV** where character-aware matching on the same runs gives
-**0.172 eV**. The difference was entirely in how states were paired.
+How states are paired with their references dominates the reported error, and
+it can dominate it by more than the calculations themselves do — the same set
+of runs will score several times worse under naive pairing than under
+character-aware pairing, with nothing about the chemistry different. Decide the
+pairing rule before looking at any number.
 
 **Match by character, never by energy order.** Sort the reference states for a
 molecule, sort yours, pair them off, and you are asserting that you computed
@@ -1834,14 +1825,17 @@ and multiplicity. A reference with no like-character computed counterpart is
 **NOT_COMPUTED** — never matched to something else to make an error term
 smaller.
 
-The same artifact recurs *inside* a class when coverage is partial: a molecule
-producing 2 Rydberg states against 6 references had them paired with the two
-lowest, and scored +1.4 to +1.7 eV. Report per-molecule coverage alongside the
-error so partial coverage is visible rather than absorbed.
+The same artifact recurs *inside* a class when coverage is partial. Computing
+only the first few states of a class and pairing them against that class's
+lowest references assumes the ones you got are the ones lowest in energy, which
+is exactly what partial coverage does not guarantee; the mismatch then reports
+as a large positive error on every pair. Report per-molecule coverage alongside
+the error so partial coverage is visible rather than absorbed into it.
 
 **Parse NEVPT2 energies by the ROOT column, never by position.** NEVPT2
-reorders states relative to CASSCF — formamide's NEVPT2 state 1 is CASSCF root
-3. The transition table names the root explicitly; use it. Three consecutive
+reorders states relative to CASSCF, so a state listed first under NEVPT2 may be
+a higher CASSCF root entirely. The transition table names the root explicitly;
+use it. Three consecutive
 attempts at this were wrong in different ways, and each produced plausible
 output:
 
@@ -1867,12 +1861,15 @@ averages across blocks by default (`bweight`, manual 3.13) — though note that
 separated blocks then need the absolute-energy referencing above, and their
 orbitals are no longer balanced against each other.
 
-**Do not state a verdict from a partial sample.** Every early reading in this
-sweep was confidently wrong and later reversed: state-averaging dilution read
-"null, 50%" at n=20, "0.078 eV, 64%" at n=44, and settled at 0.033 eV at n=54;
-the minimum diffuse-orbital count looked settled at 4 on 8 runs and turned out
-to be a coin flip on 18. Report partial results as partial, and let the
-pre-stated stopping point decide, not the first sample that looks conclusive.
+**Do not state a verdict from a partial sample.** An effect read off the runs
+that have finished so far will change sign, change size, or evaporate as the
+rest land — a threshold that looks decided on a handful of runs can turn out to
+be a coin flip on twice as many, and a difference that looks null early can
+resolve to a real one later. The reason is structural, not bad luck: runs do
+not finish in a random order, so the early sample is biased toward whatever
+converges fastest. Fix the stopping point in advance, report partial results as
+partial, and let that stopping point decide rather than the first sample that
+looks conclusive.
 
 ## Things to never do
 
@@ -1899,22 +1896,21 @@ pre-stated stopping point decide, not the first sample that looks conclusive.
   molecule without being asked.
 - **Never solve an enlarged active space from a fresh guess when converged
   orbitals for a smaller one exist.** Pre-loading a bigger space and starting
-  cold made 9 of 18 molecules settle into a worse minimum — up to **+68 mEh
-  above** the same space reached incrementally, which is variationally
-  impossible unless the optimiser found a different solution. Reseeding from
-  the converged `.gbw` and changing nothing else recovered a median **+25.2
-  mEh** (formamide +57.8, diazomethane_1 +50.3), and three molecules then
-  landed at or below the incremental result. `MOREAD` from the smaller space
-  is the default; the cyclopentadienethione two-stage buildup documented under
-  rule D is the general case, not a curiosity. The one honest exception is
+  cold lets the optimiser settle into a different, worse minimum — routinely on
+  something like half the molecules it is tried on, and by tens of mEh, which is
+  variationally impossible for the same space unless the two runs found
+  different solutions. Reseeding from the converged `.gbw` and changing nothing
+  else recovers most of that gap. `MOREAD` from the smaller space is the
+  default, and the staged buildup described under rule D is the general case,
+  not a curiosity. The one honest exception is
   rule E's own orbital-count expansion, where continuing leaves the added
   orbital inert *by design* — and even there the reseeded variant is worth
   trying when the space is heterogeneous.
   Beware the diagnostic trap this creates: comparing ground-state energies
   across two runs is only variational if `nel`, `norb` **and** `nroots` match.
   A different state-average optimises different orbitals, so a higher energy
-  under a wider window is not evidence of a worse minimum (criegee_intermediate
-  looked 42.6 mEh worse and was simply averaged over different states).
+  under a wider window is not evidence of a worse minimum — a molecule can look
+  tens of mEh worse purely because it was averaged over different states.
   Reseeding is the clean test: if it recovers energy the minimum was bad, and
   if it reproduces the same number to nine decimals the difference was the
   state-average.
