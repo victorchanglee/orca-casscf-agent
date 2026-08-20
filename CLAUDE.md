@@ -1282,21 +1282,26 @@ mixing — so a threshold will mislabel mixed states no matter where it is put.
   Rydberg state in MCRPA's own ordering; restart from the converged `.gbw`.
   Three thresholds:
 
-  | quantity | value | evidence |
+  | quantity | value | why |
   | --- | --- | --- |
-  | orbitals added | **≥ 5** | +1 populated 0/8 blocks; +2 1/3; +3 5/9; +4 5/6; **+5 10/10**; +6 5/7 |
+  | orbitals added | **≥ 5** | the success rate rises monotonically with the number added and only becomes reliable around five; one or two orbitals essentially never populate a Rydberg state |
   | CI dimension | **≤ 500 k** | a space at ~8 M determinants fails at every `%maxcore` |
   | extra roots, non-ground block | **+3** | MCRPA orders singlets only; a triplet manifold is denser, and a triplet block held at the singlet count returns no Rydberg states at all |
 
-  **Count only blocks that have Rydberg states to find.** A first pass at this
-  threshold scored every finished run, and a block whose molecule simply has no
-  low-lying Rydberg states reports zero — correctly — and looked identical to a
-  failure. That contaminated denominator made +4 look like a coin flip (9/18)
-  and prompted a re-run of the "failures" at +6, all five of which were blocks
-  with no Rydberg references at all. Restricted to blocks that do have them the
-  trend is monotonic and +5 is perfect, which is where the threshold sits.
-  Distinguishing "found nothing" from "there was nothing to find" is the whole
-  content of this calibration.
+  The orbital count is a threshold rather than a minimum because the acceptors
+  are not known individually in advance — MCRPA names them, but a state's
+  acceptor may be any of several nearby virtuals, and adding a subset leaves the
+  state unable to form. Adding the whole neighbourhood is what makes it reliable.
+
+  **If you recalibrate this, count only blocks that have Rydberg states to
+  find.** A block whose molecule simply has no low-lying Rydberg states reports
+  zero — correctly — and is indistinguishable from a block that failed to
+  produce one. Scoring every finished run pools the two, which flattens the
+  trend and makes the threshold look like a coin flip at counts where it is
+  actually working. Distinguishing "found nothing" from "there was nothing to
+  find" is the whole content of the calibration, and it requires knowing which
+  molecules have such states — so it is an after-the-fact scoring step, never
+  something to consult while deciding.
 
   When the CI cap and the orbital count conflict, the cap wins and the molecule
   is recorded as reduced coverage — a declared resource limit, not a chemistry
@@ -1790,21 +1795,26 @@ frontier structure matters; it prints the full space — the MO count then equal
 the basis dimension, which is the check that it is complete — and the character
 table with irrep indices besides.
 
-And an **open-shell SCF under `! UseSym` may not be reproducible at all.**
-Inputs differing *only* by `NormalPrint` vs `LargePrint` — a pure
-output-verbosity keyword that cannot change physics — gave total energies up to
-**83.58 Eh apart** on 5 of 7 open-shell molecules, every one of them reporting
+And an **open-shell SCF under `! UseSym` may not be reproducible at all.** Two
+inputs differing *only* in output verbosity — a keyword that cannot change
+physics — can converge to total energies tens of hartrees apart, both reporting
 `SCF CONVERGED`. The symmetry-constrained solutions are not unique and the run
-settles into different ones. Do not ground a decision on such a run without
-reproducing it first, and prefer to report the molecule as underived.
+settles into whichever one it happens to reach; on open-shell systems expect
+this to be the common case rather than the exception. The test is cheap and
+worth doing before trusting any such run: change nothing but a verbosity
+keyword and check the total energy is reproduced. Where it is not, do not
+ground a decision on the run — report the molecule as underived.
 
 **Do not infer a missing parameter by fitting it to reference energies.**
 Scanning candidate `nel` values and keeping whichever best reproduced a
-published CASSCF number looked like it worked -- median error fell from 1.03
-to 0.26 eV -- and was overfitting: 30 of 43 molecules had only two or fewer
-reference values constraining a choice among 5-8 candidates, and some winners
-were spaces holding fewer electrons than the chromophore does. A
-parameter derived from structure is worth more than one fitted to answers.
+published energy looks like it works — the error drops sharply — and is
+overfitting, because the scan has more candidates per molecule than the
+molecule has reference values to constrain them with. The tell is that the
+winners are not chemically defensible: spaces holding fewer electrons than the
+chromophore does will win on a molecule with one or two reference numbers.
+A parameter derived from structure is worth more than one fitted to answers,
+and the fitted version cannot be checked by anyone who does not already have
+the answers.
 
 ## Scoring a finished sweep against the benchmark
 
