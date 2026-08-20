@@ -563,19 +563,33 @@ described at all, and every computed energy comes out systematically high
 Decide from the states you are after: if any of them is n->pi\*, the n orbital
 must be in the space.
 
-**When it does belong, target ONE in-plane p per heteroatom, oriented from the
-local geometry.** The lone-pair direction is the in-plane bisector pointing
-away from that atom's bonded neighbours. Since `m_l` names an axis in the
-*frame*, build the frame to suit: rotate so the molecular plane normal is z
-(making pi `m_l 0`) and the lone-pair axis is x (making n `m_l +1`), then name
-`m_l 0` on every pi centre and `m_l +1` on the heteroatoms only. Adding one
-lone pair per heteroatom to a pi system of `p` orbitals and `2q` electrons
-gives exactly `(2q+2h, p+h)` for `h` heteroatoms, so the size is predictable
-before submitting and is worth checking against the derived space afterwards.
+**When it does belong, target ONE in-plane p per heteroatom — and the direction
+depends on the heteroatom's COORDINATION, which is where this is easy to get
+wrong.** A heteroatom has two in-plane lone-pair-like orbitals and only one of
+them carries n->pi\*:
 
-Measured, this recovers both the space and the energies: a one-nitrogen ring
-went from +0.906 eV to +0.176, a two-nitrogen ring from +1.630 to +0.065, each
-landing on exactly the predicted `(n,o)`.
+- **Two or more bonded neighbours** (a ring nitrogen): the n orbital points
+  along the in-plane bisector *away* from those neighbours.
+- **Exactly one bonded neighbour** (a carbonyl O, a thione S): the n orbital is
+  **perpendicular to the bond**, in the molecular plane. The along-axis orbital
+  is the sigma-type lone pair and does *not* participate in n->pi\*. Do not
+  reach for a bisector here — with one neighbour it degenerates to the bond axis
+  and picks the wrong orbital of the two.
+
+Measured, that distinction is worth ~2 eV: applying the bisector rule to
+one-coordinate heteroatoms left carbonyls and thiones unimproved (+3.47 -> +3.57
+on one, +2.30 -> +2.29 on another) while the same code fixed two-coordinate ring
+nitrogens almost exactly (+0.906 -> +0.057, +1.630 -> +0.059). Same rule, same
+implementation, opposite outcomes, split purely by coordination number — so a
+lone-pair rule that does not branch on it is wrong for half the cases.
+
+Since `m_l` names an axis in the *frame*, build the frame to suit: rotate so the
+molecular plane normal is z (making pi `m_l 0`) and the lone-pair axis is x
+(making n `m_l +1`), then name `m_l 0` on every pi centre and `m_l +1` on the
+heteroatoms only. Adding one lone pair per heteroatom to a pi system of `p`
+orbitals and `2q` electrons gives exactly `(2q+2h, p+h)` for `h` heteroatoms, so
+the size is predictable before submitting and worth checking against the derived
+space afterwards.
 
 **The method only reaches collinear lone pairs.** A single `m_l` is one axis, so
 this works when every targeted lone pair lies along a common direction (one
