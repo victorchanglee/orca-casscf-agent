@@ -936,6 +936,34 @@ retried across later cycles.
   converged `.gbw` of this attempt. Increase active space by the minimum
   needed (usually +1 orbital) — don't jump straight to a much larger space.
 
+**This rule, not the sidecar, owns how big the space ends up.** A space built
+from a stated chemical intent — AVAS from named target AOs, or a cited orbital
+description — is the *minimal* space spanning that intent, and that is the
+right thing to start from: it is defensible, reproducible, and cheap. It is not
+a claim that the space is large enough. Growing it is this rule's job, driven by
+what the converged orbitals show, and a starting space being smaller than one
+some other study used is not by itself a reason to enlarge it.
+
+So do not try to guess someone else's enlargement. Two spaces of the same size
+are not the same space, and a published `(n,o)` does not say which orbitals were
+added or why. Start minimal and let the evidence here decide.
+
+**And the evidence cannot be the total energy.** A larger active space is
+essentially always lower by the variational principle, so "the bigger space gave
+a lower energy" is guaranteed and carries no information about whether the
+expansion was worth making. The signals that do carry information:
+
+- the boundary NOONs this rule already tests — correlation being clipped at the
+  edge of the window is what says another orbital belongs inside it;
+- the **excitation energies**, which are the quantity of interest and, unlike
+  the total energy, are not monotone in space size. When an added orbital stops
+  moving them, the space has stopped mattering for the states being computed;
+- rule E's own occupied-side revert, which settles whether an added orbital is
+  correlating or an inert passenger.
+
+An expansion that lowers the total energy while leaving every excitation energy
+and every boundary NOON unchanged has bought nothing but CI cost.
+
 **Root-count sub-check, same rule.** A converged CASSCF can still clip
 correlation on a different axis: `nroots` truncating a group of
 near-degenerate states mid-way instead of stopping at a natural gap. ORCA's
