@@ -496,6 +496,16 @@ Three things travel with it, all from the manual or measured:
   discarded and the space re-derived from the frontier. So AVAS and the
   symmetry section below are alternatives, never a combination.
 
+**`ActConstraints` (manual 3.13) guards a *different* failure: an orbital
+rotated OUT of the active space during optimisation.** Set to `1` it maximises
+overlap with the active orbitals it started from and, if the composition
+changes anyway, ORCA aborts and keeps the last valid set rather than quietly
+optimising into some other space. Worth knowing when a carefully chosen space
+drifts. It does **not** validate a starting rotation — it constrains what
+happens after one — so it is no protection against the irrep error above.
+Note the default is `2` (natural orbitals) under SuperCI, so setting it
+changes the optimiser's behaviour and not merely its bookkeeping.
+
 **Check the energy against HF before believing any of this.** A CASSCF total
 energy cannot exceed the HF energy for the same orbitals, geometry and basis
 (a wide state-average can sit marginally above; 16 Eh above is not that). It
