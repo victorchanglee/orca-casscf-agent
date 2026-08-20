@@ -1392,25 +1392,7 @@ back empty.
 The rule above stops a guessed spelling. This one stops the far more expensive
 mistake: writing machinery for a problem ORCA already solves. The cost is not
 just wasted effort — a hand-rolled mechanism is usually *worse*, because it
-lacks the constraints the built-in one enforces. Every instance below was
-found only after the machinery had been written:
-
-- Placing a specific active space was attempted with hand-computed orbital
-  swaps, index bookkeeping and a geometry rotation. `AVAS` (3.13.7) does it
-  directly from named atomic orbitals, and the hand-rolled route was not merely
-  slower — under symmetry it was *invalid*, because a swap across irreps
-  corrupts the wavefunction.
-- Getting the pi direction right was attempted by rotating every molecule so
-  its plane lay in xy and hand-picking `m_l`. `type pz` derives that direction
-  from the inertia tensor of the selected centres, and also covers non-planar
-  systems the hand-written version had to skip.
-- Holding an active space against drift was assumed impossible before finding
-  `ActConstraints` (3.13.3), which both constrains it and aborts loudly when it
-  cannot.
-
-In each case the manual was opened afterwards, to check some unrelated detail,
-and the purpose-built feature turned up then. One grep at the start would have
-replaced all of it. Entry points:
+lacks the constraints the built-in one enforces.
 
 ```
 grep -rn -iE "<what you want to do>" manual/orca/text/     # e.g. "active space", "guess"
