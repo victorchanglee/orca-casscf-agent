@@ -87,7 +87,7 @@ It searches two different ways depending on the molecule:
 
 - **A transition/f-block metal in the geometry** → searches by
   `metal_center` → `d_electron_count` → `ligand_set`.
-- **Anything else** (most of the workload — 83 of the 94 QUEST structures)
+- **Anything else** (most of the workload, in a main-group set)
   → searches `compound_name`/`formula` by name, since an organic has none of
   those three keys. Add `--name TERM` (repeatable) for names the `mol_id`
   does not match: a systematic name, or a **parent chromophore** — for a
@@ -116,15 +116,15 @@ That judgement is yours, and these rules bound it:
   `grounded_in` is also what makes the rule F cross-check work at all for
   anything without a metal: `find_comparable()` selects rows by
   `metal_center` → `d_electron_count` → `ligand_set`, and an organic has none
-  of those — `metal_center` is the literal string `none` on 739 of the rows,
-  so the query matches all of them and discriminates nothing. Analogy for
+  of those — `metal_center` is the literal string `none` on the great majority
+  of rows, so the query matches all of them and discriminates nothing. Analogy for
   organics runs on chromophore (carbonyl n→π\*, conjugated π, amide), which
   `literature.csv` has no column for. The rows you cite here become the
   comparison set instead, so the result is checked against the reasoning that
   chose the space. It takes precedence over the metal query even when a metal
   IS present, which is deliberate: a generic same-metal match compares against
-  every row for that element (131 flags for a single Fe run) and is mostly
-  noise. Keep the prose explanation too — `grounded_in` records *which* rows,
+  every row for that element, which for a common metal is scores of rows and
+  mostly noise. Keep the prose explanation too — `grounded_in` records *which* rows,
   the notes record *why* they are analogous.
 - **Set `expected_active_elements`** — a **required** field, same standing as
   `nel`/`norb`/`mults`/`nroots`: `molecule_setup.init_state()` refuses to
@@ -145,10 +145,10 @@ That judgement is yours, and these rules bound it:
   required keep going with the check silently skipped for them; the
   requirement applies going forward, at `init_state()`, not retroactively.)
 - **When the cited row says WHICH orbitals, build them with AVAS rather than
-  trusting the frontier.** `active_space_orbital_description` is filled on 2481
-  of the 2974 rows and is already written in AVAS's own terms — "24 porphyrin pi
-  orbitals + Fe 3d, 4s, 4p, 4d complete shells + 4 N sigma lone pairs", "all Cu
-  3d,4d + O 2p,3p". Taking only `nel`/`norb` off such a row and letting ORCA fill
+  trusting the frontier.** `active_space_orbital_description` is filled on most
+  rows and is typically already written in AVAS's own terms — a count of pi
+  orbitals over a named ring system, named shells on a named metal, lone pairs
+  on named donor atoms. Taking only `nel`/`norb` off such a row and letting ORCA fill
   the window from the frontier discards that description, and the two are not the
   same space: a conjugated pi system requested by count alone comes back as one
   orbital from each of several irreps, not as the pi set. See rule D for the
@@ -714,14 +714,12 @@ failure mode: an orbital can carry perfectly ordinary mid-window occupation
 (genuine multireference weight, invisible to any occupation test) while
 still being built from an atom that has no business in the active space,
 because the initial guess or a `MOREAD` pulled in a spurious orbital that
-happened to mix in and correlate. This was found, not hypothesized: a
-post-hoc audit of the formaldehyde-family carbonyl active spaces (CAS(6,5),
-grounded in `W2099962686-f`) turned up a converged, clean-looking orbital at
-NOON 0.33 — comfortably mid-window — whose Löwdin composition was 68%
-combined H-1s character, in a space the citation describes as entirely
-C–O-centered (σ/σ*, π/π*, one O lone pair). No occupation-based check in
-this ladder could ever have caught that; only reading what atom the orbital
-is actually built from does.
+happened to mix in and correlate. The shape of it: a converged, clean-looking
+orbital sits at an unremarkable mid-window occupation while most of its Löwdin
+weight is on hydrogens, inside a space whose entire rationale is heavy-atom
+σ/π/n orbitals. Nothing about the occupation is anomalous, so no
+occupation-based check in this ladder can catch it; only reading what atom the
+orbital is actually built from does.
 
 → For every active orbital, sum its **total Löwdin weight** and ask what
 fraction sits on `state.expected_active_elements` — a sidecar field naming
@@ -1075,22 +1073,21 @@ different ways, and applying the wrong one is the mistake to avoid:
    state-average and split past the bound, as under (2) below.
 
 **For an open-shell d or f manifold, the count is not a judgement at all — it
-is the configuration.** `literature.csv` is unanimous here. Of 93 entries whose
-point group has degenerate irreps, **none selects states by irrep**; the ones
-that state a convention take the *complete* set generated by the open shell,
-equally weighted:
-
-- "all states generated by redistributing the d electrons among the
-  metal-centred orbitals, equally weighted" (D4h Mn/Fe/Co/Ni entries)
-- "21 sextet, 224 quartet and 490 doublet spin states — the complete f9
-  manifold" (Dy entries, 744 roots)
+is the configuration.** Where a source states a convention for such a system it
+takes the **complete** set of states the open shell generates, equally weighted,
+rather than selecting a subset by irrep. `code/literature_check.py` recomputes
+this against whatever database is in use and reports any entry that does select
+by irrep, so the claim is checkable rather than inherited — but do not expect it
+to come out differently, because irrep selection would require coordinating
+counts across subgroup irreps (below) and completeness avoids that problem
+instead of managing it.
 
 So for these systems do not ask "how many roots"; ask what the configuration
 generates and take all of it. d^n in five metal d orbitals, f^n in seven f
 orbitals: the multiplicity-resolved counts follow combinatorially and are what
-the citation should be quoting. A partial manifold is the error to avoid, and
-the size of the complete one is not negotiable — 744 roots for f9 is correct,
-not excess.
+a citation should be quoting. A partial manifold is the error to avoid, and the
+size of the complete one is not negotiable — an open f shell generates hundreds
+of roots across its multiplicities, and that is correct, not excess.
 
 This also disposes of the symmetry complication rather than solving it. Because
 orbitals and states are handled only in D2h and its subgroups, and D2h is
@@ -1166,8 +1163,8 @@ EOF
 
 At the time of writing that gives a median of ~6 total roots for systems with
 no metal centre (p75 10), ~25 for a transition metal (p75 45), and ~21 for the
-f-block, whose tail runs much further — one dysprosium entry is state-averaged
-over "21 sextets, 224 quadruplets and 300 of 490 doublets". A metal wants
+f-block, whose tail runs much further, since an open-f-shell entry taking a
+complete manifold state-averages over hundreds of roots. A metal wants
 several times an organic's roots, and that is physics, not slack.
 
 → Past the bound for the system at hand, the answer is **another calculation**,
@@ -1429,9 +1426,11 @@ QUESTDB). Such a row re-imports the benchmark through the front door: the
 agent reads the reference active space and TBE for a molecule it is about to
 be scored on, and the score becomes circular.
 
-This is not hypothetical — 15 rows mined from two QUEST papers were removed
-on 2026-08-03 for exactly this reason, covering 14 held-out molecules
-(benzene, pyrazine, glyoxal, tetrazine, …) complete with their TBE values.
+This is not hypothetical: rows mined from benchmark-series papers have had to
+be removed from this database for exactly that reason, each one carrying a
+held-out molecule's reference active space and reference energy. Note that
+naming the affected molecules here would itself be the leak — this file is read
+while deciding — so the incident is recorded without them.
 
 So: if a QUEST number would have changed a decision, cite an **independent**
 primary source for that fact — a paper that is not part of the QUEST series
