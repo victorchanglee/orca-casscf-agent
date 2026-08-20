@@ -766,37 +766,27 @@ carbon by element but has a σ orbital where a π one belongs. Left unset
 nothing, which costs nothing: the check that matters has already run.
 
 **`expected_active_atoms` has a delocalization trap — read this before
-setting it.** All three dimensions are derived from a *single dominant*
-Löwdin row per orbital (the largest single (atom, shell) contribution).
-For a localized orbital that is meaningful: a spurious H-1s spectator is
-genuinely ~68% one hydrogen, which is exactly the case the check was built
-for. For a **delocalized** orbital it is not. A benzene π orbital spread
-over six ring carbons at ~16.5% each has its "dominant atom" decided by
-which carbon happened to land a few tenths of a percent higher — noise, not
-chemistry. Verified directly: with six near-equal carbons, the assigned
-dominant atom varies arbitrarily per MO, and declaring a *subset*
-(`[0,1]` when the π system truly spans `[0..5]`) makes the check flag a
-perfectly good π orbital and rotate it out.
+setting it.** All three dimensions are derived from a *single dominant* Löwdin
+row per orbital. For a localized orbital that is meaningful: a spurious H-1s
+spectator is genuinely ~68% one hydrogen, the case the check was built for. For
+a **delocalized** orbital it is not — a pi orbital spread over six equivalent
+ring carbons at ~16.5% each has its "dominant atom" decided by which one landed
+a few tenths of a percent higher. Verified: the assigned atom varies arbitrarily
+per MO, and declaring a *subset* of a conjugated system makes the check flag a
+perfectly good pi orbital and rotate it out. Element and shell are immune —
+every row is the same element and the same shell, so the dominant pick does not
+matter; only the atom dimension is sensitive.
 
-Element and shell are immune to this — every row is `C` and every row is
-`pz`, so the dominant pick doesn't matter. Only the atom dimension is
-sensitive.
+The sensitivity is a symmetry problem in disguise: atoms equivalent *by
+symmetry* have no "dominant" one, which is why noise decides it. With
+`! UseSym` the orbital carries a well-defined irrep while its dominant atom
+stays meaningless, so **the irrep is the thing to check and the atom is not.**
 
-**And the sensitivity is a symmetry problem in disguise.** The six ring carbons
-are equivalent *by symmetry*; asking which one "dominates" a delocalised π
-orbital is asking a question with no answer, which is why 0.4% of numerical
-noise decides it. With `! UseSym` the orbital carries a well-defined irrep
-while its dominant atom remains meaningless, so the irrep is the thing to check
-and the atom is not. Prefer it wherever the molecule has usable symmetry. So:
-
-- Declare **every** atom the space's orbitals are genuinely delocalized
-  over, never a subset of a conjugated system.
-- Prefer leaving `expected_active_atoms` empty for delocalized π systems
-  entirely; it adds little there (element+shell already pin the space down)
-  and carries the whole false-positive risk.
-- Its real value is the localized case: distinguishing a spectator
-  substituent atom from the chromophore atom it is standing in for, where
-  the dominant contribution genuinely is one atom.
+So: declare every atom the orbitals are genuinely delocalized over or none at
+all, never a subset; prefer leaving it empty for delocalized pi systems, where
+element and shell already pin the space down and this carries the whole
+false-positive risk. Its real value is the localized case — telling a spectator
+substituent atom from the chromophore atom it stands in for.
 
 **E. CASSCF converges cleanly, but the requested space — orbitals or roots —
 is clipping correlation**
@@ -827,7 +817,7 @@ multireference. Testing each orbital individually would expand every
 molecule on every attempt until its budget ran out. Only the manifold's
 edges carry the "correlation is being clipped" signal.
 
-**The occupied-side half of that is also unreliable, and is not yet fixed.**
+**The occupied-side half of that is unreliable — and is now enforced in code.**
 A low most-occupied NOON means that orbital is strongly correlated — it does
 *not* follow that another correlating orbital sits below it, and often the
 opposite:
@@ -838,8 +828,7 @@ Measured over one sweep, the occupied-side branch returned an inert orbital
 (≥1.991) every time it fired — alch2, butadiene, formamide, acrolein — each
 costing an attempt and a manual revert. The virtual side is sound: virtuals
 run upward in a continuum, so "there is more above" is a safe inference, and
-both virtual-side expansions were productive. **That check is now enforced in code, not left to judgement.** An
-occupied-side expansion records the space it expanded from
+both virtual-side expansions were productive. An occupied-side expansion records the space it expanded from
 (`state.pending_occupied_expansion`) and is settled on the very next
 attempt: if the space comes back holding an orbital at or above
 `INERT_AFTER_EXPANSION_NOON` (**1.99**), the added orbital is a passenger,
