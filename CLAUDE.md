@@ -1382,6 +1382,46 @@ under two rules:
 - **Cite it.** The decisions.csv reasoning for any manual-sourced option
   names the source by section, e.g. `shiftup 2.0 (manual 3.13.3.1)`.
 
+**Search the manual BEFORE building anything, not only to validate a keyword
+you already chose.** The rule above stops a guessed spelling; it does not stop
+the more expensive mistake, which is constructing machinery for a problem ORCA
+already solves. Both have happened here, repeatedly and at real cost:
+
+- Placing a specific active space was attempted with hand-computed orbital
+  swaps, index bookkeeping and a geometry rotation. `AVAS` (3.13.7) does it
+  directly from named atomic orbitals, and the hand-rolled route was not merely
+  slower — under symmetry it was *invalid*, because a swap across irreps
+  corrupts the wavefunction.
+- Getting the pi direction right was attempted by rotating every molecule so
+  its plane lay in xy and hand-picking `m_l`. `type pz` derives that direction
+  from the inertia tensor of the selected centres, and also covers non-planar
+  systems the hand-written version had to skip.
+- Holding an active space against drift was assumed impossible before finding
+  `ActConstraints` (3.13.3), which both constrains it and aborts loudly when it
+  cannot.
+
+The pattern is the same each time: effort spent on a mechanism, then the manual
+consulted afterwards to check a detail, then the purpose-built feature found.
+So when a fix is not working, or the next step is about to be *built* rather
+than configured, spend one grep first. Useful entry points:
+
+```
+grep -rn -iE "<what you want to do>" manual/orca/text/     # e.g. "active space", "guess"
+grep -rn -A4 "<<<SECTION 3.13" manual/orca/text/           # section headings of a chapter
+```
+
+Search by **intent** ("select active orbitals", "initial guess", "constrain",
+"freeze") rather than by the keyword you expect to exist — the useful hit is
+usually a feature name you had not thought of. And read the **option list** of
+a block you are already using: a documented parameter that changes what a
+module does is worth more than an undocumented one you infer from behaviour.
+
+**A documented incompatibility is cheaper than an experiment, but only if the
+manual states it.** ORCA refuses some combinations outright and says so at
+input-check time (AVAS with point-group symmetry, for one). Where the manual is
+silent on whether two features combine, that is genuinely unknown — test it on
+one molecule rather than assume either way, and record the result here.
+
 Three injection points, all in `state.json`:
 
 - `extra_convergence_keywords` — simple-input keywords appended to the `!`
