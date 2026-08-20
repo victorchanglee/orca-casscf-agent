@@ -1558,6 +1558,24 @@ usually a feature name you had not thought of. And read the **option list** of
 a block you are already using: a documented parameter that changes what a
 module does is worth more than an undocumented one you infer from behaviour.
 
+**On an error, search the manual before diagnosing.** An ORCA error message is
+a search string — grep it in `manual/orca/text/` before reasoning about what it
+might mean. The message is often exact about a restriction that is documented in
+full nearby, and the surrounding page usually says what to do instead. Guessing
+at a cause and testing the guess costs a job cycle each time; the grep costs
+nothing.
+
+**And when you conclude a thing "cannot be expressed", treat that as a
+hypothesis, not a finding.** This is the expensive version of the same mistake.
+A limitation inferred from the options you happen to know about is a statement
+about your reading, not about the program. It has already happened here: a
+target that could not be specified along a single axis was declared unreachable
+and a set of molecules excluded on that basis — while the manual documented
+both a per-block count that removes the need to choose, and repeated blocks that
+remove the shared frame entirely. Before recording something as impossible,
+re-read the full option list of the block involved, not the subset already in
+use.
+
 **A documented incompatibility is cheaper than an experiment, but only if the
 manual states it.** ORCA refuses some combinations outright and says so at
 input-check time (AVAS with point-group symmetry, for one). Where the manual is
