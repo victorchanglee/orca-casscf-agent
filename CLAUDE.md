@@ -156,10 +156,14 @@ That judgement is yours, and these rules bound it:
 
   Three things this does NOT change:
 
-  - **AVAS is not a grounding source.** It builds whatever you name; it never
-    says what to name. A space chosen *by* AVAS rather than realised by it is
-    chemical intuition and takes `grounding_type: chemical_intuition` with an
-    empty `grounded_in`, exactly as any other uncited space would.
+  - **AVAS realises a space; it does not ground one.** It builds whatever you
+    name and never says what to name, so naming the orbitals yourself is still
+    a judgement and takes `grounding_type: chemical_intuition` with an empty
+    `grounded_in`. That is not an argument against using it there — it is the
+    *preferred* way to express an uncited space, because the claim being made
+    is then an orbital list rather than a number (see the fallback above).
+    What must not happen is an AVAS-derived count being written down as though
+    a source had stated it.
   - **It overwrites `nel`/`norb`**, so a cited `(n,o)` stops being an input and
     becomes a **check**: an active space arrived at independently from "which
     atoms, which orbital type" agreeing with the count a source states is real
@@ -204,6 +208,33 @@ That judgement is yours, and these rules bound it:
   - This flag must propagate to any results export (e.g. `results.csv`) so a
     reader can immediately tell which excitation energies rest on a citation
     and which rest on judgment alone.
+
+  **State the intuition as target ORBITALS and let AVAS derive the count — do
+  not pick `nel`/`norb` directly.** Both are ungrounded, but they are not
+  equally auditable. "CAS(8,7) looked right for this chromophore" is a number
+  with nothing behind it: a reader cannot check it, and a second attempt at the
+  same molecule need not reproduce it. "The pi system spans these six atoms, so
+  the target AOs are their perpendicular p orbitals" is a chemical claim that
+  *produces* a number — and it is checkable in three ways a bare count is not:
+
+  - Another run naming the same orbitals gets the same space; the choice is
+    reproducible rather than remembered.
+  - The derived `(n,o)` can be checked against ordinary electron counting. A
+    conjugated ring should come back with its pi electron count; if AVAS
+    returns something else, either the intent or the naming is wrong, and that
+    is visible at attempt 0.
+  - What was claimed is recorded as the AO list itself, so `expected_active_elements`
+    and rule D's composition checks follow from it directly instead of being
+    restated by hand.
+
+  So for a molecule with no analogue, the honest starting space is the smallest
+  one that carries the chemistry you can actually name — usually the valence pi
+  system, or a bond's sigma/sigma\* pair for a dissociation. Record the target
+  AO list, the derived `(n,o)`, and `tol` in the sidecar notes; the reasoning is
+  the orbital list, not the number it produced. This stays
+  `grounding_type: chemical_intuition` — deriving a space rigorously does not
+  make it cited — but it is intuition that another chemist can audit rather than
+  take on trust.
 - Never copy a value from `test/questdb/` (see "Databases" below).
 - **Sizing `nroots`**: read `nroots_per_mult` *and* `low_lying_states_eV` for
   the rows you cite in `grounded_in` — the state count matters as much as the
