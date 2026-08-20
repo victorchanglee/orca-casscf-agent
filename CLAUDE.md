@@ -552,47 +552,37 @@ run is expensive as well as wrong. The manual's own pi example includes N and
 O as pi *centres* and never targets their lone pairs.
 
 **Whether a lone pair belongs in the space at all is chemistry, not a default.**
-A heteroatom in a conjugated ring does not automatically contribute one: in
-five-membered aromatics (furan, pyrrole, thiophene) the heteroatom's in-plane
-lone pair sits in the sigma framework and is *not* part of the chromophore, and
-targeting the pi system alone reproduces the published space and its excitation
-energies to ~0.05 eV. In azines the ring-nitrogen lone pairs carry the n->pi\*
-states and leaving them out is not a small error — the states cannot be
-described at all, and every computed energy comes out systematically high
-(measured: +0.9 eV on a one-nitrogen ring, +1.6 eV on a two-nitrogen one).
-Decide from the states you are after: if any of them is n->pi\*, the n orbital
-must be in the space.
+A heteroatom in a conjugated system does not automatically contribute one. In a
+five-membered aromatic the heteroatom's in-plane lone pair sits in the sigma
+framework and is not part of the chromophore, so the pi system alone is the
+correct space. In an azine the ring-nitrogen lone pairs carry the n->pi\* states.
+Decide from the states being computed: if any of them is n->pi\*, the n orbital
+must be in the space, and omitting it is not a small error — the state cannot be
+described at all and every computed energy comes out systematically high.
 
-**When it does belong, target ONE in-plane p per heteroatom — and the direction
-depends on the heteroatom's COORDINATION, which is where this is easy to get
-wrong.** A heteroatom has two in-plane lone-pair-like orbitals and only one of
-them carries n->pi\*:
+**When it does belong, target ONE in-plane p per heteroatom, and pick the
+direction from the heteroatom's COORDINATION.** A heteroatom has two in-plane
+lone-pair-like orbitals and only one of them carries n->pi\*:
 
-- **Two or more bonded neighbours** (a ring nitrogen): the n orbital points
-  along the in-plane bisector *away* from those neighbours.
+- **Two or more bonded neighbours** (a ring nitrogen): the n orbital lies along
+  the in-plane bisector pointing *away* from those neighbours.
 - **Exactly one bonded neighbour** (a carbonyl O, a thione S): the n orbital is
   **perpendicular to the bond**, in the molecular plane. The along-axis orbital
-  is the sigma-type lone pair and does *not* participate in n->pi\*. Do not
-  reach for a bisector here — with one neighbour it degenerates to the bond axis
-  and picks the wrong orbital of the two.
+  is the sigma-type lone pair and does not participate in n->pi\*. A bisector is
+  wrong here: with one neighbour it degenerates to the bond axis and selects the
+  wrong orbital of the two.
 
-Both branches are measured, and the difference between them is large. Using
-the bisector everywhere fixed two-coordinate ring nitrogens almost exactly
-(+0.906 -> +0.057, +1.630 -> +0.059) and left one-coordinate carbonyls and
-thiones untouched (+3.47 -> +3.57, +2.30 -> +2.29) — same code, opposite
-outcomes, split purely by coordination. Switching those to the perpendicular
-direction moved the whole class from **signed median +2.190 to +0.055 eV over
-48 states across 10 molecules** (MedAE 2.249 -> 0.093), with six molecules
-inside 0.08 eV and glyoxal, thioacetone and thiopropynal reproducing the
-reference to under 0.01. Getting this one direction wrong costs 2-4 eV on every
-carbonyl and thione, which is larger than any other single choice in this rule.
+Expect a few eV on this choice, not a few hundredths — the wrong in-plane
+orbital does not merely degrade the space, it substitutes an orbital the target
+states do not use. It is the largest single error available in this rule, so
+check the coordination of every heteroatom before naming a direction.
 
-**A negative error is a different failure and must not be averaged in with
-these.** Under-correlating a space raises excitation energies, so the errors
-above are all positive; one molecule in the same set ran negative throughout
-(-1.78 with pi only, -3.06 with the lone pair added) and got *worse* as the
-space improved. Whatever is wrong there is not the lone-pair direction, and
-folding it into a class average hides both effects. Chase it separately.
+**A negative error means something other than the space is wrong.**
+Under-correlating raises excitation energies, so an insufficient space shows up
+as computed values that are too high. A computed value *below* the reference, or
+one that gets worse as the space improves, is not a sizing problem and will not
+be fixed by adding orbitals. Diagnose it separately rather than folding it into
+a class average, where it cancels against the positive errors and hides both.
 
 Since `m_l` names an axis in the *frame*, build the frame to suit: rotate so the
 molecular plane normal is z (making pi `m_l 0`) and the lone-pair axis is x
