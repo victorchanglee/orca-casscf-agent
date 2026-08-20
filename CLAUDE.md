@@ -420,7 +420,64 @@ end
 ```
 
 Nothing is swapped, so nothing crosses an irrep boundary and none of the
-hazards above apply. On a conjugated ring where index rotation had failed four
+hazards above apply.
+
+**For a pi space use `type pz`, never hand-written `m_l`.** The explicit form
+above forces a choice of `m_l`, which is defined in the *frame*, not the
+molecule — so it is only correct if the perpendicular direction happens to lie
+along the axis you named, and molecules in a set will not agree on that. ORCA
+solves this itself: with `type pz` it takes **all three** p AOs on each named
+centre and weights them "by the three components of the principal axis of
+inertia with the largest moment ... masses are ignored and only the centers of
+the desired target p AO are considered" (manual 3.13.7). So the pi direction is
+derived from the geometry of the selected atoms:
+
+```
+%scf
+ avas
+  tol 0.4
+  system
+   center 0, 1, 2, 3, 4, 5
+   type   pz, pz, pz, pz, pz, pz
+  end
+ end
+end
+```
+
+This is shorter, needs no `shell`/`l`/`m_l` bookkeeping, and works for a
+non-planar or curved pi system where "the molecular plane" is not defined at
+all. Rotating the input geometry to make a hand-written `m_l` valid is a
+detour around a feature that already exists — and while a rigid rotation is
+energy-invariant and therefore safe, it is still a control being altered for
+no reason.
+
+**`tol` sets the selection threshold** (0.4 by default). It decides how much
+overlap with the target AOs an orbital needs to be taken, so it is part of the
+space definition: quote it whenever the derived space is reported, and treat a
+space that changes under a small `tol` change as unsettled.
+
+**Name only the centres that carry the space, and do not add lone pairs by
+brute force.** `center` is an explicit list, which is the cleanest control
+there is — a conjugated pi space is exactly the conjugated atoms. The failure
+to avoid: reaching for a lone pair by targeting *both* in-plane p orbitals on
+each heteroatom. Only one of the two is the lone pair; the other belongs to
+the sigma framework, so every heteroatom contributes a surplus pair and the
+space grows fast — a few nitrogens is enough to push a space several orbitals
+past what was intended and through the CI-dimension cap, at which point the
+run is expensive as well as wrong. The manual's own pi example includes N and
+O as pi *centres* and never targets their lone pairs.
+
+If a lone pair genuinely belongs in the space, orient it from the local
+geometry (a carbonyl n orbital is in-plane and perpendicular to the C=O axis,
+which is not a fixed `m_l`) rather than taking both in-plane components and
+hoping the threshold sorts it out.
+
+**Read back the space AVAS chose.** Because it overwrites `nel`/`norb`, the
+derived `CAS(n,o)` is a *result*, and it is the cheapest available check on a
+space taken from a citation: an active space arrived at independently from
+"which atoms and which orbital type" agreeing with the one a source states is
+real corroboration, and a disagreement localises the problem to one molecule
+instead of leaving it inside an aggregate error. On a conjugated ring where index rotation had failed four
 different ways, AVAS derived the pi space unaided, with clean paired
 occupations, and reproduced an independently published excitation energy to
 three decimals.
