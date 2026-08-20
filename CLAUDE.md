@@ -576,18 +576,23 @@ them carries n->pi\*:
   reach for a bisector here — with one neighbour it degenerates to the bond axis
   and picks the wrong orbital of the two.
 
-What is **measured** is that the bisector rule fails on one-coordinate
-heteroatoms and succeeds on two-coordinate ones: the same code left carbonyls
-and thiones unimproved (+3.47 -> +3.57 on one, +2.30 -> +2.29 on another) while
-fixing ring nitrogens almost exactly (+0.906 -> +0.057, +1.630 -> +0.059). Same
-rule, same implementation, opposite outcomes, split purely by coordination — so
-a lone-pair rule that does not branch on it is wrong for half the cases.
+Both branches are measured, and the difference between them is large. Using
+the bisector everywhere fixed two-coordinate ring nitrogens almost exactly
+(+0.906 -> +0.057, +1.630 -> +0.059) and left one-coordinate carbonyls and
+thiones untouched (+3.47 -> +3.57, +2.30 -> +2.29) — same code, opposite
+outcomes, split purely by coordination. Switching those to the perpendicular
+direction moved the whole class from **signed median +2.190 to +0.055 eV over
+48 states across 10 molecules** (MedAE 2.249 -> 0.093), with six molecules
+inside 0.08 eV and glyoxal, thioacetone and thiopropynal reproducing the
+reference to under 0.01. Getting this one direction wrong costs 2-4 eV on every
+carbonyl and thione, which is larger than any other single choice in this rule.
 
-What is **not yet measured** is the replacement. That the carbonyl n orbital is
-the in-plane p perpendicular to C=O is textbook, and it is why the bisector is
-wrong there, but no run has yet confirmed that targeting it recovers the
-energies. Treat the one-coordinate branch as reasoning until a result says
-otherwise, and do not quote a number for it.
+**A negative error is a different failure and must not be averaged in with
+these.** Under-correlating a space raises excitation energies, so the errors
+above are all positive; one molecule in the same set ran negative throughout
+(-1.78 with pi only, -3.06 with the lone pair added) and got *worse* as the
+space improved. Whatever is wrong there is not the lone-pair direction, and
+folding it into a class average hides both effects. Chase it separately.
 
 Since `m_l` names an axis in the *frame*, build the frame to suit: rotate so the
 molecular plane normal is z (making pi `m_l 0`) and the lone-pair axis is x
