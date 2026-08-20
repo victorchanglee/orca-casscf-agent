@@ -468,8 +468,42 @@ It follows that a rotation cannot change the per-irrep *distribution* of the
 active space at all — that distribution is fixed by which irreps the frontier
 orbitals occupy, and within-irrep swaps only reorder inside each block. If the
 space you want has a different irrep distribution than the frontier provides,
-rotation is the wrong tool; use AVAS (below), which is incompatible with
-symmetry and so must be run without it.
+rotation is the wrong tool.
+
+**And before reaching for any tool that permutes indices, ask why the wanted
+space is not at the frontier in the first place.** Usually it is because the
+guess is HF orbitals, whose virtuals are ordered by orbital energy — so a
+high-lying correlating orbital (the last member of a conjugated pi\* set, say)
+sits far above the window with uninvolved orbitals beneath it. Manual 3.13 states
+the problem plainly on a benzene example and answers it with **natural orbitals
+from a correlated calculation** rather than with rotations. See "Natural orbitals"
+below; it is the first thing to try, not the last.
+
+**Natural orbitals: let the correlated density order the space** (manual 3.13).
+An MP2 natural orbital is ordered by **occupation number**, not by orbital
+energy, so the orbitals that actually correlate come to the HOMO-LUMO gap and the
+wanted space becomes contiguous at the frontier — no permutation needed. The
+occupations are printed, so the space is read off rather than guessed: orbitals
+clearly off 2.0 and 0.0 at the gap are the candidates, and the count follows.
+
+```
+! RHF <basis> <basis>/C RI-MP2 [UseSym]
+%mp2
+  density unrelaxed     # unrelaxed suffices for guess orbitals
+  natorbs true          # writes <basename>.mp2nat
+end
+```
+
+then `! moread` with `%moinp "<basename>.mp2nat"` into the CASSCF. The manual's
+index rule is worth keeping: **the first active orbital is at
+`(nel_total - nel_active)/2`**, which is how to check the window landed where
+intended.
+
+Two reasons to reach for this before anything else. It needs no claim about
+*which* atoms or orbital types the space is built from, so it applies where AVAS
+has nothing to name — sigma spaces, mixed spaces, a space whose composition is
+the thing being determined. And unlike AVAS it **combines with symmetry** (see
+below), which is what makes a per-irrep active space reachable at all.
 
 **AVAS: construct the active space from atomic orbitals instead of permuting
 indices** (manual 3.13.7). When the *nature* of the wanted space is known —
@@ -643,10 +677,19 @@ Three things travel with it, all from the manual or measured:
 - The selection threshold (singular value > 0.4 by default) decides what is
   taken; a different threshold is a different space.
 - **AVAS cannot be combined with symmetry.** ORCA refuses outright: *"AVAS
-  cannot be used with point-group symmetry at the moment. Sorry!"* Chaining
-  does not rescue it either — AVAS orbitals fed into a later `UseSym` run were
-  discarded and the space re-derived from the frontier. So AVAS and the
-  symmetry section below are alternatives, never a combination.
+  cannot be used with point-group symmetry at the moment. Sorry!"* Chaining does
+  not rescue it: AVAS orbitals fed into a later `UseSym` run are discarded and
+  the space re-derived from the frontier. **The mechanism matters, because it
+  says what does work.** ORCA warns that symmetry is requested but the input
+  `.gbw` was not written with it, then falls back to `GuessMode=FMatrix`, which
+  builds an effective Fockian from the guess density and *diagonalises* it in
+  the symmetry-adapted basis — which necessarily reorders by orbital energy and
+  throws the prepared ordering away.
+
+  So the requirement is not "no symmetry"; it is that **the orbitals fed in must
+  themselves have been generated under symmetry**. Natural orbitals can be (AVAS
+  cannot), which is why the two-stage form above is the route to a per-irrep
+  active space and AVAS is not.
 
 **`ActConstraints` (manual 3.13) guards a *different* failure: an orbital
 rotated OUT of the active space during optimisation.** Set to `1` it maximises
@@ -1873,6 +1916,21 @@ the label settles in one step what a percentage never will. That is a reason to
 run such a molecule under symmetry (see `! UseSym`) rather than to reconstruct
 the assignment afterwards.
 
+**An irrep and a multiplicity do not identify a state.** A molecule routinely
+has several states of the same symmetry and multiplicity — a valence n→π\* and a
+Rydberg n→3p can both be, say, the second A2 singlet. Keying a reference state to
+its record by symmetry label alone therefore selects whichever record happens to
+come first, silently and with no error. That mis-assigns the state's *class*,
+which then mis-assigns what it gets paired with, so a single lookup bug corrupts
+both coverage and accuracy at once.
+
+Use whatever the reference names beyond the symmetry — most tabulations write the
+transition itself, `(n,π\*)`, `(π,3s)`, `(n,3px)`, `(n²,π\*²)`, and carry a
+matching per-state character field. Require both to agree before accepting a
+match. Where nothing disambiguates, record the state as unmatched rather than
+taking the first candidate: an unmatched state costs coverage, a wrongly matched
+one costs coverage *and* poisons the error.
+
 **Classify the computed side too, by CI configuration.** A state's dominant
 configuration against the ground one gives its excitation rank directly: one
 orbital changed is a single, two is a double. Pairing a computed single against
@@ -1907,16 +1965,38 @@ That last one is the general lesson: **check that the ground state comes out
 lowest** before trusting any aggregate. It is one line and it catches nearly
 everything.
 
+**The transition dipole gives a computed state's irrep without symmetry being
+on.** In an abelian group the electric-dipole components each span a known irrep,
+so from a totally symmetric ground state the polarisation of a transition names
+the excited state's symmetry directly: the component along the principal axis
+gives the totally symmetric irrep, the two perpendicular components give the
+others, and a state with no dipole component at all is the remaining one. ORCA's
+absorption-spectrum table prints DX/DY/DZ per root, so this costs nothing and is
+available in runs where `! UseSym` was deliberately left off. It is the cleanest
+way to check that a computed state really is the reference state it is being
+paired with — and, combined with the CI configuration for excitation rank, it
+pins character down without ever consulting a reference energy.
+
 **Reference every block to the ground multiplicity.** A single-multiplicity
 run reports transition energies against its own lowest root, so a triplet-only
 job reports T→T gaps, not excitation energies. Combine blocks through absolute
 energies, `dE(m,k) = E(m,k) − E(ground_mult, 0)`.
 
 **Prefer narrower state-averaged windows** (the effect is quantified under rule
-E's state-average bound). Splitting the multiplicities costs nothing — ORCA
-averages across blocks by default (`bweight`, manual 3.13) — though note that
-separated blocks then need the absolute-energy referencing above, and their
-orbitals are no longer balanced against each other.
+E's state-average bound), but **do not split the multiplicities into separate
+JOBS to get there.** Separate `mult` blocks inside one calculation are free —
+ORCA averages across them by default (`bweight`, manual 3.13) and they share one
+orbital set. Separate *jobs* are not: each relaxes its own orbitals, and the
+ground-state block optimises for an average that contains the ground state while
+the other block never sees it. Combining them afterwards through absolute
+energies then reports every non-ground-multiplicity excitation energy too **high**
+— systematically, in one direction, by an amount comparable to the accuracy being
+chased.
+
+The referencing rule above is what makes this bite: `dE = E(m,k) - E(ground,0)`
+is only an excitation energy when both terms come from the same orbitals. If
+blocks must be run separately, say so in the notes and do not report their
+cross-block differences as excitation energies.
 
 **Do not state a verdict from a partial sample.** An effect read off the runs
 that have finished so far will change sign, change size, or evaporate as the
