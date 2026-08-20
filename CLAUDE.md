@@ -1382,10 +1382,18 @@ under two rules:
 - **Cite it.** The decisions.csv reasoning for any manual-sourced option
   names the source by section, e.g. `shiftup 2.0 (manual 3.13.3.1)`.
 
-**Search the manual BEFORE building anything, not only to validate a keyword
-you already chose.** The rule above stops a guessed spelling; it does not stop
-the more expensive mistake, which is constructing machinery for a problem ORCA
-already solves. Both have happened here, repeatedly and at real cost:
+**Before building any mechanism, search the manual for it. ORCA has probably
+already built it.** This is a rule, not advice: when the next step is something
+to be *constructed* rather than configured — orbital bookkeeping, a selection
+procedure, a geometry manipulation, a way to hold something fixed — stop and
+grep `manual/orca/text/` first. Only start building once that search has come
+back empty.
+
+The rule above stops a guessed spelling. This one stops the far more expensive
+mistake: writing machinery for a problem ORCA already solves. The cost is not
+just wasted effort — a hand-rolled mechanism is usually *worse*, because it
+lacks the constraints the built-in one enforces. Every instance below was
+found only after the machinery had been written:
 
 - Placing a specific active space was attempted with hand-computed orbital
   swaps, index bookkeeping and a geometry rotation. `AVAS` (3.13.7) does it
@@ -1400,10 +1408,9 @@ already solves. Both have happened here, repeatedly and at real cost:
   `ActConstraints` (3.13.3), which both constrains it and aborts loudly when it
   cannot.
 
-The pattern is the same each time: effort spent on a mechanism, then the manual
-consulted afterwards to check a detail, then the purpose-built feature found.
-So when a fix is not working, or the next step is about to be *built* rather
-than configured, spend one grep first. Useful entry points:
+In each case the manual was opened afterwards, to check some unrelated detail,
+and the purpose-built feature turned up then. One grep at the start would have
+replaced all of it. Entry points:
 
 ```
 grep -rn -iE "<what you want to do>" manual/orca/text/     # e.g. "active space", "guess"
