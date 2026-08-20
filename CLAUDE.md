@@ -1746,19 +1746,25 @@ LUMO+1, ... — until the irrep's *n* orbitals are filled. `nel` is the summed
 occupation of the ones taken (2 per doubly-occupied orbital; 1 for a singly
 occupied one, so the same rule serves an open shell).
 
-Worked through on a planar carbonyl in Cs, for a source giving `(3,2)` over
-`a',a"` and no electron count: A' takes HOMO, LUMO, HOMO-1 = 2 occupied of 3;
-A" takes HOMO, LUMO = 1 of 2 (pi, pi\*). nel = 2 x 3 = 6, so the space is
-CAS(6,5) — the value such a source states when it does give one.
+Interleaving occupied-first means an irrep given an odd count puts the extra
+orbital on the occupied side, so for a closed-shell reference the whole
+derivation collapses to a formula over the per-irrep counts the source lists:
+
+    nel = 2 * SUM_i ceil(n_i / 2)
+
+An irrep allotted 3 orbitals contributes 2 occupied, one allotted 2 contributes
+1. A singly occupied orbital counts 1 instead of 2, which is the only amendment
+an open shell needs.
 
 **It is NOT "the n orbitals closest to the HOMO-LUMO midpoint by energy".**
-That phrasing is wrong and fails the case above. Virtual orbitals cluster
-tightly just above LUMO while occupied ones are spread far below — tenths of a
-hartree down on the occupied side against hundredths up on the virtual side —
-so ranking by |E - midpoint| systematically over-selects virtuals. On the same
-carbonyl it returns 1 occupied in A' and **0** in A", giving nel = 2 instead of
-6. Energy distance is not the right metric; position relative to each irrep's
-own frontier is.
+That is a different rule and it is wrong. Virtual orbitals cluster tightly just
+above LUMO while occupied ones are spread far below — hundredths of a hartree
+up against tenths of a hartree down — so ranking by |E - midpoint| systematically
+over-selects virtuals, and will return **zero** occupied orbitals in an irrep
+that should contribute a pair. The failure is one-directional: it always
+under-counts electrons, never over-counts, so a suspiciously small `nel` is the
+symptom. Energy distance is not the right metric; position relative to each
+irrep's own frontier is.
 
 Three cautions on the derivation.
 
