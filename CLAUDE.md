@@ -1983,20 +1983,27 @@ job reports T→T gaps, not excitation energies. Combine blocks through absolute
 energies, `dE(m,k) = E(m,k) − E(ground_mult, 0)`.
 
 **Prefer narrower state-averaged windows** (the effect is quantified under rule
-E's state-average bound), but **do not split the multiplicities into separate
-JOBS to get there.** Separate `mult` blocks inside one calculation are free —
-ORCA averages across them by default (`bweight`, manual 3.13) and they share one
-orbital set. Separate *jobs* are not: each relaxes its own orbitals, and the
-ground-state block optimises for an average that contains the ground state while
-the other block never sees it. Combining them afterwards through absolute
-energies then reports every non-ground-multiplicity excitation energy too **high**
-— systematically, in one direction, by an amount comparable to the accuracy being
-chased.
+E's state-average bound). Splitting the multiplicities into separate blocks is
+cheap — ORCA averages across them by default (`bweight`, manual 3.13) — and
+separate *jobs* are also an option, at the cost that each relaxes its own
+orbitals, so `dE = E(m,k) - E(ground,0)` is then a difference between two orbital
+sets rather than a clean excitation energy. Note it when it happens.
 
-The referencing rule above is what makes this bite: `dE = E(m,k) - E(ground,0)`
-is only an excitation energy when both terms come from the same orbitals. If
-blocks must be run separately, say so in the notes and do not report their
-cross-block differences as excitation energies.
+**How large that cost is, is not established here, and a plausible estimate of it
+was wrong.** A whole-arm comparison showed non-ground-multiplicity states running
+high by several tenths of an eV where jointly-run arms did not, which looks
+exactly like separately relaxed orbitals. Re-running two molecules with the
+blocks joined — one variable, nothing else changed — moved the triplets by
+roughly nothing on one and a fraction of the gap on the other, in the opposite
+direction to the one predicted. The apparent bias was **mis-paired states**, not
+orbital relaxation: the computed triplets were already correct to a few
+hundredths of an eV and were being matched to the wrong references.
+
+Two lessons worth more than the number would have been. A systematic offset
+visible in an aggregate is a *hypothesis about a mechanism*, and the aggregate
+cannot distinguish "computed wrong" from "matched wrong" — only re-running the
+one variable can. And when scoring is known to be mis-pairing states, every
+pattern in the scored output is suspect, including the ones that look physical.
 
 **Do not state a verdict from a partial sample.** An effect read off the runs
 that have finished so far will change sign, change size, or evaporate as the
