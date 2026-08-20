@@ -797,9 +797,8 @@ single dominant row.
 decomposition splits an sp hybrid ~50/50 s:p, so at a 50% floor every σ
 bonding orbital in a linear sp system sits *exactly on* the threshold and a
 few points of ordinary numerical scatter decides whether it gets flagged —
-a coin-flip false positive on a perfectly legitimate orbital, and this sweep
-is full of sp systems (diacetylene, cyanoacetylene, ethynyl, cyanogen,
-carbon_trimer, CN, CO⁺, NCO…). The separation actually needed is between an
+a coin-flip false positive on a perfectly legitimate orbital, and sp systems
+are common. The separation actually needed is between an
 sp hybrid (~50% p) and the s-dominated contaminant the check exists to catch
 (~12% p). 30% sits between them with ~20 points of margin on each side:
 
@@ -952,9 +951,9 @@ though the space is saturated at 1.97/0.01.
 
 **It is deliberately not a per-orbital test.** These thresholds delimit the
 *correlated* range, so "is any active orbital correlated?" is true of every
-healthy space by construction — measured on a real converged CAS space
-(cno), 8 of 10 orbitals fall inside these bounds and 9 of 10 are genuinely
-multireference. Testing each orbital individually would expand every
+healthy space by construction — most orbitals of a converged space fall inside
+these bounds and are genuinely multireference. Testing each orbital
+individually would expand every
 molecule on every attempt until its budget ran out. Only the manifold's
 edges carry the "correlation is being clipped" signal.
 
@@ -1241,8 +1240,7 @@ probe, never an input. (Which states to compute is in any case a control, not
 an answer — see "Answers versus controls".)
 
 **Use MCRPA to identify, never to answer.** Its own excitation energies run
-systematically **~+0.5 eV high** (measured: acetone +0.56 over four states,
-butadiene +0.51 over four) because it is CASSCF linear response with no
+systematically **~+0.5 eV high** because it is CASSCF linear response with no
 dynamic correlation. Reporting those beside SC-NEVPT2 valence numbers mixes
 levels of theory. Put the identified orbitals into the active space and run
 ordinary SA-CASSCF + NEVPT2 instead; acetone's n→3s then lands at 6.653 eV
@@ -1367,16 +1365,16 @@ literature-consistent**
   orbitals compromise across, so the ground state's own energy can drift
   upward benignly. Comparing across either kind of change misread healthy
   rule-E sequences as divergence and permanently killed molecules
-  mid-progress — 13 in one sweep on the size axis, then beryllium on the
-  `nroots` axis. Only attempts that actually converged count; a
+  mid-progress, on both the size axis and the `nroots` axis. Only attempts that
+  actually converged count; a
   non-converged CASSCF's energies can be a partial read from an iteration
   that never settled.
 - A computed relative state energy exceeds
   `config.MAX_PLAUSIBLE_EXCITATION_EV` (30 eV) at either CASSCF or NEVPT2
   level — a corrupted result (e.g. an intruder-state PT2 breakdown), not a
-  real excitation energy. Found via cyclobutadiene reporting up to 576 eV,
-  which previously needed a human to notice; before it was excluded it
-  single-handedly drove NEVPT2 RMSE from 1.4 to 14.9 in the benchmark.
+  real excitation energy. A single corrupted molecule left in a set can dominate
+  its aggregate error entirely, so this is worth excluding automatically rather
+  than leaving for a human to notice.
 - The same diagnosis category recurs 3 times with different fixes and
   none help
 - Any case not clearly covered by A–H above
@@ -1795,7 +1793,7 @@ by definition. Rule G's identification serves the same purpose when the label
 does not name the character.
 
 `NormalPrint` truncates the orbital listing, and by more than "may not cover a
-large one" — measured, **vinyl printed 46 MOs of a 161-function basis**. Worse,
+large one" — as little as a third of the MO space may be printed. Worse,
 the truncation window is *method-dependent*: UHF and ROHF on the same molecule
 and basis reported different per-irrep MO counts, which is impossible for a
 quantity symmetry and basis fix completely, so at most one could have been
@@ -1815,8 +1813,8 @@ reproducing it first, and prefer to report the molecule as underived.
 Scanning candidate `nel` values and keeping whichever best reproduced a
 published CASSCF number looked like it worked -- median error fell from 1.03
 to 0.26 eV -- and was overfitting: 30 of 43 molecules had only two or fewer
-reference values constraining a choice among 5-8 candidates, and the winners
-included CAS(2,8) for benzene, whose pi system holds six electrons. A
+reference values constraining a choice among 5-8 candidates, and some winners
+were spaces holding fewer electrons than the chromophore does. A
 parameter derived from structure is worth more than one fitted to answers.
 
 ## Scoring a finished sweep against the benchmark
@@ -1864,9 +1862,8 @@ run reports transition energies against its own lowest root, so a triplet-only
 job reports T→T gaps, not excitation energies. Combine blocks through absolute
 energies, `dE(m,k) = E(m,k) − E(ground_mult, 0)`.
 
-**Prefer narrower state-averaged windows.** Measured over 58 paired states,
-the narrower of two windows was closer to the reference on **60%** of them
-(MedAE 0.215 vs 0.278). Splitting the multiplicities costs nothing — ORCA
+**Prefer narrower state-averaged windows** (the effect is quantified under rule
+E's state-average bound). Splitting the multiplicities costs nothing — ORCA
 averages across blocks by default (`bweight`, manual 3.13) — though note that
 separated blocks then need the absolute-energy referencing above, and their
 orbitals are no longer balanced against each other.
