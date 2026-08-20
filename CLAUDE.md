@@ -551,10 +551,41 @@ past what was intended and through the CI-dimension cap, at which point the
 run is expensive as well as wrong. The manual's own pi example includes N and
 O as pi *centres* and never targets their lone pairs.
 
-If a lone pair genuinely belongs in the space, orient it from the local
-geometry (a carbonyl n orbital is in-plane and perpendicular to the C=O axis,
-which is not a fixed `m_l`) rather than taking both in-plane components and
-hoping the threshold sorts it out.
+**Whether a lone pair belongs in the space at all is chemistry, not a default.**
+A heteroatom in a conjugated ring does not automatically contribute one: in
+five-membered aromatics (furan, pyrrole, thiophene) the heteroatom's in-plane
+lone pair sits in the sigma framework and is *not* part of the chromophore, and
+targeting the pi system alone reproduces the published space and its excitation
+energies to ~0.05 eV. In azines the ring-nitrogen lone pairs carry the n->pi\*
+states and leaving them out is not a small error — the states cannot be
+described at all, and every computed energy comes out systematically high
+(measured: +0.9 eV on a one-nitrogen ring, +1.6 eV on a two-nitrogen one).
+Decide from the states you are after: if any of them is n->pi\*, the n orbital
+must be in the space.
+
+**When it does belong, target ONE in-plane p per heteroatom, oriented from the
+local geometry.** The lone-pair direction is the in-plane bisector pointing
+away from that atom's bonded neighbours. Since `m_l` names an axis in the
+*frame*, build the frame to suit: rotate so the molecular plane normal is z
+(making pi `m_l 0`) and the lone-pair axis is x (making n `m_l +1`), then name
+`m_l 0` on every pi centre and `m_l +1` on the heteroatoms only. Adding one
+lone pair per heteroatom to a pi system of `p` orbitals and `2q` electrons
+gives exactly `(2q+2h, p+h)` for `h` heteroatoms, so the size is predictable
+before submitting and is worth checking against the derived space afterwards.
+
+Measured, this recovers both the space and the energies: a one-nitrogen ring
+went from +0.906 eV to +0.176, a two-nitrogen ring from +1.630 to +0.065, each
+landing on exactly the predicted `(n,o)`.
+
+**The method only reaches collinear lone pairs.** A single `m_l` is one axis, so
+this works when every targeted lone pair lies along a common direction (one
+heteroatom always; two on opposite sides of a ring often) and fails when they
+do not — three- and four-nitrogen rings, and 1,2- or 1,3-substituted ones, have
+lone pairs pointing along different in-plane directions that no single `m_l`
+captures, and one AVAS `system` block cannot express a per-atom frame. Check
+the directions before assuming; where they disagree, say so and leave those
+molecules to a space defined some other way rather than falling back to
+targeting both in-plane components.
 
 **Read back the space AVAS chose.** Because it overwrites `nel`/`norb`, the
 derived `CAS(n,o)` is a *result*, and it is the cheapest available check on a
