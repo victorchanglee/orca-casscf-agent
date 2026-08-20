@@ -573,17 +573,33 @@ C–O-centered (σ/σ*, π/π*, one O lone pair). No occupation-based check in
 this ladder could ever have caught that; only reading what atom the orbital
 is actually built from does.
 
-→ Check every active orbital's dominant **element** (not just AO shell —
-`s`/`p`/`d` alone can't tell an H-centered orbital from a C-centered one)
-against `state.expected_active_elements`, a sidecar field naming the atoms
-the space is declared to be built from (e.g. `["C", "O"]` for a carbonyl
-n→π* space, `["Sc", "F"]` for ScF). If an active orbital's dominant element
-isn't in that set, and a same-side candidate (occupied-like for an
-over-occupied mismatch, virtual-like for an under-occupied one) with an
-expected element sits just outside the window, rotate them — same
-mechanics as the rotation above, restarting from the last converged `.gbw`.
-One swap per attempt, and checked *after* E's boundary/root-count
-sub-checks (fix size before identity).
+→ For every active orbital, sum its **total Löwdin weight** and ask what
+fraction sits on `state.expected_active_elements` — a sidecar field naming
+the atoms the space is declared to be built from (e.g. `["C", "O"]` for a
+carbonyl n→π* space, `["Sc", "F"]` for ScF). Below
+`config.MIN_EXPECTED_ELEMENT_WEIGHT_PCT` (**50%**, `find_weight_mismatch`) the orbital is built more
+from undeclared atoms than declared ones. Rotate it out for a same-side
+candidate (occupied-like for an over-occupied mismatch, virtual-like for an
+under-occupied one) carrying an expected element from just outside the
+window — same mechanics as the rotation above, restarting from the last
+converged `.gbw`. One swap per attempt, and checked *after* E's
+boundary/root-count sub-checks (fix size before identity).
+
+Element, not AO shell: `s`/`p`/`d` alone cannot tell an H-centered orbital
+from a C-centered one. And **summed** weight, not the single largest Löwdin
+row — that distinction is the whole reliability of the check:
+
+| | largest single row | total weight |
+|---|---|---|
+| real H-contaminated carbonyl orbital | `H s` (36%, over another H at 32%) | **32%** declared → flagged |
+| benzene π over six carbons | atom decided by 0.4% noise | **99%** declared → clean |
+
+The 50% floor is deliberately permissive — anything with majority declared
+character passes, so a legitimately polarized or partly delocalized orbital
+is safe, and only an orbital built mostly from atoms the space was never
+meant to include trips it. The real case sits at 32%, well clear. It needs
+only `expected_active_elements`, which is **required and already set on
+every sidecar**, so it fires on every molecule with nothing to backfill.
 
 **Skip any orbital listed in `state.diffuse_active_orbitals`.** Rule G puts
 diffuse orbitals into the space deliberately, and every check in this rule
@@ -609,31 +625,6 @@ chemical-intuition spaces already state this explicitly in their reasoning
 molecule, the check is silently skipped rather than guessed at; backfilling
 it for already-converged molecules is worth doing opportunistically, not
 required before trusting an old result that predates this rule.
-
-**The check that actually runs is weight-based, and needs no new data.**
-The description above is the *dominant-row* form: it reads the single
-largest Löwdin row per orbital. That is what forces the optional fields
-below, and what creates their delocalization trap. The implemented check
-tried first (`find_weight_mismatch`) instead sums **total Löwdin weight**
-per orbital and asks: what fraction sits on `expected_active_elements`? If
-that is under `config.MIN_EXPECTED_ELEMENT_WEIGHT_PCT` (**50%**), the
-orbital is built more from undeclared atoms than declared ones — rotate it
-out.
-
-This matters because it needs only `expected_active_elements`, which is
-**required and already set on every sidecar**, so it fires on every
-molecule with nothing to backfill. And summing removes the ambiguity that
-made the dominant row untrustworthy:
-
-| | dominant row | total weight |
-|---|---|---|
-| real H-contaminated carbonyl orbital | `H s` (36%, over another H at 32%) | **32%** declared → flagged |
-| benzene π over six carbons | atom decided by 0.4% noise | **99%** declared → clean |
-
-The 50% floor is deliberately permissive — anything with majority declared
-character passes, so a legitimately polarized or partly delocalized orbital
-is safe, and only an orbital built mostly from atoms the space was never
-meant to include trips it. The real case sits at 32%, well clear.
 
 **Shell character is derived, not declared.** Element weight can't see a
 same-element orbital of the wrong angular character — a σ-type C 2s orbital
