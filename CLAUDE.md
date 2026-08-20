@@ -1214,8 +1214,8 @@ Three rules conspire, so three have to give:
 
 **Finding the diffuse orbitals needs no reference data.** ORCA's Löwdin table
 aggregates over principal quantum number, so a diffuse 3s is indistinguishable
-from a valence 2s there — which is what blocked this route until MCRPA
-(manual 5.8) was tried. MCRPA is CASSCF linear response; the *orbital* part of
+from a valence 2s there — it cannot answer the question this rule turns on.
+MCRPA (manual 5.8) can. MCRPA is CASSCF linear response; the *orbital* part of
 its excitation vector spans the inactive→virtual and active→virtual blocks, so
 it reaches Rydberg states through the virtual space and names the acceptor MO
 of each one directly (`A 5 ( 18) -> V 0 ( 19)`). Run it from the converged
@@ -1223,10 +1223,14 @@ of each one directly (`A 5 ( 18) -> V 0 ( 19)`). Run it from the converged
 whose CI weight is ≈ 0 and whose amplitude is carried by an A/I→V pair are the
 Rydberg ones, in energy order.
 
-Because none of that consults `test/questdb/`, **rule G is legal in a blind
-run.** Whether a molecule has low-lying Rydberg states is an *output* of the
-probe, never an input. (Which states to compute is in any case a control, not
-an answer — see "Answers versus controls".)
+That is what makes this rule usable at all: **whether a molecule has low-lying
+Rydberg states comes out of the probe, and never goes into it.** The rule would
+otherwise be circular — reaching for diffuse orbitals only on the molecules
+already known to need them is not a procedure, it is a lookup, and it cannot be
+applied to a molecule nobody has characterised yet. Run the probe on every
+molecule; a molecule with no low-lying Rydberg states returns none, which is the
+correct answer and costs one cheap job. (Which states to compute is in any case
+a control rather than an answer — see "Answers versus controls".)
 
 **Use MCRPA to identify, never to answer.** Its own excitation energies run
 systematically **~+0.5 eV high** because it is CASSCF linear response with no
