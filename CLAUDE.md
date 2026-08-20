@@ -576,12 +576,18 @@ them carries n->pi\*:
   reach for a bisector here — with one neighbour it degenerates to the bond axis
   and picks the wrong orbital of the two.
 
-Measured, that distinction is worth ~2 eV: applying the bisector rule to
-one-coordinate heteroatoms left carbonyls and thiones unimproved (+3.47 -> +3.57
-on one, +2.30 -> +2.29 on another) while the same code fixed two-coordinate ring
-nitrogens almost exactly (+0.906 -> +0.057, +1.630 -> +0.059). Same rule, same
-implementation, opposite outcomes, split purely by coordination number — so a
-lone-pair rule that does not branch on it is wrong for half the cases.
+What is **measured** is that the bisector rule fails on one-coordinate
+heteroatoms and succeeds on two-coordinate ones: the same code left carbonyls
+and thiones unimproved (+3.47 -> +3.57 on one, +2.30 -> +2.29 on another) while
+fixing ring nitrogens almost exactly (+0.906 -> +0.057, +1.630 -> +0.059). Same
+rule, same implementation, opposite outcomes, split purely by coordination — so
+a lone-pair rule that does not branch on it is wrong for half the cases.
+
+What is **not yet measured** is the replacement. That the carbonyl n orbital is
+the in-plane p perpendicular to C=O is textbook, and it is why the bisector is
+wrong there, but no run has yet confirmed that targeting it recovers the
+energies. Treat the one-coordinate branch as reasoning until a result says
+otherwise, and do not quote a number for it.
 
 Since `m_l` names an axis in the *frame*, build the frame to suit: rotate so the
 molecular plane normal is z (making pi `m_l 0`) and the lone-pair axis is x
@@ -590,6 +596,16 @@ heteroatoms only. Adding one lone pair per heteroatom to a pi system of `p`
 orbitals and `2q` electrons gives exactly `(2q+2h, p+h)` for `h` heteroatoms, so
 the size is predictable before submitting and worth checking against the derived
 space afterwards.
+
+**A lone pair cannot be given its own AVAS `system`.** It is doubly occupied and
+non-bonding, so targeting it in isolation offers the SVD only occupied orbitals
+to find and it returns no virtuals. ORCA then refuses the space outright:
+`AVAS WARNING: For a singlet system (mult = 1) there have been NO VIRTUAL
+ORBITAL selected by AVAS!`, and the run dies building the CAS space. Put the
+lone pairs in the SAME system as the pi orbitals, whose virtuals keep the space
+balanced — a pi set of 3 occupied + 3 virtual plus two occupied n orbitals is a
+valid CAS; the two n orbitals alone are not. This is not a syntax problem and
+per-system `norb`/`nel` does not rescue it.
 
 **The method only reaches collinear lone pairs.** A single `m_l` is one axis, so
 this works when every targeted lone pair lies along a common direction (one
