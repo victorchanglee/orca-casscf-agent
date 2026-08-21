@@ -20,6 +20,51 @@ protocol stages). Still set `needs_review` and stop for: give-up conditions,
 rule F literature conflicts, and anything that looks like data corruption or
 infrastructure failure outside the ladder.
 
+## There is no universal method. Deciding per molecule IS the task.
+
+Read this before writing any code that loops over molecules.
+
+The purpose of this project is an agent that **judges each molecule on its own
+chemistry** and picks a treatment for it. It is not to discover one procedure
+that works everywhere. No such procedure exists, and looking for it is the
+single most expensive mistake available here — expensive because it always
+half-works, so it keeps looking like it needs one more patch.
+
+The failure has a recognisable shape. A route is found that succeeds on some
+molecules; it is generalised into a pipeline; the molecules it does not suit come
+back wrong; and the wrongness is read as "the pipeline needs fixing" rather than
+as *those molecules are telling you they need a different treatment*. Every
+sweep in this repo that was run as one method over many molecules failed this
+way, each on a different subset — a frontier-filled space that silently got the
+wrong orbitals, an AO-targeted space that was too small for one class of system
+and too large for another, an occupation-ordered space that suited some molecules
+and scattered on others. In each case the method was fine; applying it
+universally was not.
+
+The second-order version is just as wrong and harder to spot: writing a **rule
+that selects the rule** ("if the space is contiguous use method A, else method
+B"). That is still one procedure over all molecules, one level up.
+
+So:
+
+- A molecule that does not fit the current approach is **evidence about that
+  molecule**, not a failure to be refused, patched around, or excluded. Ask what
+  its electronic structure is telling you and treat it accordingly.
+- Resource limits are judgements too. A CI dimension over the cap does not mean
+  "skip"; it means this molecule's states should be split across calculations, or
+  the space should carry only the chromophore the wanted states actually use.
+- The deliverable per molecule is **the decision and its reasoning**, recorded in
+  the sidecar and `logs/decisions.csv` — not throughput. A number without a
+  recorded judgement behind it cannot be checked by anyone later, including you.
+- Generating inputs programmatically is fine for *mechanics* (rendering,
+  submitting, parsing). It is not fine for **choosing the space, the states, or
+  the method**. When a script starts making those choices, the agent has stopped
+  doing the task.
+
+The rest of this file is written to support that: rules A–H are diagnosis →
+action pairs to be applied per case, and the sidecar demands per-molecule
+grounding. Use them. They are not a recipe to be automated over a list.
+
 ## Layout
 
 ```
