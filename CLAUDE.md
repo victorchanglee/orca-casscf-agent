@@ -1283,11 +1283,42 @@ be told to go get them.**
 
 Rules A–F are structurally incapable of producing a Rydberg state — not
 occasionally, but never, and a reference set of low-lying states can easily be
-a quarter Rydberg. The cause is not that they are hard: they are one orbital
-outside the window and invisible to every test here. Take a converged valence
-window `lo–hi` and ask where the lowest diffuse orbital sits, and the answer is
-`hi+1` — the valence space terminates precisely where the Rydberg manifold
-begins, so the ladder stops one orbital short by construction.
+a quarter Rydberg. The cause is not that they are hard: they are outside the
+window and invisible to every test here. Take a converged valence window
+`lo–hi`, ask where the lowest diffuse orbital sits, and it is typically `hi+1`
+— the valence space stops just where the Rydberg manifold starts, so the ladder
+falls one orbital short by construction.
+
+**But do not assume the diffuse manifold begins above the valence virtuals.** In
+an augmented basis it frequently begins *at the LUMO*, with the diffuse orbitals
+interleaved among — or entirely below — the valence virtuals. Then a frontier
+window of the usual size fills with diffuse orbitals and contains **no valence
+virtual at all**, and the failure inverts: the Rydberg acceptor is present, and
+it is the ordinary valence excitation that cannot form, because there is nothing
+for it to be excited into. The symptom is a whole block of computed states
+arriving far too high, valence and Rydberg alike, on a space that looks correctly
+sized and contains obvious diffuse character.
+
+So the two failures are opposites and need opposite corrections:
+
+- orbitals ordered by **occupation** (correlated natural orbitals) push a Rydberg
+  acceptor to the very bottom of the virtual list, because it carries almost no
+  ground-state occupation. The window then holds valence virtuals and no
+  acceptor;
+- orbitals ordered by **energy** (SCF) in an augmented basis pull the diffuse
+  manifold up to the frontier. The window then holds acceptors and no valence
+  virtual.
+
+Neither ordering is right for a space that must carry both kinds of state. Check
+which case you are in before choosing — score the virtuals in the window for
+diffuseness and count how many of **each** kind the window actually holds. A
+window with zero of either is the diagnosis, whichever kind is missing.
+
+This is also why rule G says to **extend** `norb` to swallow the acceptors rather
+than to re-place the window: the acceptors must be added *to* a valence space,
+not substituted for its virtuals. Where the diffuse orbitals sit between the
+valence occupied and the valence virtual, no contiguous window can hold both, and
+the space has to be built by naming orbitals rather than by taking a range.
 
 Three rules conspire, so three have to give:
 
