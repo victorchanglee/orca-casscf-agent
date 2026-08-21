@@ -1900,15 +1900,30 @@ frontier structure matters; it prints the full space — the MO count then equal
 the basis dimension, which is the check that it is complete — and the character
 table with irrep indices besides.
 
-And an **open-shell SCF under `! UseSym` may not be reproducible at all.** Two
-inputs differing *only* in output verbosity — a keyword that cannot change
-physics — can converge to total energies tens of hartrees apart, both reporting
-`SCF CONVERGED`. The symmetry-constrained solutions are not unique and the run
-settles into whichever one it happens to reach; on open-shell systems expect
-this to be the common case rather than the exception. The test is cheap and
-worth doing before trusting any such run: change nothing but a verbosity
-keyword and check the total energy is reproduced. Where it is not, do not
-ground a decision on the run — report the molecule as underived.
+**Open-shell SCF under `! UseSym`: run the reproducibility check, but do not
+assume it will fail.** This file previously asserted that two inputs differing
+only in output verbosity could converge tens of hartrees apart, and that on
+open-shell systems this was the common case. **That was tested directly and did
+not reproduce.** Thirty open-shell molecules were run twice under `! UseSym`,
+identical but for `LargePrint` vs `NormalPrint`; all thirty agreed on the
+converged total energy to better than 1e-6 Eh, and several went on to reproduce
+published excitation energies to three decimals.
+
+The retracted claim is worth keeping visible because of *how* it was probably
+made. A first pass at the very same check appeared to show all thirty failing,
+by tens of hartrees — because the comparison read the **first** `Total Energy :`
+line in each output. An SCF prints one of those per iteration, and different
+print verbosity emits different iteration sets, so the two runs were being
+compared at different points of the same convergence path. Reading the
+**converged** value instead (`FINAL SINGLE POINT ENERGY`, or the last match)
+turned 0/30 into 30/30. The original observation almost certainly came from the
+same mistake.
+
+So: the check is still cheap and still worth running before grounding a decision
+on a symmetry-constrained open-shell SCF — change nothing but a verbosity
+keyword and confirm the **converged** energy is reproduced. What is no longer
+supported is treating failure as the expected outcome, or reporting such
+molecules as underived without having actually measured it.
 
 **Do not infer a missing parameter by fitting it to reference energies.**
 Scanning candidate `nel` values and keeping whichever best reproduced a
