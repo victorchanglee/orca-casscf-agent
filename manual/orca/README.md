@@ -37,6 +37,10 @@ method. This is what grounds the keywords on the `!` simple-input line:
 | 2.8 | RI approximations (`RIJCOSX`, `AutoAux`) |
 | 2.9 | Numerical integration (`DEFGRID1/2/3`) |
 | 2.12 | Relativistic (`DKH`, `x2c`, `picturechange`) |
+| 2.19 | Symmetry (`UseSym`, point-group detection, symmetry-adapted orbitals) |
+| 2.20 | Initial guess and restart (`GuessMode`, `MORead`, `%scf rotate`) |
+| 3.9 | MP2 (natural-orbital guess construction for per-irrep active spaces) |
+| 5.8 | Excited States via MCRPA (rule G's Rydberg-acceptor probe) |
 
 Section numbers in the filenames are read back from each page's own top
 heading rather than hardcoded, so an ORCA renumbering shows up in the
@@ -58,18 +62,6 @@ The manual host serves a valid certificate but omits its intermediate, so a
 plain fetch fails with "unable to get local issuer certificate". The script
 repairs this by fetching the intermediate named in the leaf's AIA extension
 and retrying — verification stays on throughout; it is never disabled.
-
-## PDF-sourced (legacy)
-
-The four PDFs in this directory predate the HTML mirror. Only
-`7.15 ... ORCA 6.0` still has an extracted `text/` counterpart: it is a
-different manual version (6.0) with no HTML equivalent fetched. The 3.13,
-3.15 and 3.16 extractions were removed once the HTML versions landed —
-identical keyword coverage, but the PDF extraction interleaved ~540 lines of
-site navigation chrome into the text, which polluted every grep. The PDFs
-themselves are kept for reading page context around a hit, and
-`code/orca_manual_extract.py` (needs `pypdf`) regenerates their text if a
-page-numbered citation is ever needed again.
 
 ## Coverage
 

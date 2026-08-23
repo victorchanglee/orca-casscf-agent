@@ -69,6 +69,21 @@ CHAPTERS = {
     "RI approximations": "essentialelements/RI.html",
     "Numerical integration": "essentialelements/numericalintegration.html",
     "Relativistic": "essentialelements/relativistic.html",
+    # 2.20 -- the authoritative section for GuessMode CMatrix/FMatrix, MORead
+    # restart behaviour and 2.20.7 rotate MOs. Added 2026-08-22: conclusions about
+    # all three had been drawn from incidental mentions in 2.6 SCF because this
+    # chapter was absent.
+    "Initial guess and restart": "essentialelements/initialguess.html",
+    # 2.19 -- point-group detection, symmetry-adapted orbitals, and what UseSym
+    # actually does to the geometry and the wavefunction. Added 2026-08-22.
+    "Symmetry": "essentialelements/symmetry.html",
+    # MP2 -- the natural-orbital guess construction this project relies on for
+    # per-irrep active spaces lives here. Added 2026-08-22.
+    "MP2": "modelchemistries/MP2.html",
+    # MCRPA -- rule G's probe for locating Rydberg acceptor orbitals is CASSCF
+    # linear response, documented here. Added 2026-08-23; previously only a
+    # legacy ORCA 6.0 PDF of this chapter was on disk with no extracted text.
+    "Excited States via MCRPA": "spectroscopyproperties/mcrpa.html",
 }
 
 MANUAL_VERSION = "ORCA 6.1"

@@ -10,6 +10,14 @@ target/
 target_full/
 no_rules/
 
+# The QUEST reproduction workspace: per-spec run trees, probe jobs, and a local
+# copy of the QUEST reference material (questdb/cas_docx/). The `runs_*/` rule
+# below already covers the run trees, but not the reference data or the
+# per-sweep summaries beside them — ~119 MB that would otherwise be swept in by
+# a `git add -A`. QUEST is the held-out validation set (see CLAUDE.md
+# "Databases"), so its reference data stays off the remote.
+questdb_match/
+
 # ORCA run outputs and runtime state — large and transient (3+ GB per run).
 # `runs_*/` covers archived/renamed sweeps (e.g. runs_no_benchmark_8_14_26/),
 # which the bare `runs/` pattern does not match — without it a finished sweep
@@ -60,4 +68,4 @@ molecules/
 # copyrighted by FACCTs GmbH / the ORCA developers and are kept here only
 # because this repository is private — do not make it public without first
 # removing them from the working tree AND rewriting them out of history.
-# Regenerate text/ with code/orca_manual_extract.py.
+# Regenerate text/ with code/orca_manual_fetch.py.
