@@ -18,7 +18,7 @@ Expected molecules/<mol_id>.json:
   "ligand_keywords": ["tolyl", "aryl"],
   "basis": "cc-pVTZ-DK", "rel_method": "DKH",
   "nprocs": 16, "maxcore_mb": 4000, "mem": "64G",
-  "max_attempts": 6,
+  "max_attempts": 8,
   "do_soc": false, "do_ssc": false,
   "do_gtensor": false, "do_dtensor": false
 }
