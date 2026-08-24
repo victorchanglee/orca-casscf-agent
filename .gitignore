@@ -1,14 +1,18 @@
 # Retained locally, never published: the other experimental arms this version
 # was reconciled against. Each is a full tree with its own runs/ (GBs), and
 # their results/audit trails live on this filesystem only.
-#   no_target/   blind sweep (the benchmark arm)
+#   no_target/   blind sweep (the benchmark arm) -- superseded by blind/
 #   target/      target-informed arm (state counts consulted)
 #   target_full/ full-knowledge (oracle) arm
 #   no_rules/    ladder-ablation arm
+#   blind/       blind sweep over the QUESTDB set (no reference consulted)
+#   energies/    target-informed sweep (target_only_energy.csv consulted)
 no_target/
 target/
 target_full/
 no_rules/
+blind/
+energies/
 
 # The QUEST reproduction workspace: per-spec run trees, probe jobs, and a local
 # copy of the QUEST reference material (questdb/cas_docx/). The `runs_*/` rule
@@ -40,16 +44,17 @@ __pycache__/
 
 # Local-only working files (user decision, 2026-08-03). These exist in the
 # working tree and the agent needs them -- config.py resolves MOLECULES_DIR
-# here and CLAUDE.md requires the decisions log -- but they are deliberately
-# not published. Removed from the remote in f7ab88d; ignored here so they are
-# never re-committed by accident. templates/ is deliberately NOT in this
-# list: it was re-added upstream once the cluster-specific parts moved to
-# site/config.json, so it is portable and stays tracked.
+# here -- but they are deliberately not published. Removed from the remote in
+# f7ab88d; ignored here so they are never re-committed by accident.
+# templates/ is deliberately NOT in this list: it was re-added upstream once
+# the cluster-specific parts moved to site/config.json, so it is portable and
+# stays tracked.
 # `molecules/` is deliberately left unanchored (user decision, 2026-08-03), so
 # it also covers test/questdb/benchmark/molecules/ -- the per-molecule sidecars
 # recording each chosen active space stay local rather than being published.
+# The per-molecule decision log (runs/<mol_id>/verdict.md, CLAUDE.md's audit
+# trail) is already covered by the bare `runs/` rule above.
 molecules/
-**/logs/decisions.csv
 **/test/Cr_otolyl_4.xyz
 
 # Holds the SLURM account, which site/config.json already carries and the

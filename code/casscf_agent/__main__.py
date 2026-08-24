@@ -11,7 +11,7 @@ to choose what happens next. The loop is:
     python -m casscf_agent wait --mol-id <mol_id>    # block until the job finishes
     ... read the .out, apply CLAUDE.md's ladder yourself, grounded in
         literature.csv and the ORCA manual, write state.json, and append your
-        own reasoning to logs/decisions.csv ...
+        own reasoning to runs/<mol_id>/verdict.md ...
     python -m casscf_agent wait --mol-id <mol_id>    # block until the in-flight job finishes
 
 `wait` is the notification hook for an interactive agent: launch it as a

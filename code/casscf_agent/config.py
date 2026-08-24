@@ -18,7 +18,6 @@ LOGS_DIR = BASE_DIR / "logs"
 
 LITERATURE_CSV = DATABASE_DIR / "literature.csv"
 STRUCTURES_DIR = DATABASE_DIR / "structures"
-DECISIONS_LOG = LOGS_DIR / "decisions.csv"
 
 INPUT_TEMPLATE = "orca_casscf.inp.j2"
 SBATCH_TEMPLATE = "job.sbatch.j2"

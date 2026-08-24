@@ -29,6 +29,13 @@ class MoleculeState:
     active_space: ActiveSpace = field(default_factory=lambda: ActiveSpace(nel=0, norb=0))
     mults: str = ""
     nroots: str = ""
+    # Symmetry switch (see templates/orca_casscf.inp.j2): one irrep INDEX per
+    # multiplicity block, comma-parallel to mults/nroots. Setting this turns
+    # on `! UseSym` and emits the mandatory `irrep` line. None reproduces
+    # symmetry-free behaviour. The index is a per-point-group, per-molecule
+    # convention (CLAUDE.md "Symmetry") -- never guessed, always read off a
+    # probe run's own ORBITAL ENERGIES "N-LABEL" tags for this molecule.
+    irreps: str | None = None
     actions_tried: list[str] = field(default_factory=list)
     last_gbw: str | None = None
     notes: str = ""
@@ -211,6 +218,15 @@ class MoleculeState:
     nprocs: int = 16
     maxcore_mb: int = 4000
     do_nevpt2: bool = True
+    # Simple-input keyword for the PT2 method, e.g. "SC-NEVPT2" or
+    # "FIC-NEVPT2" (ORCA's actual keyword for what QUESTDB calls
+    # PC-NEVPT2 -- manual 3.16: "we use the term FIC-NEVPT2 in place of
+    # PC-NEVPT2"). None falls back to the template's own default
+    # ("SC-NEVPT2"). Manual 3.16: "NEVPT2 requires a single keyword" --
+    # SC and FIC cannot both be requested in one job, so getting both
+    # variants for one converged CASSCF means two attempts, each setting
+    # this field before submit_attempt.
+    nevpt2_keyword: str | None = None
     # Everything in the %casscf `rel` subblock is opt-in per molecule, and
     # each is requested independently -- asking for a coupling must not
     # silently also compute properties on top of it, since those cost time

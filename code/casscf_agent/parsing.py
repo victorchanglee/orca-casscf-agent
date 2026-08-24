@@ -142,8 +142,20 @@ NEVPT2_TRANSITION_HEADER_RE = re.compile(r"\bNEVPT2 TRANSITION ENERGIES")
 # list root 2, since it IS the reference DE=0 state, but the old code seeded
 # root 0 -- which DOES appear in the table with a nonzero DE here -- as the
 # zero point instead, corrupting every state's DE by root 2's actual energy).
+# Under `! UseSym` ORCA appends an IRREP field to this line and an IRREP
+# COLUMN to the table below it:
+#     LOWEST ROOT (ROOT 0, MULT 1, IRREP  A') =  -153.024072984 Eh
+#     STATE   ROOT MULT IRREP DE/a.u.    DE/eV
+#        1:    0    1   A"   0.166580     4.533
+# Without the optional groups below, NEITHER regex matches a symmetry run, so
+# state_energies/roots_by_mult/nevpt2_* all come back empty or wrong while the
+# run itself is perfectly healthy -- and state.json then records an EXCITED
+# root as best_converged_energy, which is what the divergence give-up
+# condition and best_converged_gbw selection both read. Measured on
+# questdb_match/runs/acetaldehyde__s01/attempt_02.
 LOWEST_ROOT_RE = re.compile(
-    r"LOWEST ROOT \(ROOT (\d+)\s*,\s*MULT (\d+)\)\s*=\s*(-?\d+\.\d+)\s*Eh"
+    r"LOWEST ROOT \(ROOT (\d+)\s*,\s*MULT (\d+)"
+    r"(?:\s*,\s*IRREP\s+(\S+))?\s*\)\s*=\s*(-?\d+\.\d+)\s*Eh"
 )
 # "STATE   ROOT MULT  DE/a.u.    DE/eV    DE/cm**-1" (manual 3.13, "SA-CASSCF
 # TRANSITION ENERGIES" worked example): state index, root-within-its-own-mult-
@@ -151,7 +163,13 @@ LOWEST_ROOT_RE = re.compile(
 # adding it to the LOWEST ROOT energy (in Eh) gives the right absolute energy
 # without a unit conversion.
 TRANSITION_ROW_RE = re.compile(
-    r"^\s*\d+:\s+(\d+)\s+(\d+)\s+(\d+\.\d+)\s+\d+\.\d+", re.MULTILINE
+    # The optional irrep group MUST start with a letter. Written as (\S+)? it
+    # swallows the DE/a.u. column on a symmetry-FREE run and DE/eV is then read
+    # as DE/a.u., inflating every excitation energy by a factor of 27.2 -- and
+    # the run still parses "successfully". Caught only by keeping a known-good
+    # symmetry-free output as a regression case.
+    r"^\s*\d+:\s+(\d+)\s+(\d+)\s+(?:([A-Za-z][\w'\"+-]*)\s+)?(\d+\.\d+)\s+\d+\.\d+",
+    re.MULTILINE
 )
 
 # ORCA 6.1 prints orbital composition as a COLUMN matrix, not one row per
@@ -215,6 +233,13 @@ class OrcaResult:
     # bare-CASSCF reference column in the QUEST benchmark comparison.
     nevpt2_state_energies: list[float] = field(default_factory=list)
     nevpt2_roots_by_mult: dict[int, dict[int, float]] = field(default_factory=dict)
+    # (mult, irrep, root) -> DE in eV. Under `! UseSym` each irrep block
+    # numbers its roots from 0, so (mult, root) is NOT unique and
+    # roots_by_mult silently collapses blocks onto each other; this keeps
+    # them apart. irrep is None when symmetry is off, where it degenerates
+    # to the same information roots_by_mult already carries.
+    roots_by_block: dict[tuple, float] = field(default_factory=dict)
+    nevpt2_roots_by_block: dict[tuple, float] = field(default_factory=dict)
     noons: list[float] = field(default_factory=list)
     # orbital_index -> (atom_symbol, ao_shell, atom_index), dominant AO
     # character per orbital. atom_index is ORCA's own 0-indexed atom number
@@ -248,7 +273,8 @@ class OrcaResult:
 
 def _parse_transition_block(
     text: str, search_from: int,
-) -> tuple[float | None, list[float], dict[int, dict[int, float]]]:
+) -> tuple[float | None, list[float], dict[int, dict[int, float]],
+           dict[tuple[int, "str | None", int], float]]:
     """Parse one "LOWEST ROOT (...) = ... Eh" anchor plus its transition-energy
     rows, starting the search at or after search_from (a section header's end
     position -- see SA_CASSCF_TRANSITION_HEADER_RE / NEVPT2_TRANSITION_HEADER_RE).
@@ -265,21 +291,30 @@ def _parse_transition_block(
     """
     lowest = LOWEST_ROOT_RE.search(text, search_from)
     if not lowest:
-        return None, [], {}
+        return None, [], {}, {}
     ground_root = int(lowest.group(1))
     ground_mult = int(lowest.group(2))
-    e0 = float(lowest.group(3))
+    ground_irrep = lowest.group(3)          # None when symmetry is off
+    e0 = float(lowest.group(4))
     des: list[float] = []
     roots_by_mult: dict[int, dict[int, float]] = {ground_mult: {ground_root: 0.0}}
+    # Under symmetry a (mult, root) pair no longer identifies a state: each
+    # irrep block numbers its own roots from 0, so several blocks share
+    # (mult, 0). Keyed by (mult, irrep, root) it stays unique either way.
+    roots_by_block: dict[tuple[int, str | None, int], float] = {
+        (ground_mult, ground_irrep, ground_root): 0.0
+    }
     for line in text[lowest.end():].splitlines():
         m = TRANSITION_ROW_RE.match(line)
         if m:
-            root, mult, de_au = int(m.group(1)), int(m.group(2)), float(m.group(3))
+            root, mult = int(m.group(1)), int(m.group(2))
+            irrep, de_au = m.group(3), float(m.group(4))
             des.append(de_au)
             roots_by_mult.setdefault(mult, {})[root] = de_au * config.HARTREE_TO_EV
+            roots_by_block[(mult, irrep, root)] = de_au * config.HARTREE_TO_EV
         elif des:
             break  # table ended; anything further is a different table
-    return e0, des, roots_by_mult
+    return e0, des, roots_by_mult, roots_by_block
 
 
 def parse_orca_output(out_path: Path) -> OrcaResult:
@@ -321,10 +356,13 @@ def parse_orca_output(out_path: Path) -> OrcaResult:
         result.error_message = "output ends without 'ORCA TERMINATED NORMALLY' (no explicit error marker found)"
 
     casscf_header = SA_CASSCF_TRANSITION_HEADER_RE.search(text)
-    e0, des, roots_by_mult = _parse_transition_block(text, casscf_header.end()) if casscf_header else (None, [], {})
+    e0, des, roots_by_mult, roots_by_block = (
+        _parse_transition_block(text, casscf_header.end()) if casscf_header
+        else (None, [], {}, {}))
     if e0 is not None:
         result.state_energies = [e0] + [e0 + de for de in des]
         result.roots_by_mult = roots_by_mult
+        result.roots_by_block = roots_by_block
     else:
         # No transition-energies block (e.g. non-converged run): fall back
         # to the last macro-iteration's ROOT lines, deduplicated by root
@@ -338,10 +376,12 @@ def parse_orca_output(out_path: Path) -> OrcaResult:
 
     nevpt2_header = NEVPT2_TRANSITION_HEADER_RE.search(text)
     if nevpt2_header:
-        e0_pt2, des_pt2, roots_by_mult_pt2 = _parse_transition_block(text, nevpt2_header.end())
+        e0_pt2, des_pt2, roots_by_mult_pt2, roots_by_block_pt2 = _parse_transition_block(
+            text, nevpt2_header.end())
         if e0_pt2 is not None:
             result.nevpt2_state_energies = [e0_pt2] + [e0_pt2 + de for de in des_pt2]
             result.nevpt2_roots_by_mult = roots_by_mult_pt2
+            result.nevpt2_roots_by_block = roots_by_block_pt2
 
     last_noon = None
     for last_noon in NOON_LINE_RE.finditer(text):

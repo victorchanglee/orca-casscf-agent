@@ -104,8 +104,6 @@ manual/orca/text/              ORCA 6.1 manual chapters, greppable, marked by
                                section (see "ORCA manual" below)
 manual/anvil/                  cluster job-submission notes
 database/literature.csv        reference database (see schema at top of file)
-test/questdb/                  QUEST benchmark set — HELD OUT for validation,
-                               never consulted while deciding (see "Databases")
 code/                           Python implementation of this policy (casscf_agent package)
 logs/decisions.csv             append-only audit log, one row per decision
 ```
@@ -318,7 +316,6 @@ That judgement is yours, and these rules bound it:
   `grounding_type: chemical_intuition` — deriving a space rigorously does not
   make it cited — but it is intuition that another chemist can audit rather than
   take on trust.
-- Never copy a value from `test/questdb/` (see "Databases" below).
 - **Sizing `nroots`**: read `nroots_per_mult` *and* `low_lying_states_eV` for
   the rows you cite in `grounded_in` — the state count matters as much as the
   active-space size, and `propose()` prints both. Then pad by 1-2 roots per
@@ -2184,71 +2181,6 @@ recorded, flagged through to results). It is not a substitute for literature
 grounding anywhere else in the ladder — rules A-H and the manual-citation
 requirement for non-template keywords are unaffected.
 
-`test/questdb/` is a **held-out validation set and must never be consulted
-while deciding** — not for active-space sizing, not for expansion choices,
-not for state ordering. Benchmarking the agent against QUEST only means
-something if the agent could not see QUEST while choosing; consulting it
-during a run turns the benchmark into a self-fulfilling check. Use it only
-after the fact, to score finished results.
-
-Holding QUEST out of `test/` is not enough on its own: it also has to stay
-out of `literature.csv`, which the agent *is* allowed to read. **No row in
-`literature.csv` may be sourced from a QUEST-series paper** (Loos,
-Jacquemin, Scemama, Boggio-Pasqua, Caffarel et al. — the "mountaineering
-strategy"/"Reference Energies for…" series, and anything else aggregated by
-QUESTDB). Such a row re-imports the benchmark through the front door: the
-agent reads the reference active space and TBE for a molecule it is about to
-be scored on, and the score becomes circular.
-
-This is not hypothetical: rows mined from benchmark-series papers have had to
-be removed from this database for exactly that reason, each one carrying a
-held-out molecule's reference active space and reference energy. Note that
-naming the affected molecules here would itself be the leak — this file is read
-while deciding — so the incident is recorded without them.
-
-So: if a QUEST number would have changed a decision, cite an **independent**
-primary source for that fact — a paper that is not part of the QUEST series
-— and add *that* to `literature.csv`. If the only source is QUEST itself,
-the honest outcome is `needs_review`, not a re-import under a different
-citation. A molecule being *named* in both files is fine and expected
-(benzene has been studied independently many times); what must never be
-shared is a QUEST paper as the source.
-
-### Answers versus controls
-
-Not everything read from the benchmark is a leak, and the line is worth
-stating because it was previously being drawn by instinct.
-
-**Answers** are what the agent is being scored on: the active space, the
-state ordering, the excitation energies. These may never come from
-`test/questdb/` or from a QUEST-sourced row. Taking one is what makes a
-benchmark circular.
-
-**Controls** are the conditions the comparison is held at: the geometry, the
-one-electron basis, which states are computed. Matching these to the
-reference is not cheating, it is what makes the comparison mean anything —
-run CAS(6,5)/6-311++G(d,p) against an aug-cc-pVTZ reference and the residual
-measures basis-set error, not the quality of the active space. The benchmark
-already relies on this: the geometries in
-`test/questdb/questdb/structures/` come from QUEST.
-
-Two obligations follow:
-
-- **Declare a control as a control.** Record in the sidecar that the basis
-  was matched to the reference for comparability. Do *not* dress the choice
-  up as independent chemistry reasoning — "diffuse functions matter here" is
-  true of half the basis sets available and explains nothing about why this
-  one was picked.
-- **Hold controls fixed across the sweep.** The variable under test is the
-  active space. Varying the basis per molecule, by literature precedent or
-  otherwise, means an error can no longer be attributed to either. Change the
-  basis only with a stated reason, and expect to re-run what came before.
-
-For the current QUEST sweep the fixed control is **aug-cc-pVTZ, no
-relativistic treatment** (the set contains only light main-group elements),
-at the QUEST geometry. Active spaces continue to be grounded and cited
-per-molecule as above — that is the thing being measured.
-
 ## SLURM partitions and walltime
 
 `--account`, `--partition` and `--time` are all required. Partition names,
@@ -2501,7 +2433,7 @@ The template runs without a point group, and that costs more than it saves.
 
 **It makes state selection blind.** Asking for `nroots 3` returns the three
 lowest roots of that multiplicity, whichever they are. A reference that
-specifies its states by irrep — QUEST records `state_average_irreps` such as
+specifies its states by irrep — recording `state_average_irreps` such as
 `(1,0,0,2)`, meaning one root in a1 and two in a2 — cannot be matched that
 way, and the mismatch surfaces later as a scoring problem that no amount of
 clever pairing fixes. Requesting the same NUMBER of states is not requesting

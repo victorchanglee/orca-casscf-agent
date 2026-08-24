@@ -11,7 +11,7 @@ stops there. It does NOT pick an active space and does NOT write the
 sidecar, because reading a number out of the nearest row is not the same as
 judging whether that row is actually analogous. That judgement is the
 session's, and it is recorded by citing entry_ids in the sidecar and in
-logs/decisions.csv.
+runs/<mol_id>/verdict.md.
 
 Usage:
     python -m casscf_agent propose --mol-id <mol_id>
@@ -199,7 +199,7 @@ def _propose_by_name(mol_id: str, records: list[dict], names: list[str] | None, 
         "functional group and conjugation (carbonyl n->pi*, conjugated pi, amide), not merely the "
         f"same atoms. Then write molecules/{mol_id}.json yourself. Required: nel, norb, mults, "
         "nroots. Record the entry_ids you relied on in the sidecar's grounded_in list (that list is "
-        "what rule F later checks the result against) and in logs/decisions.csv. If nothing is "
+        "what rule F later checks the result against) and in runs/<mol_id>/verdict.md. If nothing is "
         "genuinely analogous, that is a needs_review, not a guess."
     )
     return out
@@ -278,7 +278,7 @@ def propose(
         "These are evidence, not an answer. Judge which rows are genuinely analogous "
         "(same metal AND oxidation state AND coordination environment), then write "
         f"molecules/{mol_id}.json yourself. Required: nel, norb, mults, nroots. "
-        "Cite the entry_ids you relied on in the sidecar notes and in logs/decisions.csv. "
+        "Cite the entry_ids you relied on in the sidecar notes and in runs/<mol_id>/verdict.md. "
         "If nothing is genuinely analogous, that is a needs_review, not a guess."
     )
     return "\n".join(out)

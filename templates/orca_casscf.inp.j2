@@ -31,8 +31,15 @@
     "the 4 lowest states of this multiplicity" and becomes "the 4 lowest of
     this multiplicity AND this irrep" -- so states of other irreps are no
     longer computed at all, and reaching them needs another block or another
-    calculation. -#}
-! {{ rel_method | default("DKH") }} {{ basis | default("cc-pVTZ-DK") }} AutoAux RIJCOSX NormalPrint DEFGRID2 TightSCF {{ extra_convergence_keywords | default("SlowConv") }}{% if irreps %} UseSym{% endif %}
+    calculation.
+
+    UseSym is appended below with an INLINE EXPRESSION, not with
+    `{% if %}... {% endif %}`. rendering.py sets trim_blocks=True, which eats the
+    newline after a block tag that ends a line -- so the `{% endif %}` form
+    silently glued the following line onto this one, emitting
+    "... SlowConv UseSym! SC-NEVPT2" as a single `!` line and losing the NEVPT2
+    request entirely. Caught on the first symmetry run in questdb_match. -#}
+! {{ rel_method | default("DKH") }} {{ basis | default("cc-pVTZ-DK") }} AutoAux RIJCOSX NormalPrint DEFGRID2 TightSCF {{ extra_convergence_keywords | default("SlowConv") }}{{ " UseSym" if irreps else "" }}
 {% if do_nevpt2 | default(true) %}
 {# Simple input spells these with a HYPHEN; the %casscf PTMethod form uses
     an UNDERSCORE (manual 3.16 "A simple Example" -- the manual calls the

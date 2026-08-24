@@ -119,6 +119,7 @@ def init_state(mol_id: str) -> MoleculeState:
         active_space=ActiveSpace(nel=meta["nel"], norb=meta["norb"]),
         mults=str(meta["mults"]),
         nroots=str(meta["nroots"]),
+        irreps=str(meta["irreps"]) if meta.get("irreps") is not None else None,
         actions_tried=["initial"],
         charge=meta.get("charge", 0),
         mult_ground=meta.get("mult_ground"),

@@ -4,11 +4,11 @@ The other half of submit_attempt.py. That script renders and submits, then
 stops so the driving Claude session keeps decision authority; this one closes
 the loop once the job has finished — it parses the .out, runs the escalation
 ladder, writes state.json (status, last_gbw, diagnosis/energy history) and
-appends the logs/decisions.csv row.
+appends the runs/<mol_id>/verdict.md entry.
 
 Skipping it leaves the attempt looking like it is still in flight: status
 stays "running" with a stale current_job_id, last_gbw is never set so the
-next attempt loses orbital continuity, and no audit-trail row is written —
+next attempt loses orbital continuity, and no audit-trail entry is written —
 the record CLAUDE.md relies on in place of human sign-off.
 
 Usage:
@@ -17,14 +17,14 @@ Usage:
     python record_attempt.py --mol-id <mol_id>          # 3. parse + decide + log
 
 The session is free to overrule the ladder's suggestion afterwards by editing
-state.json — but the row recording what happened is written either way.
+state.json — but the entry recording what happened is written either way.
 """
 
 from __future__ import annotations
 
 import argparse
 
-from casscf_agent import config
+from casscf_agent.logging_utils import verdict_path
 from casscf_agent.orchestrator import attempt_dir, record_attempt
 
 
@@ -56,7 +56,7 @@ def main() -> int:
     if st.last_gbw:
         print(f"  last_gbw:  {st.last_gbw}")
     print(f"  dir:    {adir}")
-    print(f"  log:    {config.DECISIONS_LOG}")
+    print(f"  log:    {verdict_path(args.mol_id)}")
     return 0
 
 

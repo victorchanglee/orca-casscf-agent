@@ -1,7 +1,8 @@
 """Build a single human-readable CSV combining, per attempt, for every molecule
 under MOLECULES_DIR/RUNS_DIR:
-  - the escalation-ladder decision and reasoning (from logs/decisions.csv,
-    including the attempt-0 "initial grounding" row a sidecar's author logs)
+  - the escalation-ladder decision and reasoning (from each molecule's own
+    runs/<mol_id>/verdict.md, including the attempt-0 "initial grounding"
+    entry a sidecar's author logs)
   - the excitation energies parsed straight from that attempt's .out, when
     the attempt reached the SA-CASSCF transition-energies table
 
@@ -23,22 +24,7 @@ import csv
 from pathlib import Path
 
 from casscf_agent import config, parsing, state
-
-
-def _load_decisions() -> dict[tuple[str, int], dict]:
-    rows: dict[tuple[str, int], dict] = {}
-    if not config.DECISIONS_LOG.exists():
-        return rows
-    with open(config.DECISIONS_LOG, newline="") as f:
-        for row in csv.DictReader(f):
-            try:
-                key = (row["mol_id"], int(row["attempt"]))
-            except (KeyError, ValueError):
-                continue
-            # last write wins if a mol_id/attempt pair was logged more than
-            # once (e.g. a session override re-recorded the same attempt)
-            rows[key] = row
-    return rows
+from casscf_agent.logging_utils import load_verdicts
 
 
 def _format_excitations(roots_by_mult: dict[int, dict[int, float]]) -> str:
@@ -51,13 +37,13 @@ def _format_excitations(roots_by_mult: dict[int, dict[int, float]]) -> str:
 
 
 def build_rows() -> list[dict]:
-    decisions = _load_decisions()
     out_rows = []
     for mol_id in state.discover_molecules():
         st = state.load_state(mol_id)
         mol_dir = config.RUNS_DIR / mol_id
         if not mol_dir.exists():
             continue
+        decisions = load_verdicts(mol_id)
         attempt_dirs = sorted(mol_dir.glob("attempt_*"))
         for adir in attempt_dirs:
             attempt_no = int(adir.name.split("_")[1])
@@ -80,7 +66,7 @@ def build_rows() -> list[dict]:
                 excitations_casscf = _format_excitations(orca_result.roots_by_mult)
                 excitations_nevpt2 = _format_excitations(orca_result.nevpt2_roots_by_mult)
                 casscf_converged = orca_result.casscf_converged
-            row = decisions.get((mol_id, attempt_no), {})
+            row = decisions.get(attempt_no, {})
             if st is not None:
                 nel, norb = st.active_space.nel, st.active_space.norb
             out_rows.append({

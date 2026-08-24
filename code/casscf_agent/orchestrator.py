@@ -69,6 +69,7 @@ def _build_input_context(mol_id: str, st: MoleculeState, xyz_filename: str) -> d
         "norb": st.active_space.norb,
         "mults": st.mults,
         "nroots": st.nroots,
+        "irreps": st.irreps,
         "casscf_maxiter": st.casscf_maxiter,
         "maxrot": st.maxrot,
         "orbstep": st.orbstep,
@@ -77,6 +78,7 @@ def _build_input_context(mol_id: str, st: MoleculeState, xyz_filename: str) -> d
         "mult_ground": st.mult_ground,
         "xyz_filename": xyz_filename,
         "do_nevpt2": st.do_nevpt2,
+        "nevpt2_keyword": st.nevpt2_keyword,
         "do_soc": st.do_soc,
         "do_ssc": st.do_ssc,
         "do_gtensor": st.do_gtensor,
@@ -212,7 +214,7 @@ def run_cycle(mol_id: str, poll_interval: int = config.POLL_INTERVAL_SECONDS) ->
         "  python -m casscf_agent wait --mol-id <mol_id>\n"
         "  then read the .out, apply CLAUDE.md's ladder yourself grounded in "
         "literature.csv and the ORCA manual, write state.json, and append your "
-        "reasoning to logs/decisions.csv.\n"
+        "reasoning to runs/<mol_id>/verdict.md.\n"
         "record_attempt(..., apply_ladder=True) still exists for a deliberate, "
         "supervised comparison run, but is not reachable from the CLI."
     )
@@ -251,7 +253,7 @@ def record_attempt(
     last_gbw / last_converged_gbw / best_converged_*, the energy and
     active-space history, scratch cleanup -- leaves status "running", makes
     no change to the active space, roots or keywords, and writes NO
-    decisions.csv row, because the row belongs to the session that actually
+    verdict.md entry, because the entry belongs to the session that actually
     made the call and states its own reasoning.
 
     The ladder is still evaluated and returned as ADVICE on the result
@@ -434,7 +436,7 @@ def record_attempt(
         # Claude-driven: record the facts, keep the ladder's view as advice
         # only, and change nothing the session is supposed to decide. Status
         # stays "running" so the molecule is visibly awaiting a call; no
-        # decisions.csv row is written, because the row belongs to whoever
+        # verdict.md entry is written, because the entry belongs to whoever
         # actually decides and must carry their reasoning.
         st.diagnosis_history.append(f"observed:{decision.diagnosis.value}")
         append_note(
@@ -476,7 +478,7 @@ def run_all_once(poll_interval: int = config.POLL_INTERVAL_SECONDS) -> dict[str,
         "  python -m casscf_agent wait --mol-id <mol_id>\n"
         "  then read the .out, apply CLAUDE.md's ladder yourself grounded in "
         "literature.csv and the ORCA manual, write state.json, and append your "
-        "reasoning to logs/decisions.csv.\n"
+        "reasoning to runs/<mol_id>/verdict.md.\n"
         "record_attempt(..., apply_ladder=True) still exists for a deliberate, "
         "supervised comparison run, but is not reachable from the CLI."
     )
@@ -505,7 +507,7 @@ def run_until_done(poll_interval: int = config.POLL_INTERVAL_SECONDS) -> dict[st
         "  python -m casscf_agent wait --mol-id <mol_id>\n"
         "  then read the .out, apply CLAUDE.md's ladder yourself grounded in "
         "literature.csv and the ORCA manual, write state.json, and append your "
-        "reasoning to logs/decisions.csv.\n"
+        "reasoning to runs/<mol_id>/verdict.md.\n"
         "record_attempt(..., apply_ladder=True) still exists for a deliberate, "
         "supervised comparison run, but is not reachable from the CLI."
     )
@@ -547,7 +549,7 @@ def run_until_done_concurrent(
         "  python -m casscf_agent wait --mol-id <mol_id>\n"
         "  then read the .out, apply CLAUDE.md's ladder yourself grounded in "
         "literature.csv and the ORCA manual, write state.json, and append your "
-        "reasoning to logs/decisions.csv.\n"
+        "reasoning to runs/<mol_id>/verdict.md.\n"
         "record_attempt(..., apply_ladder=True) still exists for a deliberate, "
         "supervised comparison run, but is not reachable from the CLI."
     )
