@@ -503,6 +503,19 @@ is unbalanced, the same change is *guaranteed* to do nothing, and the attempts
 spent on it buy only the knowledge that the space was the fault — which
 readback 3 would have given for free.
 
+**"Weights cannot affect the realised space" was asserted here once and never
+tested.** No run had varied `bweight` on a fixed block structure and re-read
+the per-irrep counts — and the untested claim was used to write off published
+specs as structurally impossible. The argument ("the active space is frozen
+from the guess before averaging") is true of a single run in isolation and
+false of the staged construction actually used to build these spaces, where
+the *previous* run's averaged density is the next run's guess.
+
+Standing: **open**. The effect has to be measured, not reasoned about, because
+the ordering ORCA writes into a `.gbw` is not predictable. Until a weight sweep
+against a fixed block structure has been run and the realised per-irrep counts
+read back, "not realisable" is a guess rather than a finding.
+
 **A rank mismatch between degenerate components is decisive on its own.** Where
 the two components of one nominally degenerate state come back with *different*
 CI excitation rank — one a single, the other a double — the fault is the active
@@ -772,6 +785,30 @@ reached the step `dim` was sized for.
 ---
 
 # Symmetry
+
+<a id="cleanupcoords-corruption"></a>
+## cleanupcoords-corruption
+
+*Supports: `! UseSym`'s prohibition on `CleanUpCoords False`.*
+
+**On this ORCA 6.1 install the keyword silently corrupts the SCF by several
+hartree.** ORCA reorients the molecule into its canonical symmetry frame and
+builds the symmetry-adapted orbitals *there*; the keyword suppresses the
+coordinate update, so the SALCs no longer match the coordinates the integrals
+use. The projected basis stops being orthonormal, the variational principle
+stops binding, and energies come back **below** the true minimum — with clean
+convergence banners, plausible excitation energies and correct per-irrep
+active-space counts. Only the total-energy gate catches it.
+
+**Scope of the measurement.** The corruption arrives with this keyword alone
+and is independent of RI, of MPI parallelism, and of whether the basis is
+augmented. `! UseSym` on its own is sound and reproduces the symmetry-free
+energy to within numerical noise.
+
+**Standing: measured, not documented.** Manual 2.19.6 does not say the
+reorientation is skipped along with the idealisation, so this is behaviour of
+the installed build rather than a documented restriction — and it should be
+re-checked after an ORCA upgrade rather than assumed to persist.
 
 <a id="irrep-multiplicity-ambiguity"></a>
 ## irrep-multiplicity-ambiguity
