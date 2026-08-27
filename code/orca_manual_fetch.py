@@ -84,19 +84,36 @@ CHAPTERS = {
     # linear response, documented here. Added 2026-08-23; previously only a
     # legacy ORCA 6.0 PDF of this chapter was on disk with no extracted text.
     "Excited States via MCRPA": "spectroscopyproperties/mcrpa.html",
+    # 5.1 -- the Loewdin reduced orbital populations rule D reads, and the
+    # %output print flags that switch them on. Added 2026-08-26; the flag
+    # spellings had until now been taken from incidental mentions elsewhere.
+    "Population Analysis": "spectroscopyproperties/population.html",
+    # 5.2 -- NBO/NPA, an orbital-composition route independent of the Loewdin
+    # partitioning rule D's checks currently rely on. Added 2026-08-26.
+    "Natural Bond Orbital (NBO) Analysis": "spectroscopyproperties/nbo.html",
 }
 
 MANUAL_VERSION = "ORCA 6.1"
 
 
 def _ssl_context() -> ssl.SSLContext:
-    """Default trust roots, preferring certifi's bundle when the system has none."""
+    """Default trust roots, falling back to certifi's bundle when the system has none.
+
+    Order matters and used to be the other way round: certifi ships with the
+    interpreter, so a conda install pinned years ago carries a years-old root
+    set, while the system store is patched by the distro. On this cluster the
+    2021 conda certifi rejects the manual host outright and the system bundle
+    accepts it, so the system store is tried first and certifi is only the
+    fallback for an interpreter that has no store at all.
+    """
+    ctx = ssl.create_default_context()
+    if ctx.cert_store_stats()["x509_ca"]:
+        return ctx
     try:
         import certifi
-
-        return ssl.create_default_context(cafile=certifi.where())
     except ImportError:
-        return ssl.create_default_context()
+        return ctx
+    return ssl.create_default_context(cafile=certifi.where())
 
 
 def _aia_intermediate_url(host: str, port: int = 443) -> str | None:
@@ -116,7 +133,11 @@ def _fetch(url: str) -> str:
     try:
         return urllib.request.urlopen(url, context=ctx, timeout=60).read().decode("utf-8", "replace")
     except urllib.error.URLError as exc:
-        if "unable to get local issuer certificate" not in str(exc):
+        # OpenSSL words the missing-intermediate failure two ways depending on
+        # build and trust store ("unable to get local issuer certificate" and
+        # plain "unable to get issuer certificate"); both mean the same gap and
+        # both are repaired below.
+        if "unable to get" not in str(exc) or "issuer certificate" not in str(exc):
             raise
     # Server omitted its intermediate: supply it from the leaf's AIA, then
     # verify normally. A tampered chain still fails here -- the intermediate

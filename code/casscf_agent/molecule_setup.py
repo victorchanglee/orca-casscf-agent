@@ -138,6 +138,24 @@ def init_state(mol_id: str) -> MoleculeState:
         mem=meta.get("mem"),
         partition=meta.get("partition"),
         walltime=meta.get("walltime"),
+        # A space that has to be BUILT rather than taken from the frontier
+        # (AVAS, manual 3.13.7) is part of the initial chemistry decision, so
+        # it belongs in the sidecar alongside nel/norb -- but the template has
+        # no AVAS field, and these are the two verbatim injection points
+        # CLAUDE.md names. Without them here the sidecar could describe an
+        # AVAS space in prose while attempt 1 silently rendered a frontier
+        # one, which is exactly the "requested vs realised" gap readback 3
+        # exists to catch. The ladder still owns them from attempt 2 on.
+        extra_casscf_lines=meta.get("extra_casscf_lines"),
+        extra_input_blocks=meta.get("extra_input_blocks"),
+        # A split spec (mol_id__sNN) is a NEW mol_id, so last_gbw is unset and
+        # attempt 1 renders with no MOREAD -- i.e. it solves an enlarged space
+        # from a fresh guess, exactly what CLAUDE.md's "Things to never do"
+        # forbids when converged orbitals for a smaller space already exist.
+        # Caught on borole__s01 only by reading the rendered input before the
+        # job started. Letting the sidecar name its seed makes the intent
+        # explicit at creation instead of relying on a manual patch.
+        moinp_override=meta.get("moinp_override"),
         do_nevpt2=meta.get("do_nevpt2", True),
         do_soc=meta.get("do_soc", False),
         do_ssc=meta.get("do_ssc", False),

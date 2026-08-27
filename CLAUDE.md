@@ -193,7 +193,7 @@ That judgement is yours, bound by:
 - If nothing is genuinely analogous, that's a `needs_review` — not a guess,
   not the nearest row used anyway. Add a properly cited row to
   `literature.csv` instead.
-- **Chemical-intuition fallback (user 2026-08-08):** when `propose()` finds
+- **Chemical-intuition fallback:** when `propose()` finds
   nothing analogous and no independent citation gets added to
   `literature.csv`, size the active space from general quantum-chemistry
   knowledge (chromophore/electron-counting reasoning, standard textbook
@@ -280,14 +280,13 @@ deliberate, supervised comparison, but is unreachable from the CLI.
    `.xyz` files with no `state.json` yet), do one cycle. Don't parallelize
    submissions for the same molecule — one attempt in flight at a time.
 
-   **One narrow, explicit exception (granted by the user 2026-08-23):** where
+   **Explicit exception:** where
    the guess ordering is the *only* lever available — under `! UseSym`, on a
    step whose per-irrep active-space distribution is otherwise wrong (see
    rule D's guess-ordering discussion below) — both known orderings
    (energy-ordered SCF, occupation-ordered MP2 natural orbitals) may be
    submitted as separate, clearly labeled attempts at once instead of one
-   after the other. Neither ordering reliably wins (measured at roughly 1-in-9
-   for moving the per-irrep distribution), so serial trial-and-error mostly
+   after the other. Neither ordering reliably wins, so serial trial-and-error mostly
    burns wall-clock on a coin flip with no chemistry decided in between the
    two tries. This does not license parallel attempts anywhere else in the
    ladder: it applies only to this one, already-fully-determined fork — two
@@ -957,6 +956,25 @@ weight and renders everything trivially allowed; excluding the orbital
 under test drops that atom to zero and the check fires correctly.
 [evidence: EVIDENCE.md#leave-one-out]
 
+  **ORCA already prints a bond list, and it is worth knowing that before
+  extending the radius table**. Every run
+  here writes `LOEWDIN BOND ORDERS (THRESH 0.050000)` — the Wiberg index in
+  the Löwdin basis, manual **5.1.2** — and `Mayer bond orders larger than
+  0.100000`, manual **5.1.4**; both are on by default, both print only pairs
+  above their threshold (`LOEWDIN_BONDORDERTHRESH` / `MAYER_BONDORDERTHRESH`
+  in `%method`, manual 5.1.12 Table 5.3), so each is already a thresholded
+  "what is bonded to what" list of exactly the shape this check builds by
+  hand. **This is not a swap to make silently.** The radius test is
+  geometry-derived and therefore independent of the wavefunction under
+  examination, while a bond order comes from that run's own density — which
+  is weaker evidence for policing that run's own orbitals, even though bond
+  order reads the total density and this check reads single orbitals. The
+  reason to record it is the failure mode named above: a per-element-pair
+  Cordero table with a hand-set 1.2 tolerance is a hand-rolled mechanism, and
+  the next time it fails on a heavy-element pair the right first move is to
+  compare it against the printed bond orders on that molecule, not to widen
+  the tolerance again.
+
 → **Two optional fields close remaining blind spots** (element alone can't
 see wrong character on the right element, or a spectator standing in for a
 specific atom): `expected_active_shells` (AO shell types `s`/`p`/`d`/`f`;
@@ -1067,14 +1085,75 @@ counts.** In any group with genuinely degenerate irreps (linear, or E/T
 levels), ORCA works in D2h or a subgroup, so a degenerate state arrives as a
 *set* of one-dimensional blocks that must return the same energy. Two causes
 when they don't, fixed in this order: (1) **unbalanced state-average** —
-ORCA weights roots equally *across* blocks (`bweight`, manual 3.13), so
-unequal `nroots` in the two components' blocks unbalances the averaged
-density; matching counts is one variable, one job; (2) **unbalanced active
-space** — if those blocks hold different active-orbital counts, no root
+ORCA weights the multiplicity **blocks** equally by default, and the roots
+inside a block share that block's weight (manual 3.13: *"the program by
+default chooses equal weights for the multiplicity blocks. Roots within a
+given block have equal weight"*). So unequal `nroots` across the two
+components' blocks gives their roots *unequal* weight — a 1+2 split is
+weighted **0.50 / 0.25 / 0.25**, not a third each — which unbalances the
+averaged density; matching counts is one variable, one job; (2) **unbalanced
+active space** — if those blocks hold different active-orbital counts, no root
 count reaches that. **Read the realised per-irrep counts before touching
 `nroots`** — on a balanced space, symmetrising counts has repeatedly closed
 splits of 0.1–0.2 eV to a few meV; on an unbalanced one the same change is
 *guaranteed* to do nothing (readback 3 would have shown this for free).
+
+**That per-block convention is a CONTROL whenever you are reproducing another
+code, and it hides in plain sight.** It is invisible while every block holds
+the same number of roots and decisive the moment they don't, so it can sit
+behind a whole class of residuals that look like active-space error.
+`bweight` set proportional to each block's root count restores
+equal-per-*state* weighting (`bweight 1,2` on a 1+2 split gives every root
+1/3); `weights[i]` arrays give per-root control, and ORCA normalises to unity.
+So before attributing a residual on an unbalanced state-average to the space,
+establish which convention the reference used — and say which one you used.
+
+**The signature is a residual that sorts by state-average shape, not by
+chemistry.** If the balanced state-averages in a set reproduce their reference
+and only the unbalanced ones are off — same molecule, same basis, same
+geometry, same space — suspect the weighting convention before touching an
+orbital. It is the cheapest thing in this whole file to test: one keyword, one
+job, and it either collapses the residual or rules itself out.
+
+**Weights are a lever on the REALISED ACTIVE SPACE too, not only on energies —
+so a per-irrep space that the default weighting fails to realise is a cue to
+vary the weights, never a reason to stop computing it (user 2026-08-24).**
+
+A published per-irrep space that ORCA's default state-average does not
+reproduce is **not** thereby unreachable. The weights change the averaged
+density; the averaged density sets the active natural orbitals' occupations;
+and those occupations feed the orbital ordering that any subsequent window is
+cut from. So sweep the weights and read back the realised space each time,
+the same way you would sweep a guess ordering.
+
+Do not shortcut this with the argument that "the active space is frozen from
+the guess before averaging, so weights cannot matter." That is true of a
+single run in isolation and false of the staged construction actually used to
+build these spaces, where the *previous* run's averaged density is the next
+run's guess. It was asserted here once without ever being tested — no run
+had varied `bweight` on a fixed block structure and re-read the per-irrep
+counts — and it was used to write off published specs as structurally
+impossible. The ordering ORCA writes into a `.gbw` is documented in this very
+file as **not predictable** (see "Indices and configuration positions are
+run-local"), which is precisely why the effect of a weight change on the
+realised space has to be measured rather than reasoned about.
+
+Practically: when the realised per-irrep counts miss the published ones,
+`bweight` and `weights[i]` join the guess orderings on the list of things to
+try, and each attempt is judged on the **readback of the realised space**, not
+on an energy. Only when that list is genuinely exhausted — every weighting
+tried and reported — does "not realisable" become a finding rather than a
+guess.
+
+**Verify it engaged, and judge it on the right quantity.** ORCA prints the
+weights it actually used (`BLOCK n WEIGHT=`, and `ROOT=k WEIGHT=` within each
+block) — read them rather than assuming the keyword took. And expect the
+correction to RAISE the ground root, because the orbitals now optimise a
+different average: a state that carried more of the averaged density before
+carries less after. That is not a worse minimum. Judging a weighting change by
+ground-state energy rejects the correct answer, so the acceptance condition is
+the reproduced excitation energies and the shifted active occupations, never
+the total energy.
 Where a split survives at matched counts on a balanced space, that itself is
 evidence this manifold can't be assembled from independently averaged
 one-dimensional blocks — take it as the signal for the complete-manifold
@@ -1149,6 +1228,61 @@ correlation is a precondition for a double to appear at all, and if two or
 more root-count increases each return zero rank-2 states, that's the
 stopping signal — the state needs a space/window built to carry a double
 directly, not a third identical increase.
+
+**But that check fires only on "a target that is itself a doubly-excited
+state" — which presupposes you already know one is there. So run the RANK
+CENSUS on every converged run, unconditionally.** Rule G had to make exactly
+this correction for Rydberg states and says why in its own words: *"whether a
+molecule has low-lying Rydberg states must come out of the probe, never go
+into it, or the rule becomes circular (a lookup on molecules already known to
+need them, not a procedure)."* The identical argument applies here, and the
+paragraph above is currently on the wrong side of it. Nothing in rules A–H
+can discover an unsuspected double: rule E's edge tests read boundary NOONs,
+and a missing double does not move them; the root-count sub-check widens a
+window that *"can keep returning only single-excitation roots at any
+practical root count"*; rule D evicts on composition, which a double does not
+offend; and rule H then signs off on "orbitals sensible, occupations clean,
+literature-consistent" — not one of which can see a state that was never
+computed.
+
+**Unlike rule G, this costs no probe job.** Rydberg needed MCRPA because the
+Löwdin table rule D reads is the **reduced** one, which aggregates over
+principal quantum number, so a diffuse 3s is indistinguishable from a valence
+2s there (see rule G, which now carries the qualification). Rank is not
+hidden: ORCA already
+prints the configurations with their weights for every root, governed by
+`TPrint` (default 1e-3) and `PrintWF` (`0` = CFGs only, or `csf`/`det` for
+the full expansion) — manual **3.13.3.5**. The census reads output every
+converged run has already written.
+
+→ **Census**: for each root, compare its dominant configuration with the
+  ground root's and count how many orbital occupations differ — one = single,
+  two = double (the same classification the scoring section already requires,
+  just moved from scoring time to decision time, where it can still change
+  what you run). Record the rank distribution of the window in
+  `verdict.md`, per calculation.
+→ **A window containing zero rank-2 roots is a FINDING, recorded as such** —
+  never silence. It says either that this molecule has no low-lying double
+  (correct, and it cost nothing to establish) or that the window cannot
+  build one. Which, is decided by the next check, not assumed.
+→ **Can the space carry a double at all?** A double needs a donor it can
+  doubly vacate and an acceptor it can doubly occupy, both active. Check
+  that explicitly against the realised space (readback 3) before concluding
+  a molecule has no double: a space that structurally excludes one will
+  report zero rank-2 roots on every window you try, and that is a statement
+  about the space, not the molecule.
+→ **Verification gate, mirroring rule G's**: a run only produced a double if
+  some root's *dominant* configuration differs from the ground by two
+  occupations. A root whose weight is spread thin with nothing clearly ahead
+  cannot be classified by rank at all — that is a poorly defined active
+  space, and it is fixed before the state is claimed, not after.
+
+Two limits, stated so this doesn't become a mandate to manufacture doubles.
+The census **reports**; it does not require that every molecule yield a
+rank-2 state, and most will not. And it is not licence to widen `nroots`
+indefinitely hunting one — the existing stopping signal above still binds at
+two failed increases. What changes is only that the *absence* of a double is
+now measured and written down rather than never looked for.
 
 Note a **narrower window is not a subset of a wider one** — root ordering
 reshuffles with the average rather than truncating, so narrowing for
@@ -1250,8 +1384,12 @@ so this is an explicit exception to one-change-at-a-time (same footing as
 the buildup-stage exception above) — record it as a protocol stage.
 
 **Finding the diffuse orbitals needs no reference data, but does need
-MCRPA** — ORCA's Löwdin table aggregates over principal quantum number, so a
-diffuse 3s is indistinguishable from a valence 2s there. MCRPA (manual 5.8,
+MCRPA** — the **reduced** Löwdin table aggregates over principal quantum
+number (manual **5.1.1.1**: a reduced population is summed per
+angular-momentum type over every shell of that type), so a diffuse 3s is
+indistinguishable from a valence 2s there. That qualification matters,
+because the **unreduced** per-MO table does resolve it — see the lead below
+before treating the reduced table's blindness as ORCA's. MCRPA (manual 5.8,
 CASSCF linear response) reaches Rydberg states through its
 inactive→virtual/active→virtual excitation-vector blocks and names the
 acceptor MO of each state directly (`A 5 ( 18) -> V 0 ( 19)`). Run it from
@@ -1271,6 +1409,58 @@ only** (no ordering for a triplet block), and it **reports no irreps**
 (`%mcrpa` has no symmetry keyword; rerunning under symmetry gave
 byte-identical unlabelled output, two of three test molecules aborting
 outright) — an irrep for a state or acceptor must come from elsewhere.
+
+**Three ways the probe misleads.**
+
+- **Complex RPA roots on open-shell references.** Full RPA aborts with
+  `found complex root pair(s). Not handled yet!`, usually after
+  `Metric became linearly dependent by N vectors` — a response matrix that is
+  not positive definite. Common on open-shell references, unobserved on
+  closed-shell ones. **`TDA true` (manual 5.8) is the documented fix.** Do NOT
+  conclude open-shell is unsupported: manual 5.8 says MCRPA is *"primarily for
+  open-shell and strongly correlated systems"*, and open-shell probes do
+  sometimes run cleanly under plain RPA. TDA shifts excitation energies
+  slightly and this rule takes no energies from MCRPA, so the cost of setting
+  it unnecessarily is nil — use it by default on open-shell probes.
+- **Unnormalisable eigenvectors.** A printed contribution is a *squared*
+  coefficient and **cannot exceed 1**. A pathological run breaches that by
+  orders of magnitude, usually with the Davidson solver restarting repeatedly.
+  **Check the largest weight in the whole run before reading any state**, since
+  this is invisible per state: an individual state can look entirely reasonable
+  while the same run carries an impossible weight elsewhere.
+- **Spurious null roots.** Some runs open with states at `E = 0.000000`
+  carrying unnormalisable coefficients. Discard them **by energy, never by
+  position** — the count varies between runs of the same method, so "skip the
+  first two" throws away real states more often than not.
+
+**Scan every state, not the first few.** One molecule's first four states were
+inactive→active (valence) with active→virtual weights of 0.011–0.016, and its
+Rydberg signature did not appear until state 7 at 0.357. Stopping early
+returns "no low-lying acceptor", which was false. The signature also has two
+shapes — several donors into one virtual, and one donor spread over several —
+so keying on either alone misses half.
+
+**THE AMPLITUDE TAG DIFFERS BETWEEN RPA AND TDA, and a parser keyed on one
+reports the other as empty.** Full RPA prints `(+)` (and `(-)` for the
+de-excitation half); **TDA prints `( )`** — it drops that half, so there is no
+sign to print. A regex requiring `(+)` matches nothing on a TDA run and
+reports every state as carrying zero A/I→V amplitude, which reads exactly like
+"this molecule has no Rydberg acceptor" on a run whose output is full of
+amplitudes. Since TDA is the recommended setting for open-shell probes above,
+this bites precisely where the probe was hardest to get running. Accept both
+tags.
+
+**Before recording a null probe as a negative, check the two things that
+counterfeit it.** A genuine "no low-lying Rydberg acceptor" is a real and
+useful answer, but it has two much likelier impostors: the tag mismatch above,
+and an unnormalisable eigenvector set, from which no ordering can be read at
+all. A third possibility, if the probe IS sound and still shows
+little A/I→V weight, is that the diffuse manifold is already inside the active
+window, so there is no active→virtual excitation left to find — **score the
+ACTIVE orbitals for diffuseness** to tell that apart from a valence-only
+space. Rule out the parser and the normalisability first; they are cheap and
+they are what actually happened here.
+[evidence: EVIDENCE.md#mcrpa-probe-gates]
 
 **Diffuseness measure, from data the run already wrote.** Set `DoNTO true`
 (free) and MCRPA saves each root's acceptor natural transition orbital as a
@@ -1292,8 +1482,59 @@ a spectrum: one molecule's lowest state landed squarely in the ambiguous
 middle, genuinely mixed — a threshold will mislabel such states wherever
 it's put.
 
-→ **Action**: extend `norb` to swallow the identified acceptors (usually
-  contiguous just above the window), or `rotate` a specific MO in if one
+**An untested route.** The exponent score above needs `orca_2mkl` and a molden file
+because the reduced Löwdin table hides the shell. The **unreduced** table
+does not: `LOEWDIN ORBITAL POPULATIONS PER MO` (`Print[P_OrbPopMO_L]`,
+manual **5.1.2.1**) gives one row per contracted shell — `0C 1s 2s 3s 4s 5s`,
+`0C 1pz 2pz 3pz 4pz` — and `! LargePrint` already prints it, so every
+`guess_sym`/`guess_nat`/`guess_rlx` probe in this repo has been writing it
+all along. Which row index is the augmenting one is **read, not assumed**:
+`BASIS SET IN INPUT FORMAT` in the same output lists the shells in the same
+order with their exponents (verified on aug-cc-pVTZ carbon — five S shells,
+the fifth at 0.04402 is the augmenting one; four P, the fourth at 0.03569).
+It is also a real population, overlap included, which the molden `c²` score
+is not.
+
+**But it is not a drop-in for the exponent score, and must not be quoted as
+one until calibrated.** Scored both ways on one symmetry-probe run of a small
+carbon-containing radical, the two agree on the coarse occupied/virtual split
+and disagree materially per MO — a carbon 1s core orbital came out 33.9%
+diffuse from the unreduced table against 0.000 from the exponent route, and a
+virtual 91.1% against 0.354. At least one of the two is
+wrong on those orbitals, and which is not yet established; a throwaway
+parser is the likeliest culprit and is exactly what this file warns about.
+So MCRPA + the exponent score stand as rule G's method. Anyone picking this
+up owes it the sensitivity check every derived classifier here owes: a
+known-Rydberg and a known-valence MO, agreement to an order of magnitude,
+before a single verdict is quoted.
+
+**DIFFUSE IS NOT ENOUGH — THE ANGULAR MOMENTUM HAS TO MATCH THE TARGET.** The
+test above asks whether diffuse orbitals are present. That is necessary and
+NOT sufficient: a space can pass it on diffuse **s** and **p** orbitals while
+containing no diffuse **d** at all, and a `3d` target then cannot form at any
+root count. So when the target names
+an acceptor TYPE (`3s`, `3p`, `3d`), score the candidates per `l` and require
+the matching one — a space can be full of diffuse orbitals and still be unable
+to build the state.
+
+That also breaks the "contiguous just above the window" assumption below: the
+virtuals immediately above a window can be diffuse but of the wrong `l`, with
+the required type sitting several positions further out, so a fixed increment
+stops short of the orbitals actually needed. **Size the extension by measuring
+where the required orbital TYPE is, not by the increment below.**
+
+Expect the two symmetry cases to behave differently, for a reason worth
+knowing. A **totally symmetric** Rydberg acceptor (`3dz2`, `3s`) mixes freely
+with the many diffuse s orbitals of its own irrep, so its character comes back
+smeared across several roots with no clean assignment available. A
+**non-totally-symmetric** one (`3dxy`, `3dx2-y2`) is often the only diffuse
+orbital of its symmetry and comes back essentially pure. **A
+smeared acceptor is a reason to doubt an identification, not a licence to take
+the best-matching energy.** [evidence: EVIDENCE.md#angular-momentum-match]
+
+→ **Action**: extend `norb` to swallow the identified acceptors (often, but
+  NOT reliably, contiguous just above the window — see the angular-momentum
+  note above), or `rotate` a specific MO in if one
   lies high in the virtual manifold; raise `nroots` to reach the highest
   Rydberg state in MCRPA's ordering; restart from the converged `.gbw`. Two
   thresholds:
@@ -1327,6 +1568,28 @@ it's put.
   skip them too — a declared diffuse orbital at NOON ≈ 0 is the expected
   outcome, not a passenger.
 
+**WHERE A RECIPE ALREADY EXISTS, THIS WHOLE RULE IS THE WRONG TOOL.** Rule G
+is for *discovering* a Rydberg state when nothing tells you it is there or
+which orbital carries it. When a source states the space and the
+state-average that produced the state — a benchmark table being reproduced,
+a cited protocol — then the state IS reachable at that size and the job is to
+realise it, not to enlarge it. Extending `norb` there answers a different
+question and quietly produces a number from a different calculation.
+
+The construction such sources typically use is worth knowing because it is
+much cheaper than this rule: successive Rydberg states along one symmetry are
+reached by adding **one orbital of that irrep and one root** per state, so the
+target is the *highest* root of its block and the state-average covers every
+lower state of that symmetry. It needs the target's symmetry and its position
+in the series — which discovery does not have, and which is exactly why this
+rule exists for the case where they are unknown. **Take the sizes from the
+source being reproduced, never from here**; a worked series would be that
+source's data, not policy.
+
+So when a run of a *stated* space fails to contain the state, the defect is
+which orbitals fill the window, and the tools are rule D's (guess ordering,
+within-irrep rotation, natural orbitals under symmetry), not this rule's.
+
 **A tailored space may be simpler than all of this.** The machinery above
 (MCRPA identification, multi-acceptor unions, a minimum count) exists to
 make ONE wide space serve valence and Rydberg states together. A dedicated
@@ -1359,73 +1622,60 @@ that changed the window's size.
 literature-consistent**
 → `status = converged`. Done.
 
-**Give up conditions** (set `status = needs_review`, stop looping):
-- `attempt >= max_attempts` (default **8**)
-- Energy is diverging or oscillating between attempts rather than improving
-  — compared **only across attempts with an unchanged setup**: same `nel`,
-  same `norb`, *and* same `nroots`. A resize restarts from a fresh guess and
-  a larger space is essentially always lower by the variational principle
-  regardless of solution quality; widening `nroots` changes what the
-  orbitals compromise across, so the ground state's own energy can drift
-  upward benignly. Comparing across either kind of change misread healthy
-  rule-E sequences as divergence and permanently killed molecules
-  mid-progress, on both the size axis and the `nroots` axis. Only attempts that
-  actually converged count; a
-  non-converged CASSCF's energies can be a partial read from an iteration
-  that never settled.
-- A computed relative state energy exceeds
-  `config.MAX_PLAUSIBLE_EXCITATION_EV` (30 eV) at either CASSCF or NEVPT2
-  level — a corrupted result (e.g. an intruder-state PT2 breakdown), not a
-  real excitation energy. A single corrupted molecule left in a set can dominate
-  its aggregate error entirely, so this is worth excluding automatically rather
-  than leaving for a human to notice.
-- The same diagnosis category recurs 3 times with different fixes and
-  none help. "Same category" means the same named diagnosis, checked
-  against what was actually written in each attempt's verdict.md entry —
-  not "multiple things went wrong in this general area" or "attempt count
-  is getting high." Two attempts that failed for two *different* reasons
-  are two data points toward two *different* instances of this condition,
-  not one category recurring twice; don't round them together to reach 3.
-  This condition is itself already a "try something different" rule, not
-  an attempt-count proxy — it requires that different fixes were tried and
-  none worked, so it cannot fire on repeats of the same fix either. Before
-  invoking it, name the diagnosis for each of the 3 attempts explicitly and
-  confirm the labels actually match; if they don't, the condition hasn't
-  fired and the spec isn't done (see TASK.md's own "verify that outcome was
-  earned" check for exactly this failure mode).
-- Any case not clearly covered by A–H above
+**Two things must be on record before H may fire**, because neither is
+detectable by anything in H's own list — H signs off on the states you *have*,
+and both of these are about states you may not have. Rule G's MCRPA probe
+(run on every molecule, however it came out) and rule E's **rank census** (the
+window's single/double distribution, and if zero rank-2 roots, whether the
+space could carry one at all). Both are cheap, both can return "nothing here"
+as a valid and useful answer, and a molecule closed without them is closed on
+the absence of evidence rather than on evidence of absence.
 
-**Documented-ceiling exception (user 2026-08-24):** a spec may cite another
-spec's *already-exhausted* result to justify a fast `needs_review` instead of
-independently exhausting its own budget, but only under all of the
-following — this is deliberately narrow, because the failure mode it's
-guarding against (see EVIDENCE, acetone__s01/s02/s04) was specs closing at
-1-2 attempts on the strength of *other* specs that were themselves only 1-2
-attempts deep, i.e. an unearned finding citing another unearned finding:
+**Stopping: `attempt >= max_attempts` (default 8), and nothing else.**
 
-- The **cited** spec must have genuinely reached its own give-up condition
-  — `attempt >= max_attempts` or one of the other conditions above,
-  *actually fired*, not "this looks like the same wall." A spec that itself
-  stopped early cannot ground the exception for anyone else; citing it just
-  moves the unearned shortcut sideways instead of removing it.
-- The mechanism must be the **same specific, named obstacle** — e.g. "AVAS
-  cannot reach a genuine diffuse acceptor with this basis/molecule,
-  demonstrated by composition readback showing the SVD-selected orbital is
-  valence-flavored, not diffuse" — not "this molecule/sweep has been hard"
-  or "we've spent a lot of effort on this area already." Name the mechanism
-  in the citing spec's own verdict.md, don't just point at the other spec's
-  attempt count.
-- The citing spec must still run **at least one attempt of its own** and
-  confirm the same symptom actually appears (same composition signature,
-  same failure shape) before invoking the exception — analogy between specs
-  is a hypothesis to check, not a substitute for checking it. A spec that
-  is superficially similar (same molecule, "another Rydberg state") but
-  turns out to fail for a *different* reason (wrong valence subspace, not a
-  diffuse-orbital ceiling) doesn't qualify, however similar it looks from
-  the state label alone.
-- Pace or the size of the remaining sweep is never itself a reason to
-  invoke this — it can motivate *looking for* a documented ceiling to cite,
-  never substitute for one actually existing.
+That is the whole rule. There is no early give-up condition — no "same
+diagnosis N times", no "this looks structurally impossible", no citing
+another molecule's exhausted budget to shortcut your own. Until the counter
+reaches the cap, the answer to a failed attempt is always **another attempt
+with a different fix**.
+
+- **A repeated diagnosis is not a reason to stop. It is a reason to change
+  the fix.** Recurrence tells you the previous *action* was wrong, which is
+  information about the action, not about the molecule.
+- **Every attempt must try something genuinely different**, and the
+  verdict names what. Repeating a fix and calling it a new attempt spends
+  the budget without buying anything.
+- **Count the actions available, not the diagnoses seen.** A single
+  diagnosis usually has many distinct actions under it — for rule D alone:
+  within-irrep rotation, each guess ordering (energy-ordered SCF orbitals,
+  correlated natural orbitals, and the density variants of those), AVAS,
+  staged `MOREAD` buildup, localization, and the state-average weights. So
+  "rule D failed" is never a category that can be exhausted in two or three
+  attempts.
+- **A structural-impossibility argument does not end the loop.** It is a
+  claim, and it survives only until someone names an untried lever. A fix
+  you have not thought of is indistinguishable, from the inside, from one
+  that does not exist — which is exactly what the budget is for. It buys
+  attempts against your own blind spots, not against the chemistry's.
+- **Infrastructure failures are not attempts.** A job killed by the
+  scheduler, a missing `moinp` file, a malformed input, a corrupt or
+  unparseable output: fix it and resubmit without incrementing the count.
+  These say the *run* was never performed, not that the chemistry failed.
+- **When the budget genuinely runs out**, set `status = needs_review` and
+  write a verdict that shows `attempt == max_attempts` and lists each
+  distinct action tried and what it returned. That is a finding. A verdict
+  that stops earlier is not, and has no rule to point at.
+
+**Reading energies across attempts, for choosing the next fix — not for
+stopping.** Compare only across attempts with an unchanged setup: same
+`nel`, same `norb`, *and* same `nroots`. A resize restarts from a fresh
+guess and a larger space is essentially always lower by the variational
+principle regardless of solution quality; widening `nroots` changes what the
+orbitals compromise across, so the ground state's own energy can drift
+upward benignly. Comparing across either kind of change makes a healthy
+rule-E sequence look like divergence. Only converged attempts carry
+comparable energies at all — a non-converged CASSCF's numbers can be a
+partial read from an iteration that never settled.
 
 ## Literature cross-check (step F, and as a sanity check at convergence)
 
@@ -1453,13 +1703,45 @@ Two sources may ground chemistry decisions during a run:
   convergence sanity check).
 - `manual/orca/` — ORCA keyword syntax (see "ORCA manual" below).
 
-A third route, chemical intuition, is permitted **only** for the initial
-active-space sizing when nothing in `literature.csv` is genuinely analogous,
-and only with the full disclosure described in "Starting a new molecule"
-(`grounding_type: chemical_intuition`, no `grounded_in` entries, reasoning
-recorded, flagged through to results). It is not a substitute for literature
-grounding anywhere else in the ladder — rules A-H and the manual-citation
-requirement for non-template keywords are unaffected.
+A third route, **chemical intuition, may ground a decision at any point in a
+run, and may overrule the escalation ladder and the literature cross-check
+when the chemistry in front of you says they are wrong.**
+
+The ladder is for guidance and
+`literature.csv` is precedent from systems that are similar to
+yours. Neither is evidence about *this* molecule. Where the output in hand
+contradicts them — an orbital whose composition says the ladder's next
+action is pointless, a state whose character says the analogous entry was
+describing something else — follow the chemistry. A rule applied against the
+evidence is not rigour; it is the "one procedure over many molecules" failure
+this file opens by warning about, wearing a rulebook.
+
+What that permission costs, every time it is used:
+
+- **Say plainly that you are overruling, and what.** Name the rule or the
+  cited entry, say what it would have done, and say what the output showed
+  that makes it wrong here. "Rule E would expand the space; the boundary
+  NOON is 1.999 because that orbital is an inert σ spectator, so expanding
+  buys CI cost and nothing else."
+- **Ground it in something readable.** Composition, occupations, CI
+  configurations, symmetry, electron counting — a chemical argument another
+  chemist can check against the same output. Not a preference, not a
+  remembered number, and never a value fitted to reproduce an expected
+  answer.
+- **Mark it as intuition, never as precedent.** `grounding_type:
+  chemical_intuition`, `grounded_in` stays `[]`, the reasoning goes in
+  `verdict.md` at the same rigour a citation summary would get, and the flag
+  propagates to any results export so a reader can separate
+  citation-grounded from judgement-grounded results. An intuition dressed up
+  as a citation is fabrication.
+- **It does not license guessing ORCA syntax.** Keywords still come from the
+  manual, cited by section. Intuition decides *what* to do; the manual is
+  still the only source for *how to write it*.
+
+Chemical intuition is also the documented route for initial active-space
+sizing when nothing in `literature.csv` is genuinely analogous — see
+"Starting a new molecule", which additionally requires stating the intent as
+target orbitals and letting the count follow, so the claim stays auditable.
 
 ## SLURM partitions and walltime
 
@@ -1557,12 +1839,28 @@ CI-dimension sizing above on top of it.
 UTF-8 — the model chemistries (CASSCF/RAS-ORMAS, ICE-CI, DMRG, NEVPT2,
 CASPT2, CASDFT, MRCI) and the essential elements every input needs (input
 format, coordinates, basics, parallel, SCF, basis sets, RI, numerical
-integration, relativistic). Each file marks headings with
+integration, relativistic, symmetry, initial guess), plus 5.1 population
+analysis and 5.2 NBO (added 2026-08-26) and 5.8 MCRPA. Each file marks
+headings with
 `<<<SECTION n.n.n>>>` and fences input examples between `<<<INPUT>>>` and
 `<<<END INPUT>>>`, so a hit can be cited by section and the examples found
 directly. Add a chapter in `CHAPTERS` and re-run
 `code/orca_manual_fetch.py`. See `manual/orca/README.md` for provenance and
 for the legacy PDF copies.
+
+**NBO and NPA are documented but NOT AVAILABLE on this cluster — do not
+propose them.** Chapter 5.2 and section 5.1.5 both require Weinhold's
+stand-alone `gennbo` executable, located through the `NBOEXE` environment
+variable; ORCA "will skip the NPA analysis" when it is absent (manual
+5.1.5). Checked 2026-08-26: `NBOEXE` is unset, no `gennbo` on `PATH`, no
+NBO module and no NBO install under `/apps`. So `! NBO` and `! NPA` are
+inert here, and this is worth recording precisely because the NAO table
+those chapters show is tantalising for rule G — it labels every natural
+atomic orbital `Cor( 1s)` / `Val( 2p)` / `Ryd( 3p)` with the principal
+quantum number, which is the valence-vs-Rydberg discriminator rule G
+currently reconstructs from Gaussian exponents. It would be the right tool
+if it existed on this machine. It does not, and a run requesting it will
+silently produce no NPA rather than fail, which is the worse outcome.
 
 You are not limited to the keywords already in the template. When the
 escalation ladder's fix for a category isn't working, or a molecule needs
@@ -1707,11 +2005,35 @@ actually ran.
 **It rewrites the geometry, which is a CONTROL.** ORCA reorients, centres,
 *and idealises* the structure. Reorientation/centring are harmless (energy
 is invariant); idealisation isn't, since the geometry is normally held fixed
-across a sweep so a residual measures the active space. Set
-**`CleanUpCoords False`** (2.19.6) on any symmetry run whose energy is
-compared against symmetry-free runs — symmetrised coordinates are still
-computed temporarily (with a warning if the deviation exceeds `SymThresh`),
-so the check survives while the input structure is preserved.
+across a sweep so a residual measures the active space.
+
+**DO NOT use `CleanUpCoords False` to protect it — on this ORCA 6.1 install
+that keyword silently corrupts the SCF by several hartree.** ORCA reorients
+the molecule into its canonical symmetry frame and builds the
+symmetry-adapted orbitals *there*; the keyword then suppresses the coordinate
+update, so the SALCs no longer match the coordinates the integrals use. The
+projected basis stops being orthonormal and the variational principle stops
+binding, so energies come back **below** the true minimum — with clean
+convergence banners, plausible excitation energies and correct per-irrep
+active-space counts. Only the total-energy gate catches it. `! UseSym` on its
+own is sound and reproduces the symmetry-free energy to within numerical
+noise; the corruption arrives with this keyword alone, and is independent of
+RI, of MPI parallelism and of whether the basis is augmented. Manual 2.19.6
+does **not** document that the reorientation is skipped along with the
+idealisation, so treat this as measured behaviour of the installed build
+rather than a documented restriction — and re-check it after an ORCA upgrade.
+
+**Protect the geometry by reading it back instead**, which measures what the
+keyword only promised. ORCA's `SYMMETRY HANDLING SETUP` block prints
+
+    Root mean square distance .... 0.000000000000000 au
+    Maximum distance          .... 0.000000000000000 au
+
+Near-zero means the clean-up was a pure rotation and translation — energy
+invariant, control intact. Anything appreciable means atoms actually moved,
+and that molecule needs an explicit `PointGroup`/`SymThresh` decision before
+its energy is believed. Structures already optimised under symmetry (as
+benchmark geometries usually are) come back exactly zero.
 
 **Only D2h and its subgroups** are supported; anything higher is silently
 reduced, and a genuinely degenerate manifold (T2g in Oh, an E level)
@@ -1799,9 +2121,23 @@ errors of several eV collapsing to zero on a single integer.
 **`NormalPrint` truncates the orbital listing** (as little as a third,
 method-dependent). Use **`! LargePrint`** whenever per-irrep frontier
 structure matters — the MO count then equals the basis dimension, the check
-that it's complete. **But `! LargePrint` does NOT print the Löwdin
-populations rule D reads** — a separate switch, without which rule D is
-unusable:
+that it's complete. **`! LargePrint` DOES print the Löwdin populations rule
+D reads** — corrected 2026-08-26 against ~60 probe runs already on disk
+whose inputs are `! RHF/UHF <basis> ... UseSym LargePrint TightSCF` with no
+`%Output` block at all, and which carry both
+`LOEWDIN REDUCED ORBITAL POPULATIONS PER MO` and the unreduced
+`LOEWDIN ORBITAL POPULATIONS PER MO`. This file previously said the opposite
+("a separate switch, without which rule D is unusable"), which would have
+made a labelling probe look impossible whenever the print flag was
+forgotten. The evidence refuting it was in the outputs the whole time — the
+"grep what you already have before building the measurement" rule again.
+
+The per-MO decomposition is a documented population-analysis print, not a
+CASSCF one: `Print[P_ReducedOrbPopMO_L]` in `%output` (manual **5.1.2.1**),
+or the simple-input keyword **`! ReducedPop`**, "prints reduced orbital
+populations per MO" (manual **5.1.12**, Table 5.1; `! AllPop` / `! NoPop`
+switch every analysis on or off). Setting the flag explicitly is still
+harmless and worth doing when the probe is not already `LargePrint`:
 ```
 ! moread noiter
 %Output Print[P_ReducedOrbPopMO_L] 1 End
@@ -1810,7 +2146,23 @@ unusable:
 probe can't move what it exists to label; the reproduced ROOT 0 energy to
 eight decimals is the check that the probe *is* that calculation. Run it
 per **run**, not per molecule — active-orbital position and MO index are
-run-local (readback 4).
+run-local (readback 4). Note the CASSCF module prints
+`LOEWDIN REDUCED ACTIVE MOs` for the active orbitals with no flag and under
+`NormalPrint`, so rule D's ordinary composition check needs no probe at all;
+the probe is for labelling MOs *outside* the active space.
+
+**Reduced vs unreduced is the distinction rule G turns on.** A "reduced
+orbital population" is a population **per angular-momentum type**, summed
+over every shell of that type on the atom — manual **5.1.1.1**: "the sum of
+populations of each p\(_z\) orbital at a given atom is the reduced orbital
+population of the p\(_z\) function." That is why the reduced table shows
+`0 C  s` / `0 C  pz` with no principal quantum number, and why it cannot
+tell a diffuse 3s from a valence 2s. The **unreduced** table
+(`Print[P_OrbPopMO_L]`, manual 5.1.2.1 — also printed by `! LargePrint`)
+does not aggregate: its rows are `0C 1s / 2s / 3s / 4s / 5s`,
+`0C 1pz / 2pz / …`, one per contracted shell, in the order the shells appear
+in `BASIS SET IN INPUT FORMAT` in the same output. See rule G for what that
+does and does not buy.
 
 **Open-shell SCF under `! UseSym`: run the reproducibility check, don't
 assume it fails.** Change nothing but a verbosity keyword, confirm the
@@ -1945,6 +2297,16 @@ swap, not several unrelated inaccuracies.
 
 ### Reading the numbers
 
+**Exclude physically impossible values from the aggregate, but do not let
+that end the molecule.** A computed relative state energy above
+`config.MAX_PLAUSIBLE_EXCITATION_EV` (30 eV), at either CASSCF or NEVPT2
+level, is a corrupted result — an intruder-state PT2 breakdown or worse —
+not a real excitation energy. One such value left in a set can dominate its
+aggregate error by itself, so drop it from the scoring with the reason
+recorded. This is a **scoring** rule: it says the number is unusable, not
+that the molecule is finished. The attempt budget is unaffected, and the
+next attempt tries a different fix as usual.
+
 **Parse NEVPT2 energies by the ROOT column, never by position** — NEVPT2
 reorders states relative to CASSCF. Three consecutive attempts here were
 wrong in different ways, each producing plausible output: positional reads
@@ -2054,6 +2416,21 @@ results as partial.
   orbitals actually came from, and verify the geometry file is byte-identical to
   the one in the run directory before submitting — that check is what should
   have been there from the start.
+- **Never seed from a `.gbw` without checking the total energy of the run that
+  produced it.** A guess is an input like any other and inherits nothing from
+  the care taken downstream. A collapsed SCF can report a **positive** total
+  energy for an ordinary bound molecule while printing `SCF CONVERGED AFTER` and
+  `ORCA TERMINATED NORMALLY`, with an MO listing that has no core orbitals and
+  is not even energy-ordered. A CASSCF seeded from one aborts at CI
+  initialisation with `NORB==0`, which reads as an active-space problem and is
+  not one. A probe that *aborted* also leaves a `.gbw` on disk, which `%moinp`
+  reads without complaint. Orbital and electron counts cannot see any of this —
+  they are fixed by the basis and the formula, not by the solution. One grep for
+  `FINAL SINGLE POINT ENERGY`, and a glance at its sign and magnitude, is the
+  whole check. Where a guess is found unusable, rename it rather than deleting
+  it: an *absent* `moinp` aborts loudly in GUESS at zero macro-iterations, which
+  is the failure mode you want, instead of silently seeding garbage.
+  [evidence: EVIDENCE.md#collapsed-guess-scf]
 - **Never take a plausible excitation energy as evidence a run is sound.** An
   energy *difference* cancels most of a corrupt inactive block, so the worst
   runs in a set can report the best-looking residuals — thousandths of an eV on
@@ -2078,11 +2455,12 @@ results as partial.
   decimals the difference was the state-average.
 - Never fabricate or estimate a literature value that isn't in
   `literature.csv`, or present a value from any source as literature-grounded
-  when it isn't — if a real citation isn't there, say so. The one narrow
-  exception is the disclosed chemical-intuition fallback for initial
-  active-space sizing (see "Starting a new molecule" and "Databases" above,
-  user override 2026-08-08) — even then, `grounded_in` stays empty and the
-  reasoning is recorded as intuition, never dressed up as a citation.
+  when it isn't — if a real citation isn't there, say so. Chemical intuition
+  may ground a decision anywhere in a run and may overrule the ladder or the
+  cross-check (see "Databases"), but it is never *reported* as precedent:
+  `grounded_in` stays empty, `grounding_type: chemical_intuition` is set, the
+  reasoning is recorded, and the flag reaches any results export. The banned
+  thing is the disguise, not the judgement.
 - **Never write a fresh scoring/comparison script for a checkpoint without
   running it against at least one known-correct and one known-wrong case
   first.** Measured across a full scoring pass, every false verdict traced to a

@@ -17,10 +17,6 @@ passage says a mechanism is NOT understood, or that an explanation was
 refuted, that standing is part of the finding. Do not promote such a passage
 into a rule.
 
-**Provenance.** Content below is the complete policy text as it stood before
-the 2026-08-23 policy/evidence split, retained verbatim. Where `CLAUDE.md` has
-since been tightened, this file remains the fuller account.
-
 ---
 
 # CASSCF Decision Agent — Policy
@@ -1664,10 +1660,20 @@ degenerate state arrives as a *set* of one-dimensional blocks that must come bac
 at the same energy. When they do not, there are two causes, they take different
 fixes, and the order is fixed:
 
-1. **An unbalanced state-average.** ORCA weights roots equally *across* blocks
-   (`bweight`, manual 3.13), so unequal `nroots` in the blocks carrying the two
-   components gives them unequal weight in the averaged density and splits them.
-   Matching the counts is one variable and one job.
+1. **An unbalanced state-average.** ORCA weights the multiplicity *blocks*
+   equally by default, and roots inside a block share that block's weight
+   (manual 3.13: "the program by default chooses equal weights for the
+   multiplicity blocks. Roots within a given block have equal weight"). So
+   unequal `nroots` in the blocks carrying the two components gives their roots
+   unequal weight — 1+2 is weighted 0.50/0.25/0.25, not a third each — and
+   splits them. Matching the counts is one variable and one job.
+
+   (Corrected 2026-08-24. This previously read "ORCA weights roots equally
+   *across* blocks", which is the opposite of what the manual states. The error
+   is invisible on balanced blocks and decisive on unbalanced ones — under the
+   old reading a 1+2 split would already weight the two components equally and
+   matching counts would be unnecessary, so the wrong mechanism happened to sit
+   under a correct conclusion.)
 2. **An unbalanced active space.** If those blocks hold *different numbers of
    active orbitals*, one component is built from a smaller orbital set than its
    partner, and no root count reaches that.
@@ -2118,6 +2124,150 @@ virtual position falls inside the *original* window or the *added* one, count
 from the original window's actual printed boundary rather than assuming an
 offset — an off-by-one here silently flips the verdict in either direction and
 is easy to get wrong under an extension that changed the window's size.
+
+**Three ways the probe misleads.**
+
+- **Complex RPA roots on open-shell references.** Full RPA aborts with
+  `found complex root pair(s). Not handled yet!`, usually after
+  `Metric became linearly dependent by N vectors` — a response matrix that is
+  not positive definite. Common on open-shell references, unobserved on
+  closed-shell ones. **`TDA true` (manual 5.8) is the documented fix.** Do NOT
+  conclude open-shell is unsupported: manual 5.8 says MCRPA is *"primarily for
+  open-shell and strongly correlated systems"*, and open-shell probes do
+  sometimes run cleanly under plain RPA. TDA shifts excitation energies
+  slightly and this rule takes no energies from MCRPA, so the cost of setting
+  it unnecessarily is nil — use it by default on open-shell probes.
+- **Unnormalisable eigenvectors.** A printed contribution is a *squared*
+  coefficient and **cannot exceed 1**. A pathological run breaches that by
+  orders of magnitude, usually with the Davidson solver restarting repeatedly.
+  **Check the largest weight in the whole run before reading any state**, since
+  this is invisible per state: an individual state can look entirely reasonable
+  while the same run carries an impossible weight elsewhere.
+- **Spurious null roots.** Some runs open with states at `E = 0.000000`
+  carrying unnormalisable coefficients. Discard them **by energy, never by
+  position** — the count varies between runs of the same method, so "skip the
+  first two" throws away real states more often than not.
+
+**THE AMPLITUDE TAG DIFFERS BETWEEN RPA AND TDA, and a parser keyed on one
+reports the other as empty.** Full RPA prints `(+)` (and `(-)` for the
+de-excitation half); **TDA prints `( )`** — it drops that half, so there is no
+sign to print. A regex requiring `(+)` matches nothing on a TDA run and
+reports every state as carrying zero A/I→V amplitude, which reads exactly like
+"this molecule has no Rydberg acceptor" on a run whose output is full of
+amplitudes. Since TDA is the recommended setting for open-shell probes above,
+this bites precisely where the probe was hardest to get running. Accept both
+tags.
+
+**Before recording a null probe as a negative, check the two things that
+counterfeit it.** A genuine "no low-lying Rydberg acceptor" is a real and
+useful answer, but it has two much likelier impostors: the tag mismatch above,
+and an unnormalisable eigenvector set, from which no ordering can be read at
+all. A third possibility, if the probe IS sound and still shows
+little A/I→V weight, is that the diffuse manifold is already inside the active
+window, so there is no active→virtual excitation left to find — **score the
+ACTIVE orbitals for diffuseness** to tell that apart from a valence-only
+space. Rule out the parser and the normalisability first; they are cheap and
+they are what actually happened here.
+[evidence: EVIDENCE.md#mcrpa-probe-gates]
+
+**Diffuseness measure, from data the run already wrote.** Set `DoNTO true`
+(free) and MCRPA saves each root's acceptor natural transition orbital as a
+`.gbw`. Manual 5.8.3: NTOs are basis-independent of any unitary
+transformation of the MO sections, immune to the orbital-basis mismatch
+between an MCRPA run (CASSCF orbitals) and a symmetry probe (HF orbitals),
+where MO index *i* differs between the two. Convert with `orca_2mkl
+<basename> -molden` and score by **smallest Gaussian exponent per (atom,
+angular momentum)** — the augmenting function of an aug- basis is the
+lowest-exponent one, listed explicitly in the molden file, no guessing
+needed. The two classes separate by an order of magnitude: valence n→π\*
+carries well under 0.1 diffuse weight, Rydberg carries 0.8–1.0; anything
+between is a genuinely mixed state, not a borderline metric call. **Do not
+score by basis-function INDEX instead** — in an augmented basis the virtual
+space is largely *spanned* by diffuse functions, so index-weight
+over-reports badly (flags the LUMO and much of the whole virtual space).
+Exponent is the physical quantity; index is bookkeeping. Treat the result as
+a spectrum: one molecule's lowest state landed squarely in the ambiguous
+middle, genuinely mixed — a threshold will mislabel such states wherever
+it's put.
+
+**An untested route.** The exponent score above needs `orca_2mkl` and a molden file
+because the reduced Löwdin table hides the shell. The **unreduced** table
+does not: `LOEWDIN ORBITAL POPULATIONS PER MO` (`Print[P_OrbPopMO_L]`,
+manual **5.1.2.1**) gives one row per contracted shell — `0C 1s 2s 3s 4s 5s`,
+`0C 1pz 2pz 3pz 4pz` — and `! LargePrint` already prints it, so every
+`guess_sym`/`guess_nat`/`guess_rlx` probe in this repo has been writing it
+all along. Which row index is the augmenting one is **read, not assumed**:
+`BASIS SET IN INPUT FORMAT` in the same output lists the shells in the same
+order with their exponents (verified on aug-cc-pVTZ carbon — five S shells,
+the fifth at 0.04402 is the augmenting one; four P, the fourth at 0.03569).
+It is also a real population, overlap included, which the molden `c²` score
+is not.
+
+**But it is not a drop-in for the exponent score, and must not be quoted as
+one until calibrated.** Scored both ways on one symmetry-probe run of a small
+carbon-containing radical, the two agree on the coarse occupied/virtual split
+and disagree materially per MO — a carbon 1s core orbital came out 33.9%
+diffuse from the unreduced table against 0.000 from the exponent route, and a
+virtual 91.1% against 0.354. At least one of the two is
+wrong on those orbitals, and which is not yet established; a throwaway
+parser is the likeliest culprit and is exactly what this file warns about.
+So MCRPA + the exponent score stand as rule G's method. Anyone picking this
+up owes it the sensitivity check every derived classifier here owes: a
+known-Rydberg and a known-valence MO, agreement to an order of magnitude,
+before a single verdict is quoted.
+
+**Scan every state, not the first few.** One molecule's first four states were
+inactive→active (valence) with active→virtual weights of 0.011–0.016, and its
+Rydberg signature did not appear until state 7 at 0.357. Stopping early
+returns "no low-lying acceptor", which was false. The signature also has two
+shapes — several donors into one virtual, and one donor spread over several —
+so keying on either alone misses half.
+
+**DIFFUSE IS NOT ENOUGH — THE ANGULAR MOMENTUM HAS TO MATCH THE TARGET.** The
+test above asks whether diffuse orbitals are present. That is necessary and
+NOT sufficient: a space can pass it on diffuse **s** and **p** orbitals while
+containing no diffuse **d** at all, and a `3d` target then cannot form at any
+root count. So when the target names
+an acceptor TYPE (`3s`, `3p`, `3d`), score the candidates per `l` and require
+the matching one — a space can be full of diffuse orbitals and still be unable
+to build the state.
+
+That also breaks the "contiguous just above the window" assumption below: the
+virtuals immediately above a window can be diffuse but of the wrong `l`, with
+the required type sitting several positions further out, so a fixed increment
+stops short of the orbitals actually needed. **Size the extension by measuring
+where the required orbital TYPE is, not by the increment below.**
+
+Expect the two symmetry cases to behave differently, for a reason worth
+knowing. A **totally symmetric** Rydberg acceptor (`3dz2`, `3s`) mixes freely
+with the many diffuse s orbitals of its own irrep, so its character comes back
+smeared across several roots with no clean assignment available. A
+**non-totally-symmetric** one (`3dxy`, `3dx2-y2`) is often the only diffuse
+orbital of its symmetry and comes back essentially pure. **A
+smeared acceptor is a reason to doubt an identification, not a licence to take
+the best-matching energy.** [evidence: EVIDENCE.md#angular-momentum-match]
+
+**WHERE A RECIPE ALREADY EXISTS, THIS WHOLE RULE IS THE WRONG TOOL.** Rule G
+is for *discovering* a Rydberg state when nothing tells you it is there or
+which orbital carries it. When a source states the space and the
+state-average that produced the state — a benchmark table being reproduced,
+a cited protocol — then the state IS reachable at that size and the job is to
+realise it, not to enlarge it. Extending `norb` there answers a different
+question and quietly produces a number from a different calculation.
+
+The construction such sources typically use is worth knowing because it is
+much cheaper than this rule: successive Rydberg states along one symmetry are
+reached by adding **one orbital of that irrep and one root** per state, so the
+target is the *highest* root of its block and the state-average covers every
+lower state of that symmetry. It needs the target's symmetry and its position
+in the series — which discovery does not have, and which is exactly why this
+rule exists for the case where they are unknown. **Take the sizes from the
+source being reproduced, never from here**; a worked series would be that
+source's data, not policy.
+
+So when a run of a *stated* space fails to contain the state, the defect is
+which orbitals fill the window, and the tools are rule D's (guess ordering,
+within-irrep rotation, natural orbitals under symmetry), not this rule's.
 
 **H. None of the above — converged, orbitals sensible, occupations clean,
 literature-consistent**
@@ -2687,15 +2837,45 @@ frontier structure matters; it prints the full space — the MO count then equal
 the basis dimension, which is the check that it is complete — and the character
 table with irrep indices besides.
 
-**But `! LargePrint` does NOT print the Löwdin populations rule D's composition
-check reads.** It gives the full orbital listing, the `Irrep` column and the
-character table — which is what the paragraph above wants it for — and then only
-`LOEWDIN ATOMIC CHARGES`. The per-MO decomposition
-(`LOEWDIN REDUCED ORBITAL POPULATIONS PER MO`) is a different switch
-(manual 3.13), and rule D is unusable without it:
+**RETRACTED 2026-08-26: `! LargePrint` DOES print the Löwdin populations rule
+D's composition check reads.** This section previously claimed the opposite —
+that LargePrint gives the orbital listing, the `Irrep` column and the character
+table and "then only `LOEWDIN ATOMIC CHARGES`", so that the per-MO
+decomposition needed a separate switch and "rule D is unusable without it".
+
+The refuting evidence was already on disk when the claim was written. Every
+`guess_sym` / `guess_nat` / `guess_rlx` probe under `questdb/runs/` (~60 runs)
+has an input of the form
+
+    ! RHF aug-cc-pVTZ AutoAux RIJCOSX UseSym LargePrint TightSCF SlowConv
+
+with **no `%Output` block at all**, and every one of those outputs contains
+`LOEWDIN REDUCED ORBITAL POPULATIONS PER MO` *and* the unreduced
+`LOEWDIN ORBITAL POPULATIONS PER MO` (and the Mulliken counterparts). Verified
+by grep across the tree; e.g. `questdb/runs/c2h__s00/guess_sym/g.out` lines
+19030 / 22578 / 25648 against `g.inp`, which is seven lines long and sets no
+print flags.
+
+This is the "grep what you already have before concluding" failure in its
+false-negative form, and the third recorded instance of one root error — a
+grep result trusted without checking what it ran against. The cost was low
+here (a redundant keyword, and a belief that a labelling probe was impossible
+without it) but the belief was load-bearing for rule D.
+
+The per-MO decomposition is a **population-analysis** print, not a CASSCF one:
+`Print[P_ReducedOrbPopMO_L]` in `%output` (manual **5.1.2.1**), or the
+simple-input keyword `! ReducedPop`, "prints reduced orbital populations per
+MO" (manual **5.1.12**, Table 5.1). Setting it explicitly remains harmless and
+is right when a probe is not already `LargePrint`:
 
     ! moread noiter
     %Output Print[P_ReducedOrbPopMO_L] 1 End
+
+Note also that the CASSCF module prints `LOEWDIN REDUCED ACTIVE MOs` for the
+active orbitals with no flag and under `NormalPrint` — confirmed on
+`questdb/runs/sch__s07/attempt_01/`, whose input sets no print options. Rule
+D's ordinary composition check therefore needs no probe at all; the probe is
+for labelling MOs *outside* the active space.
 
 Two things make that the right form for a **labelling probe** rather than a
 rerun. `noiter` re-reads the converged `.gbw` and runs **zero** iterations, so
@@ -2721,11 +2901,13 @@ symmetry-constrained open-shell SCF. Do not expect it to fail: tested directly
 across a set of open-shell molecules, every one reproduced its converged energy.
 
 **Read the CONVERGED energy, not the first match.** A first pass at that very
-check appeared to show all thirty failing by tens of hartrees, because it read
-the **first** `Total Energy :` line in each output. An SCF prints one per
+check appeared to show every molecule failing by tens of hartrees, because it
+read the **first** `Total Energy :` line in each output. An SCF prints one per
 iteration and different verbosity emits different iteration sets, so the two
 runs were being compared at different points of the same convergence path.
-Using `FINAL SINGLE POINT ENERGY` (or the last match) turned 0/30 into 30/30.
+Using `FINAL SINGLE POINT ENERGY` (or the last match) turned a total failure
+into a total pass — the reversal itself is the tell that the parse, not the
+chemistry, was being measured.
 
 **Do not infer a missing parameter by fitting it to reference energies.**
 Scanning candidate `nel` values and keeping whichever best reproduced a
@@ -2981,7 +3163,8 @@ energies, `dE(m,k) = E(m,k) − E(ground_mult, 0)`.
 
 **Prefer narrower state-averaged windows** (the effect is quantified under rule
 E's state-average bound). Splitting the multiplicities into separate blocks is
-cheap — ORCA averages across them by default (`bweight`, manual 3.13) — and
+cheap — ORCA averages over them by default, weighting each *block* equally
+and splitting that weight among the roots inside it (`bweight`, manual 3.13) — and
 separate *jobs* are also an option, at the cost that each relaxes its own
 orbitals, so `dE = E(m,k) - E(ground,0)` is then a difference between two orbital
 sets rather than a clean excitation energy. Note it when it happens.
@@ -3151,3 +3334,97 @@ looks conclusive.
   to fail before trusting its output on the rest. Reuse and extend one scoring
   module across checkpoints rather than rewriting it each time — the rewrite
   is where the bug gets reintroduced.
+
+<a id="mcrpa-probe-gates"></a>
+## mcrpa-probe-gates
+
+Three ways an MCRPA probe misleads, and what each looked like when measured.
+All three were hit while running rule G's identification step over a sweep;
+each is cheap to gate and none is visible from a single state.
+
+**The amplitude tag differs between RPA and TDA.** Full RPA prints `(+)` for
+the excitation half (and `(-)` for de-excitation); TDA drops that half and
+prints `( )`. A parser keyed on `(+)` matched nothing on TDA runs whose
+outputs carried 5168 and 3991 amplitude lines respectively, and reported a max
+active→virtual weight of 0.0000 — indistinguishable from "this molecule has no
+Rydberg acceptor". It bit immediately after TDA was adopted as the default for
+open-shell probes, so the fix for one problem activated another.
+
+Found by reading a sibling arm's classifier, which had already hit the same
+trap and documented it in its module docstring with a known-wrong test case.
+That is the "grep before you build" rule failing on its third instance in one
+session.
+
+**Complex RPA roots on open-shell references.** Measured across completed
+probes: 4 of 5 doublets aborted with `found complex root pair(s). Not handled
+yet!` after `Metric became linearly dependent by N vectors`; 0 of 5 singlets
+did. Both retried under `TDA true` then ran. One doublet ran cleanly under
+plain RPA, so the correlation is strong but not a law — and manual 5.8 states
+MCRPA is *"primarily for open-shell and strongly correlated systems"*, which
+refutes the tempting inference that open-shell references are unsupported.
+TDA was adopted as the default on the grounds that the failure is common, the
+remedy is documented, and the cost when unnecessary is nil because rule G
+takes no energies from MCRPA.
+
+**Unnormalisable eigenvectors.** A printed contribution is a squared
+coefficient and cannot exceed 1. Well-behaved probes peaked at 0.36–0.53.
+Pathological ones reported 58 and 60 under full RPA, and 240 and 577 under
+TDA, with the Davidson solver restarting repeatedly. This is invisible per
+state: one such run's individually-read state showed weights of 0.25/0.18/0.13
+and looked entirely reasonable while the same run carried a weight of 58
+elsewhere.
+
+**Spurious null roots.** Of five probes, two opened with exactly two states at
+`E = 0.000000` carrying unnormalisable coefficients and three had none — so
+discarding by position rather than by energy throws away real states more
+often than not.
+
+<a id="angular-momentum-match"></a>
+## angular-momentum-match
+
+**A space can be full of diffuse orbitals and still be unable to build the
+target state.** Measured on two `3d` targets of one light hydride, run as
+separate specs. Both spaces held active orbitals scoring 0.86–0.90 on the
+exponent-based diffuseness scale (calibrated on that molecule set at valence
+0.039 against Rydberg 0.753, a 19x separation) and so passed the ordinary
+"are diffuse orbitals present" check. Decomposing that weight **by angular
+momentum** showed all of it was diffuse s and p; neither space held a diffuse
+d, and neither `3d` state formed at any root count.
+
+**The required orbitals were not contiguous with the window.** In the same
+case the four virtuals immediately above the active window were diffuse but
+s/p, with d-fractions of 0.003–0.147, while the diffuse d orbitals sat several
+positions further out at d-fractions up to 0.96. Rule G's fixed increment
+would have stopped short of them.
+
+**Totally symmetric acceptors smear; non-totally-symmetric ones do not.** The
+`3dz2` target, being totally symmetric, mixes with its irrep's many diffuse s
+orbitals: its d character came back split 0.496/0.305 across two roots with no
+clean assignment, and the best-matching *energy* belonged to a root whose
+acceptor scored d = 0.000. The `3dxy,x2-y2` target, in irreps where it was the
+only diffuse orbital of its symmetry, came back at 0.986 and reproduced its
+reference to 0.08 eV once the space reached it. So a smeared acceptor is a
+reason to doubt an identification, not a licence to take the closest energy.
+
+<a id="collapsed-guess-scf"></a>
+## collapsed-guess-scf
+
+**A guess `.gbw` inherits none of the care taken downstream, and a collapsed
+SCF announces itself only in the total energy.** Measured: one symmetry-guess
+SCF reported a total energy of **+13.05 Eh** for a molecule whose HF energy is
+about −114 Eh, while printing `SCF CONVERGED AFTER` and `ORCA TERMINATED
+NORMALLY`. Its MO listing had no core orbitals at all — the lowest was at
+−0.26 Eh where a fluorine 1s belongs near −26 — and was not energy-ordered: an
+empty orbital at −0.72 Eh sat above a doubly-occupied one at −0.03 Eh.
+
+The CASSCF seeded from it aborted at CI initialisation with `NORB==0`, because
+the realised window put zero orbitals in two of the three requested irreps.
+That reads as an active-space problem and is not one.
+
+Scanning every guess probe in that sweep found 271 of 279 plausibly negative,
+1 positive, and 3 that had *aborted* yet still left a `.gbw` on disk which
+`%moinp` read without complaint. Four attempts had been seeded from an
+unusable guess; three failed outright and one completed 9.3 Eh above its
+siblings. Renaming the bad files rather than deleting them turns a silent
+corruption into a loud `MOREAD` abort at zero macro-iterations.
+

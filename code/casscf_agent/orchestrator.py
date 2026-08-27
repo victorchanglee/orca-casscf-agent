@@ -55,6 +55,26 @@ def _build_input_context(mol_id: str, st: MoleculeState, xyz_filename: str) -> d
     # keyword or resource tweak) still continues from the converged orbitals,
     # where continuity is what keeps the orbital identity stable.
     moinp = None if st.suppress_moinp else (st.moinp_override or st.last_gbw)
+    # ORCA runs FROM the attempt directory, so a project-relative `moinp` path
+    # cannot resolve and the run dies in GUESS at zero macro-iterations with
+    # "aborting the run" and nothing naming the file. Measured: five jobs lost
+    # this way in one batch (sco__s00, scf__s03, clo2__s05, ch2n__s02, beh__s02),
+    # each looking like a chemistry failure until the input was read.
+    #
+    # Absolutise against the project root, and REFUSE at submit time if the file
+    # is not there. CLAUDE.md forbids resolving a missing `moinp` by searching
+    # for its name -- a wildcard hit can belong to a different molecule and
+    # nothing in the name says which system the orbitals describe -- so this
+    # raises instead of guessing, turning a burned job into an instant error.
+    if moinp:
+        moinp = str(Path(moinp) if Path(moinp).is_absolute()
+                    else (config.BASE_DIR / moinp))
+        if not Path(moinp).exists():
+            raise FileNotFoundError(
+                "moinp orbitals not found: %s\nRefusing to submit: without this file ORCA "
+                "aborts in GUESS, and locating a replacement by filename risks reading a "
+                "DIFFERENT molecule's orbitals (CLAUDE.md). Point last_gbw/moinp_override at "
+                "the run the orbitals actually came from." % moinp)
     ctx = {
         "rel_method": st.rel_method,
         "basis": st.basis,

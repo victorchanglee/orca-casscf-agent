@@ -36,6 +36,23 @@ def submit_attempt(mol_id: str) -> None:
 
     attempt_no = st.attempt + 1
     adir = attempt_dir(mol_id, attempt_no)
+    # Never write a new run into a directory still holding a previous one's
+    # scratch. ORCA picks up leftover .gbw/.densities and says so only as
+    # "WARNING: Old DensityContainer found on disk!" among dozens of warnings --
+    # measured on methylenecyclopropene__s00, whose CASSCF came back 9.9 Eh
+    # ABOVE HF on a correctly realised space with sound guess orbitals.
+    #
+    # This bites whenever state.json is reset (an infrastructure fix, a
+    # corrected control), because attempt numbering restarts at 1 and lands back
+    # on an existing attempt_01. The stale run is archived rather than deleted:
+    # it may be the only copy of a converged wavefunction (see S44a, where an
+    # overwritten .gbw turned out to be unrecoverable).
+    if adir.exists() and any(adir.glob("*.gbw")):
+        import time as _t
+        keep = adir.with_name(adir.name + "_stale_%d" % int(_t.time()))
+        adir.rename(keep)
+        print(f"{mol_id}: archived a previous run in {adir.name} -> {keep.name} "
+              f"(stale ORCA scratch would contaminate the new one)")
     adir.mkdir(parents=True, exist_ok=True)
 
     xyz_src = molecule_setup.xyz_path(mol_id)

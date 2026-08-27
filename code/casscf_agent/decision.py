@@ -883,28 +883,56 @@ def decide(
     lit_notes: list[CrossCheckNote] | None = None,
     expected_metal: str | None = None,
 ) -> Decision:
+    """Ladder verdict, plus any advisory signals that must NOT stop the loop.
+
+    Energy divergence and an implausible (>30 eV) excitation energy used to be
+    give-up conditions. They are not: a diverging energy says the previous
+    ACTION was wrong, and an implausible energy says that NUMBER is unusable
+    (a scoring matter). Both are still worth knowing when choosing the next
+    fix, so they are appended to the reasoning instead of ending the run.
+    """
+    d = _decide(state, slurm_state, orca, lit_notes, expected_metal)
+
+    signals: list[str] = []
+    if _energy_diverging(state.energy_history, state.active_space_history):
+        signals.append(
+            "energy diverging/oscillating across attempts at an unchanged setup -- the "
+            "last action made things worse; pick a different one"
+        )
+    if orca is not None:
+        implausible = _implausible_excitation_energy(orca)
+        if implausible:
+            signals.append(implausible + " Exclude that value from scoring; keep attempting")
+    if signals:
+        d.reasoning = d.reasoning + "".join(
+            "  [SIGNAL, not a stop: %s]" % s for s in signals)
+    return d
+
+
+def _decide(
+    state: MoleculeState,
+    slurm_state: str | None,
+    orca: OrcaResult | None,
+    lit_notes: list[CrossCheckNote] | None = None,
+    expected_metal: str | None = None,
+) -> Decision:
     lit_notes = lit_notes or []
 
-    # Give-up conditions checked first — they override the ladder.
+    # The ONLY stopping condition (user 2026-08-24): the attempt budget.
     if state.attempt >= state.max_attempts:
         return Decision(
             Diagnosis.GIVE_UP, Action.FLAG_NEEDS_REVIEW,
             f"attempt {state.attempt} reached max_attempts {state.max_attempts}.",
             stop=True,
         )
-    if _energy_diverging(state.energy_history, state.active_space_history):
-        return Decision(
-            Diagnosis.GIVE_UP, Action.FLAG_NEEDS_REVIEW,
-            "energy is diverging/oscillating across recent attempts rather than improving.",
-            stop=True,
-        )
-    if orca is not None:
-        implausible = _implausible_excitation_energy(orca)
-        if implausible:
-            return Decision(
-                Diagnosis.IMPLAUSIBLE_EXCITATION_ENERGY, Action.FLAG_NEEDS_REVIEW,
-                implausible, stop=True,
-            )
+
+    # REMOVED: energy-divergence and >30 eV implausible-excitation give-ups.
+    # Neither is a reason to stop trying. A diverging/oscillating energy says
+    # the previous ACTION was wrong -- change the action, not the verdict; and
+    # an implausible excitation energy says that NUMBER is unusable, which is a
+    # scoring matter (drop it from the aggregate, with the reason recorded), not
+    # a statement that the molecule is finished. Both helpers are kept below
+    # because the signals are still worth reporting when CHOOSING the next fix.
 
     # CANCELLED means a human (or admin) killed the job deliberately —
     # auto-resubmitting with more resources (rule A) would fight them, and
@@ -995,10 +1023,6 @@ def decide(
             "no SLURM failure but no parseable ORCA output either; not covered by the ladder.",
             stop=True,
         )
-
-    same_category_recurrences = state.diagnosis_history.count(
-        state.diagnosis_history[-1] if state.diagnosis_history else ""
-    )
 
     # B. SCF did not converge. Escalate based on which keywords were
     # actually in effect for the failed attempt, not on a failure count:
@@ -1363,13 +1387,19 @@ def decide(
             stop=True,
         )
 
-    # Same diagnosis recurring 3x regardless of category, per give-up conditions.
-    if same_category_recurrences >= 3:
-        return Decision(
-            Diagnosis.GIVE_UP, Action.FLAG_NEEDS_REVIEW,
-            "same diagnosis category has recurred 3 times with different fixes and none helped.",
-            stop=True,
-        )
+    # REMOVED (user 2026-08-24): "same diagnosis category recurred 3 times" used
+    # to give up here. It fired while real levers were still untried and turned
+    # "I stopped looking" into a recorded "not reproducible". A repeated
+    # diagnosis means the previous FIX was wrong, which is information about the
+    # fix, not about the molecule -- so it is a reason to change the action, not
+    # to stop. The attempt budget (max_attempts) is now the only count-based
+    # stopping rule; see CLAUDE.md "Exhaust the budget".
+    #
+    # The recurrence count itself is not computed here any more, since nothing
+    # consumed it once the give-up was removed. A session that wants it for
+    # CHOOSING the next action can read state.diagnosis_history directly --
+    # "this diagnosis has come back N times" argues for a different fix, never
+    # for stopping.
 
     return Decision(
         Diagnosis.UNHANDLED, Action.FLAG_NEEDS_REVIEW,
