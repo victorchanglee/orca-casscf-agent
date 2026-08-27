@@ -1,0 +1,841 @@
+molecule,spec,ref_mol_id,ref_label,ref_term,ref_class,ref_v_or_r,ref_category,ref_space,computed_label,computed_character,computed_eV,grounding_type,mult,pairing_tier,identity_confirmed,ref_SC_NEVPT2,residual_vs_SC_NEVPT2,ref_TBE_AVTZ,residual_vs_TBE,note,status
+AlCH2,AlCH2,,,,,,,,1 2A,in-plane/out-of-plane reorganisation of the unpaired electron on the weak Al=C pi bond,0.923,literature,2,,,,,,,,DROPPED_no_reference
+AlCH2,AlCH2,,,,,,,,2 2A,Al sp / Al-C pi excitation; doublet,2.315,literature,2,,,,,,,,DROPPED_no_reference
+AlCH2,AlCH2,,,,,,,,3 2A,Al-C pi -> pi*; doublet,3.619,literature,2,,,,,,,,DROPPED_no_reference
+AlCH2,AlCH2,,,,,,,,4 2A,doublet,3.641,literature,2,,,,,,,,DROPPED_no_reference
+AlCH2,,alch2__s00,"12A1(s,p)",2a1,valence,V,RAD,"(9,10)",,,,,2,,,0.962,,0.955,,,NOT_COMPUTED
+AlCH2,,alch2__s01,"12A2(s,s)b",2a2,double,V,RAD,"(9,10)",,,,,2,,,2.206,,2.364,,,NOT_COMPUTED
+AlCH2,,alch2__s02,"22A1(s,p*)b",2a1,double,V,RAD,"(9,10)",,,,,2,,,3.592,,3.409,,,NOT_COMPUTED
+AlCH2,,alch2__s03,"22A2(s,px(Al))",2a2,valence,V,RAD,"(9,10)",,,,,2,,,3.599,,3.544,,,NOT_COMPUTED
+AlCH2,,alch2__s04,"12B1(s2,ppx(Al))c",2b1,double,V,RAD,"(9,10)",,,,,2,,,4.020,,3.987,,,NOT_COMPUTED
+AlCH2,,alch2__s04,"22B1(p,px(Al))d",2b1,double,V,RAD,"(9,10)",,,,,2,,,4.645,,4.532,,,NOT_COMPUTED
+AlCH2,,alch2__s05,"32A1(s,p*)",2a1,valence,V,RAD,"(9,10)",,,,,2,,,4.823,,4.572,,,NOT_COMPUTED
+AlCH2,,alch2__s06,"22B2(p,p*)b,e",2b2,double,M,RAD,"(9,12)",,,,,2,,,5.049,,4.797,,,NOT_COMPUTED
+AlCH2,,alch2__s06,"32B2(s2,pp*)e",2b2,rydberg,R,RAD,"(9,12)",,,,,2,,,5.165,,5.171,,,NOT_COMPUTED
+AlCH2,,alch2__s06,"42B2(s,3s)b",2b2,double,R,RAD,"(9,12)",,,,,2,,,5.460,,5.577,,,NOT_COMPUTED
+AlCH2,,alch2__s06,"52B2(p,p*)",2b2,rydberg,R,RAD,"(9,12)",,,,,2,,,5.655,,5.475,,,NOT_COMPUTED
+AlCH2,,alch2__s07,"14A2(s,px(Al))",4a2,valence,V,RAD,"(9,10)",,,,,4,,,1.937,,2.085,,,NOT_COMPUTED
+AlCH2,,alch2__s08,"14A1(s,p*)",4a1,valence,V,RAD,"(9,10)",,,,,4,,,2.555,,2.575,,,NOT_COMPUTED
+AlCH2,,alch2__s09,"14B2(s,3s)",4b1,rydberg,M,RAD,"(9,12)",,,,,4,,,4.621,,4.703,,,NOT_COMPUTED
+BH2,,bh2__s01,"22A1(s,3s)",2a1,rydberg,R,RAD,"(5,7)",,,,,2,,,5.626,,5.720,,,NOT_COMPUTED
+BH2,,bh2__s04,"22B2(s,3py)",2b2,rydberg,R,RAD,"(5,7)",,,,,2,,,6.462,,6.586,,,NOT_COMPUTED
+BH2,,bh2__s05,"32A1(s,3pz)",2a1,rydberg,R,RAD,"(5,8)",,,,,2,,,6.607,,6.748,,,NOT_COMPUTED
+BH2,,bh2__s06,"22B1(s,3px)",2b1,rydberg,R,RAD,"(5,7)",,,,,2,,,6.777,,6.873,,,NOT_COMPUTED
+BH2,,bh2__s07,"22A2(s,pi)",2a2,valence,V,RAD,"(5,6)",,,,,2,,,7.018,,6.948,,,NOT_COMPUTED
+BH2,,bh2__s08,"14A2(s,pi)",4a2,valence,V,RAD,"(5,6)",,,,,4,,,5.356,,5.355,,,NOT_COMPUTED
+BH2,BH2,bh2__s00,"12B1(s,pi)",2b1,valence,V,RAD,"(5,6)",A 2B1,in-plane sp SOMO -> out-of-plane B 2p (Renner-Teller partner); doublet,1.180,literature,2,term,yes,1.185,-0.005,1.184,-0.004,,paired
+BH2,BH2,bh2__s02,"12B2(s,s)",2b2,valence,V,RAD,"(5,6)",3rd doublet,valence; doublet,5.649,literature,2,energy_order,no,6.403,-0.754,6.384,-0.735,,paired
+BH2,BH2,bh2__s03,"12A2(s,pi)",2a2,valence,V,RAD,"(5,6)",4th doublet,valence; doublet,6.499,literature,2,energy_order,no,6.406,+0.093,6.413,+0.086,,paired
+BO2,BO2,bo2__s00,"2u(pi,pi)",2piu,valence,V,RAD,"(15,12)",A 2Pi_u,pi -> pi; doublet; degenerate pair,2.349,literature,2,term,yes,2.350,-0.001,2.292,+0.057,,paired
+BO2,BO2,bo2__s01,"2u+(s,pi)",2sigmau+,valence,V,RAD,"(15,12)",B 2Sigma_u+,doublet,3.069,literature,2,term,yes,3.071,-0.002,3.037,+0.032,,paired
+BO2,BO2,bo2__s02,"2g+(s,pi)",2sigmag+,valence,V,RAD,"(15,12)",4th doublet,doublet,3.895,literature,2,energy_order,no,3.901,-0.006,3.820,+0.075,,paired
+BeF,,bef__s01,"2+(n(Be),Ryd)",2sigma+,rydberg,R,RAD,"(9,11)",,,,,2,,,6.215,,6.208,,,NOT_COMPUTED
+BeF,,bef__s01,"2+(n(Be),Ryd)",2sigma+,rydberg,R,RAD,"(9,11)",,,,,2,,,7.691,,7.764,,,NOT_COMPUTED
+BeF,BeF,bef__s00,"2(n(Be),p*)",2pi,unknown,V,RAD,"(9,12)",A 2Pi,doublet; degenerate pair,4.302,literature,2,term,yes,4.181,+0.121,4.146,+0.156,,paired
+BeF,BeF,bef__s01,"2+(n(Be),Ryd)",2sigma+,rydberg,R,RAD,"(9,11)",B 2Sigma+,doublet,6.377,literature,2,term,yes,6.190,+0.187,6.299,+0.078,,paired
+BeF,BeF,bef__s00,"2(n(Be),3px,y)",2pi,rydberg,R,RAD,"(9,12)",2nd 2Pi,doublet; degenerate pair,8.323,literature,2,term,yes,7.079,+1.244,7.131,+1.192,,paired
+BeH,,beh__s01,"2+(s*,3s)",2sigma+,rydberg,R,RAD,"(3,6)",,,,,2,,,5.495,,5.522,,,NOT_COMPUTED
+BeH,,beh__s02,"2+(s*,3pz)",2sigma+,rydberg,R,RAD,"(3,7)",,,,,2,,,6.125,,6.183,,,NOT_COMPUTED
+BeH,,beh__s03,"2(s*,3px,y)",2pi,rydberg,R,RAD,"(3,9)",,,,,2,,,6.335,,6.376,,,NOT_COMPUTED
+BeH,,beh__s04,"2+(s*,3dz2)",2sigma+,rydberg,R,RAD,"(3,8)",,,,,2,,,7.138,,7.165,,,NOT_COMPUTED
+BeH,,beh__s03,"2(s*,3p'x,y)",2pi,rydberg,R,RAD,"(3,9)",,,,,2,,,7.298,,7.277,,,NOT_COMPUTED
+BeH,,beh__s05,"2+(s*,3p'z)",2sigma+,rydberg,R,RAD,"(3,9)",,,,,2,,,7.412,,7.526,,,NOT_COMPUTED
+BeH,,beh__s06,"2D(s*,3dxy,x2-y2)",2delta,rydberg,R,RAD,"(3,7)",,,,,2,,,7.810,,7.745,,,NOT_COMPUTED
+BeH,,beh__s07,"4(s,p)",4pi,valence,V,RAD,"(3,5)",,,,,4,,,5.808,,5.876,,,NOT_COMPUTED
+BeH,BeH,beh__s00,"2(s*,p)",2pi,valence,V,RAD,"(3,5)",A 2Pi,sigma(BeH) -> Be 2p_pi; doublet; degenerate pair,2.342,literature,2,term,yes,2.512,-0.170,2.488,-0.146,,paired
+BeH,BeH,beh__s01,"2+(s,s*)",2sigma+,valence,M,RAD,"(3,6)",3rd doublet,valence; doublet,5.361,literature,2,energy_order,no,5.744,-0.383,5.711,-0.350,,paired
+BeH,BeH,beh__s03,"2(s,p)",2pi,valence,V,RAD,"(3,9)",4th doublet,valence; doublet,5.798,literature,2,energy_order,no,7.802,-2.004,7.768,-1.970,,paired
+CH,CH,,,,,,,,2nd quartet,quartet,7.848,literature,4,,,,,,,,DROPPED_no_reference
+CH,,ch__s03,"2+(2px,y,3s)",2sigma+,rydberg,R,RAD,"(5,6)",,,,,2,,,6.462,,6.494,,,NOT_COMPUTED
+CH,,ch__s05,"4(s,3s)",4pi,rydberg,R,RAD,"(5,6)",,,,,4,,,7.550,,7.663,,,NOT_COMPUTED
+CH,CH,ch__s04,"4-(s,2px,y)",4sigma-,valence,V,RAD,"(5,5)",a 4Sigma-,lowest quartet; sigma -> pi,0.588,literature,4,term,yes,0.662,-0.074,0.720,-0.132,,paired
+CH,CH,ch__s00,"2D(s,2px,y)",2delta,valence,V,RAD,"(5,5)",A 2Delta,sigma -> pi; doublet; degenerate pair,2.938,literature,2,term,yes,2.959,-0.022,2.911,+0.026,,paired
+CH,CH,ch__s01,"2-(s,2px,y)",2sigma-,valence,V,RAD,"(5,5)",B 2Sigma-,sigma -> pi; doublet,3.340,literature,2,term,yes,3.314,+0.026,3.295,+0.045,,paired
+CH,CH,ch__s02,"2+(s,2px,y)",2sigma+,valence,V,RAD,"(5,5)",C 2Sigma+,doublet,4.149,literature,2,term,yes,4.164,-0.015,3.982,+0.167,,paired
+CH2N,,ch2n__s03,"22B1(p,p*)",2b1,double,V,RAD,"(11,10)",,,,,2,,,6.441,,6.391,,,NOT_COMPUTED
+CH2N,,ch2n__s04,"22A1(n,3s)",2a1,rydberg,R,RAD,"(11,11)",,,,,2,,,6.764,,6.811,,,NOT_COMPUTED
+CH2N,,ch2n__s06,"32B1(n,3px)",2b1,rydberg,R,RAD,"(11,11)",,,,,2,,,7.744,,7.753,,,NOT_COMPUTED
+CH2N,,ch2n__s07,"32A1(n,3pz)",2a1,rydberg,R,RAD,"(11,12)",,,,,2,,,7.795,,7.868,,,NOT_COMPUTED
+CH2N,,ch2n__s08,"14B1(p,p*)",4b1,valence,V,RAD,"(11,10)",,,,,4,,,5.317,,5.276,,,NOT_COMPUTED
+CH2N,,ch2n__s09,"14A2(s,p*)",4a2,valence,V,RAD,"(11,10)",,,,,4,,,6.657,,6.560,,,NOT_COMPUTED
+CH2N,CH2N,ch2n__s00,"12B2(p,n)",2b2,valence,V,RAD,"(11,10)",1st excited doublet,"n(N in-plane, SOMO) / CN pi manifold; doublet",4.068,literature,2,class,yes,4.138,-0.070,3.974,+0.094,,paired
+CH2N,CH2N,ch2n__s01,"12A1(s,n)",2a1,valence,V,RAD,"(11,10)",2nd excited doublet,doublet,4.442,literature,2,energy_order,no,4.416,+0.026,4.383,+0.059,,paired
+CH2N,CH2N,ch2n__s02,"22B2(n,p*)",2b2,valence,V,RAD,"(11,10)",3rd excited doublet,doublet,4.776,literature,2,energy_order,no,4.779,-0.003,4.591,+0.185,,paired
+CH2N,CH2N,ch2n__s05,"12A2(s,p*)",2a2,valence,V,RAD,"(11,10)",4th excited doublet,doublet,6.449,literature,2,energy_order,no,7.736,-1.287,7.597,-1.148,,paired
+CH2O+,,ch2o+__s03,"14B2(p,p*)",4b2,valence,V,RAD,"(11,10)",,,,,4,,,6.943,,6.902,,,NOT_COMPUTED
+CH2O+,,ch2o+__s04,"14A2(s,p*)",4a2,valence,V,RAD,"(11,10)",,,,,4,,,9.028,,8.927,,,NOT_COMPUTED
+CH2O+,CH2O+,ch2o+__s00,"12B1(p,n)",2b1,valence,V,RAD,"(11,10)",1st excited doublet,hole moves between O in-plane lone pair and the pi system; doublet,3.855,literature,2,energy_order,no,3.850,+0.005,3.840,+0.015,,paired
+CH2O+,CH2O+,ch2o+__s01,"12A1(s,n)",2a1,valence,V,RAD,"(11,10)",2nd excited doublet,doublet,5.271,literature,2,energy_order,no,5.259,+0.012,5.227,+0.044,,paired
+CH2O+,CH2O+,ch2o+__s00,"22B1(n,p*)",2b1,valence,V,RAD,"(11,10)",3rd excited doublet,doublet,5.889,literature,2,energy_order,no,5.826,+0.063,5.686,+0.203,,paired
+CH2O+,CH2O+,ch2o+__s02,"22B2(s,n)",2b2,valence,V,RAD,"(11,10)",4th excited doublet,doublet,6.474,literature,2,energy_order,no,6.542,-0.068,6.402,+0.072,,paired
+CH3,,ch3__s01,"12E'(s,pi)",2e',valence,M,RAD,"(7,7)",,,,,2,,,7.083,,6.966,,,NOT_COMPUTED
+CH3,,ch3__s04,"32E'(pi,3px/y)",2e',rydberg,R,RAD,"(7,12)",,,,,2,,,8.013,,8.516,,,NOT_COMPUTED
+CH3,CH3,ch3__s00,"12A1'(pi,3s)",2a1',rydberg,R,RAD,"(7,8)",3s Rydberg (2A1'),SOMO(C 2pz) -> 3s; doublet,5.809,literature,2,term,yes,5.799,+0.010,5.860,-0.051,,paired
+CH3,CH3,ch3__s02,"22E'(pi,3px/y)",2e',rydberg,R,RAD,"(7,10)",3p Rydberg,SOMO -> 3p; doublet; degenerate pair,7.007,literature,2,class,yes,7.032,-0.025,7.193,-0.186,,paired
+CH3,CH3,ch3__s03,"12A2""(pi,3pz)",2a2'',rydberg,R,RAD,"(7,8)",3p Rydberg,SOMO -> 3p; doublet; degenerate pair,7.097,literature,2,class,yes,7.548,-0.451,7.656,-0.559,,paired
+CN,,cn__s01,"2+(sp,p*s)",2sigma+,valence,V,RAD,"(9,8)",,,,,2,,,8.598,,8.380,,,NOT_COMPUTED
+CN,,cn__s02,"2-(p,p*)",2sigma-,valence,V,RAD,"(9,8)",,,,,2,,,8.759,,8.535,,,NOT_COMPUTED
+CN,,cn__s03,"2(p,p*)",2delta,valence,V,RAD,"(9,8)",,,,,2,,,8.875,,8.704,,,NOT_COMPUTED
+CN,,cn__s04,"4+(p,p*)",4sigma+,valence,V,RAD,"(9,8)",,,,,4,,,6.143,,6.037,,,NOT_COMPUTED
+CN,,cn__s05,"4(p,p*)",4delta,valence,V,RAD,"(9,8)",,,,,4,,,7.244,,7.126,,,NOT_COMPUTED
+CN,,cn__s06,"4-(p,p*)",4sigma-,valence,V,RAD,"(9,8)",,,,,4,,,8.106,,7.879,,,NOT_COMPUTED
+CN,CN,cn__s00,"2(p,s)",2pi,valence,V,RAD,"(9,8)",A 2Pi,sigma -> pi*; doublet; degenerate pair,1.333,literature,2,term,yes,1.362,-0.029,1.335,-0.002,,paired
+CN,CN,cn__s01,"2+(s,s*)",2sigma+,valence,V,RAD,"(9,8)",B 2Sigma+,sigma -> sigma; doublet,3.227,literature,2,term,yes,3.319,-0.092,3.219,+0.008,,paired
+CN,CN,cn__s00,"2(s,p*)",2pi,valence,V,RAD,"(9,8)",2nd 2Pi,doublet; degenerate pair,8.072,literature,2,term,yes,8.038,+0.034,7.882,+0.190,,paired
+CNO,,cno__s01,"2(pi,pi*)",2pi,valence,V,RAD,"(15,12)",,,,,2,,,6.969,,5.740,,,NOT_COMPUTED
+CNO,,cno__s03,"4(pi,pi*)",4sigma+,valence,V,RAD,"(15,12)",,,,,4,,,5.870,,5.815,,,NOT_COMPUTED
+CNO,,cno__s04,"4+(s,pi*)",4sigma+,valence,V,RAD,"(15,12)",,,,,4,,,5.849,,6.572,,,NOT_COMPUTED
+CNO,,cno__s05,"4(s,pi*)",4sigma-,valence,M,RAD,"(15,12)",,,,,4,,,6.591,,7.432,,,NOT_COMPUTED
+CNO,,,"4-(s,pi*)",4sigma-,valence,,,"(,)",,,,,4,,,7.171,,,,,NOT_COMPUTED
+CNO,,,"4-(pi,3s)",4sigma-,rydberg,,,"(,)",,,,,4,,,7.426,,,,,NOT_COMPUTED
+CNO,CNO,cno__s00,"2+(s,pi)",2sigma+,valence,V,RAD,"(15,12)",A 2Sigma+,doublet,1.669,literature,2,term,yes,1.642,+0.027,1.639,+0.030,,paired
+CNO,CNO,cno__s01,"2(pi,pi)",2pi,valence,V,RAD,"(15,12)",2Pi,doublet; degenerate pair,5.537,literature,2,term,yes,5.547,-0.010,5.490,+0.047,,paired
+CNO,CNO,cno__s02,"2(pi,pi*)",2pi,valence,V,RAD,"(15,12)",5th doublet,doublet,6.471,literature,2,energy_order,no,6.410,+0.061,6.238,+0.233,,paired
+CO+,,co+__s02,"4+(p,p*)",4sigma+,valence,V,RAD,"(9,8)",,,,,4,,,7.359,,7.277,,,NOT_COMPUTED
+CO+,,co+__s03,"4(p,p*)",4delta,valence,V,RAD,"(9,8)",,,,,4,,,8.446,,8.391,,,NOT_COMPUTED
+CO+,,co+__s04,"4-(p,p*)",4sigma-,valence,V,RAD,"(9,8)",,,,,4,,,9.291,,9.169,,,NOT_COMPUTED
+CO+,CO+,co+__s00,"2(p,s)",2pi,valence,V,RAD,"(9,8)",A 2Pi,pi -> sigma(SOMO); doublet; degenerate pair,3.176,literature,2,term,yes,3.320,-0.144,3.277,-0.101,,paired
+CO+,CO+,co+__s01,"2+(s,s*)",2sigma+,valence,V,RAD,"(9,8)",B 2Sigma+,doublet,5.749,literature,2,term,yes,5.942,-0.193,5.811,-0.062,,paired
+CO+,CO+,co+__s00,"2(s,p*)",2pi,valence,V,RAD,"(9,8)",2nd 2Pi,doublet; degenerate pair,9.305,literature,2,term,yes,9.392,-0.087,9.273,+0.032,,paired
+CON,,con__s02,"2(pi,pi*)",,valence,,,"(15,12)",,,,,2,,,5.112,,,,,NOT_COMPUTED
+CON,,con__s03,"4(pi,pi*)",4pi,valence,V,RAD,"(15,12)",,,,,4,,,2.765,,2.763,,,NOT_COMPUTED
+CON,,con__s04,"4-(pi,s*)",4sigma-,valence,,,"(15,12)",,,,,4,,,5.199,,,,,NOT_COMPUTED
+CON,,con__s05,"4+(s,pi*)",4sigma+,valence,,,"(15,12)",,,,,4,,,5.263,,,,,NOT_COMPUTED
+CON,,con__s06,"4(s,pi*)",,valence,,,"(15,12)",,,,,4,,,6.202,,,,,NOT_COMPUTED
+CON,CON,con__s00,"2(pi,pi*)",2pi,valence,V,RAD,"(15,12)",2Pi,doublet; degenerate pair; REPAIRED geometry,3.576,literature,2,term,yes,3.585,-0.009,3.500,+0.076,,paired
+CON,CON,con__s01,"2+(s,pi)",2sigma+,valence,V,RAD,"(15,12)",3rd doublet,doublet; REPAIRED geometry,3.822,literature,2,energy_order,no,3.838,-0.016,3.868,-0.046,,paired
+CON,CON,con__s00,"2(pi,pi*)",2phi,valence,V,RAD,"(15,12)",4th doublet,doublet; REPAIRED geometry,4.374,literature,2,energy_order,no,4.383,-0.009,4.366,+0.008,,paired
+ClO2,,clo2__s05,"32A1(p*,3s)",2a1,rydberg,R,RAD,"(19,13)",,,,,2,,,7.297,,7.210,,,NOT_COMPUTED
+ClO2,,clo2__s06,"14B2(p,s*)",4b2,valence,V,RAD,"(19,12)",,,,,4,,,6.288,,6.239,,,NOT_COMPUTED
+ClO2,,clo2__s07,"14A2(n,s*)",4a2,valence,V,RAD,"(19,12)",,,,,4,,,6.417,,6.323,,,NOT_COMPUTED
+ClO2,,clo2__s08,"14B1(n,s*)",4b1,valence,V,RAD,"(19,12)",,,,,4,,,6.637,,6.494,,,NOT_COMPUTED
+ClO2,ClO2,clo2__s00,"12B2(n,p*)",2b2,valence,V,RAD,"(19,12)",1st excited doublet,"O lone-pair manifold; C2v, NOT a degenerate pair despite 34 meV spacing",2.958,literature,2,energy_order,no,2.992,-0.034,2.959,-0.001,,paired
+ClO2,ClO2,clo2__s01,"12A1(n,p*)",2a1,valence,V,RAD,"(19,12)",2nd excited doublet,O lone-pair manifold; doublet,2.992,literature,2,energy_order,no,3.055,-0.063,2.989,+0.003,,paired
+ClO2,ClO2,clo2__s02,"12A2(p,p*)",2a2,valence,V,RAD,"(19,12)",3rd excited doublet,doublet,3.358,literature,2,energy_order,no,3.416,-0.058,3.301,+0.057,,paired
+ClO2,ClO2,clo2__s03,"22A1(p*,s*)",2a1,valence,M,RAD,"(19,12)",4th excited doublet,doublet,4.908,literature,2,energy_order,no,4.647,+0.261,4.480,+0.428,,paired
+ClO2,ClO2,clo2__s04,"22B2(p*,s*)",2b2,valence,M,RAD,"(19,12)",5th excited doublet,doublet,5.718,literature,2,energy_order,no,5.433,+0.285,5.414,+0.304,,paired
+Criegee_intermediate,Criegee_intermediate,,,,,,,,T1,n_O -> pi*; triplet,1.879,chemical_intuition,3,,,,,,,,DROPPED_no_reference
+Criegee_intermediate,Criegee_intermediate,,,,,,,,T2,pi -> pi*; triplet,2.330,chemical_intuition,3,,,,,,,,DROPPED_no_reference
+Criegee_intermediate,Criegee_intermediate,,,,,,,,S1 (A 1A''),"n_O(terminal, in-plane) -> pi*; singlet; dark",2.395,chemical_intuition,1,,,,,,,,DROPPED_no_reference
+Criegee_intermediate,Criegee_intermediate,,,,,,,,S2 (B 1A'),"pi -> pi* over the C-O-O 1,3-dipole; singlet; strong",3.776,chemical_intuition,1,,,,,,,,DROPPED_no_reference
+Criegee_intermediate,Criegee_intermediate,,,,,,,,T3,triplet,5.824,chemical_intuition,3,,,,,,,,DROPPED_no_reference
+Criegee_intermediate,Criegee_intermediate,,,,,,,,T4,triplet,6.416,chemical_intuition,3,,,,,,,,DROPPED_no_reference
+Criegee_intermediate,Criegee_intermediate,,,,,,,,S3,singlet,7.282,chemical_intuition,1,,,,,,,,DROPPED_no_reference
+Criegee_intermediate,Criegee_intermediate,,,,,,,,S4,singlet,7.511,chemical_intuition,1,,,,,,,,DROPPED_no_reference
+Criegee_intermediate,,criegee__s00,1A''(n-p*),1a'',double,V,MAIN,"(10,8)",,,,,1,,,2.388,,2.403,,,NOT_COMPUTED
+Criegee_intermediate,,criegee__s01,1A'(p-p*),1a',double,V,MAIN,"(10,8)",,,,,1,,,3.866,,3.715,,,NOT_COMPUTED
+CuCl,CuCl,,,,,,,,3Delta (component 2),d_x2y2 -> Cu 4s; triplet; SPLIT ARTEFACT - see component 1,2.885,literature,3,,,,,,,,DROPPED_no_reference
+CuCl,CuCl,,,,,,,,4th singlet,d -> Cu 4s; singlet,2.910,literature,1,,,,,,,,DROPPED_no_reference
+CuCl,CuCl,,,,,,,,5th singlet,d -> Cu 4s; singlet,3.115,literature,1,,,,,,,,DROPPED_no_reference
+CuCl,CuCl,cucl__s03,3+,3sigma+,unknown,,TM,"(12,13)",3Sigma+,d_z2 -> Cu 4s; triplet,2.052,literature,3,term,yes,2.590,-0.538,2.692,-0.640,,paired
+CuCl,CuCl,cucl__s04,3,3pi,unknown,,TM,"(12,13)",3Pi,d_xz -> Cu 4s; triplet; degenerate pair,2.380,literature,3,term,yes,2.739,-0.359,2.845,-0.465,,paired
+CuCl,CuCl,cucl__s01,1,1pi,unknown,,TM,"(12,13)",1st singlet,d -> Cu 4s; singlet,2.414,literature,1,energy_order,no,2.968,-0.554,3.092,-0.678,,paired
+CuCl,CuCl,cucl__s05,3,3delta,unknown,,TM,"(12,13)",3Delta (component 1),"d_xy -> Cu 4s; triplet; SPLIT ARTEFACT - incomplete delta correlating shell, pair centre ~2.78 eV",2.674,literature,3,term,yes,3.124,-0.450,3.229,-0.555,,paired
+CuCl,CuCl,cucl__s00,1+,1sigma+,unknown,,TM,"(12,13)",2nd singlet,d -> Cu 4s; singlet,2.687,literature,1,energy_order,no,3.047,-0.360,3.065,-0.378,,paired
+CuCl,CuCl,cucl__s02,1,1delta,unknown,,TM,"(12,13)",3rd singlet,d -> Cu 4s; singlet,2.701,literature,1,energy_order,no,3.371,-0.670,3.479,-0.778,,paired
+CuF,,cuf__s00,"1+(dz2,4s)",1sigma+,rydberg,,,"(12,15)",,,,,1,,,,,,,,NOT_COMPUTED
+CuF,,cuf__s01,"1(dxz/dyz,4s)",,rydberg,,,"(12,15)",,,,,1,,,,,,,,NOT_COMPUTED
+CuF,,cuf__s02,"1(dxy/dx2-y2,4s)",,rydberg,,,"(12,15)",,,,,1,,,,,,,,NOT_COMPUTED
+CuF,,cuf__s03,"1(dz2/dyz,4s)",,rydberg,,,"(12,15)",,,,,1,,,,,,,,NOT_COMPUTED
+CuF,,cuf__s04,"3+(dz2,4s)",3sigma+,rydberg,,,"(12,15)",,,,,3,,,,,,,,NOT_COMPUTED
+CuF,,cuf__s05,"3(dxz/dyz,4s)",,rydberg,,,"(12,15)",,,,,3,,,,,,,,NOT_COMPUTED
+CuF,,cuf__s06,"3(dxy/dx2-y2,4s)",,rydberg,,,"(12,15)",,,,,3,,,,,,,,NOT_COMPUTED
+CuF,,cuf__s07,"3(dz2/dyz,4s)",,rydberg,,,"(12,15)",,,,,3,,,,,,,,NOT_COMPUTED
+CuH,,cuh__s00,"1+(dz2,4s)",1sigma+,rydberg,,TM,"(12,15)",,,,,1,,,,,3.080,,,NOT_COMPUTED
+CuH,,cuh__s01,"1(dxz/dyz,4s)",1pi,rydberg,,TM,"(12,15)",,,,,1,,,,,3.829,,,NOT_COMPUTED
+CuH,,cuh__s02,"1(dxy/dx2-y2,4s)",1delta,rydberg,,TM,"(12,15)",,,,,1,,,,,3.754,,,NOT_COMPUTED
+CuH,,cuh__s03,"1(dz2/dyz,4s)",1pi,rydberg,,TM,"(12,15)",,,,,1,,,,,5.497,,,NOT_COMPUTED
+CuH,,cuh__s04,"1+(dz2,4px/4py)",1sigma+,rydberg,,TM,"(12,15)",,,,,1,,,,,5.751,,,NOT_COMPUTED
+CuH,,cuh__s05,"3+(dz2,4s)",3sigma+,rydberg,,TM,"(12,15)",,,,,3,,,,,2.550,,,NOT_COMPUTED
+CuH,,cuh__s06,"3(dxz/dyz,4s)",3pi,rydberg,,TM,"(12,15)",,,,,3,,,,,3.582,,,NOT_COMPUTED
+CuH,,cuh__s07,"3(dxy/dx2-y2,4s)",3delta,rydberg,,TM,"(12,15)",,,,,3,,,,,3.618,,,NOT_COMPUTED
+CuH,,cuh__s08,"3(dz2/dyz,4s)",3pi,rydberg,,TM,"(12,15)",,,,,3,,,,,4.817,,,NOT_COMPUTED
+H2BO,,h2bo__s04,"22A1(s*,n)",2a1,valence,V,RAD,"(11,10)",,,,,2,,,7.531,,7.246,,,NOT_COMPUTED
+H2BO,,h2bo__s05,"32B2(p,p*)b",2b2,double,V,RAD,"(11,10)",,,,,2,,,7.724,,7.699,,,NOT_COMPUTED
+H2BO,,h2bo__s06,"14B2(p,p*)",4b2,valence,V,RAD,"(11,10)",,,,,4,,,7.078,,6.891,,,NOT_COMPUTED
+H2BO,,h2bo__s07,"14B1(s,p*)",4b1,valence,V,RAD,"(11,10)",,,,,4,,,8.176,,8.106,,,NOT_COMPUTED
+H2BO,H2BO,h2bo__s00,"12B1(p,n)",2b1,valence,V,RAD,"(11,10)",1st excited doublet,O in-plane / B-O pi manifold; doublet,2.175,literature,2,energy_order,no,2.158,+0.017,2.168,+0.007,,paired
+H2BO,H2BO,h2bo__s01,"12A1(s,n)",2a1,valence,V,RAD,"(11,10)",2nd excited doublet,doublet,3.552,literature,2,energy_order,no,3.538,+0.014,3.508,+0.044,,paired
+H2BO,H2BO,h2bo__s02,"22B2(s,n)",2b2,valence,V,RAD,"(11,10)",3rd excited doublet,doublet,4.686,literature,2,energy_order,no,4.788,-0.102,4.612,+0.074,,paired
+H2BO,H2BO,h2bo__s03,"22B1(n,p*)",2b1,valence,V,RAD,"(11,10)",4th excited doublet,doublet,6.420,literature,2,energy_order,no,6.232,+0.188,6.140,+0.280,,paired
+N2+,N2+,,,,,,,,2nd 2Pi,doublet; degenerate pair,8.883,literature,2,,,,,,,,DROPPED_no_reference
+N2+,,n2+__s02,"2g(s,p*)",2pig,valence,V,RAD,"(9,8)",,,,,2,,,8.900,,8.799,,,NOT_COMPUTED
+N2+,,n2+__s03,"4u+(p,p*)",4sigmau+,valence,V,RAD,"(9,8)",,,,,4,,,6.735,,6.655,,,NOT_COMPUTED
+N2+,,n2+__s04,"4u(p,p*)",4deltau,valence,V,RAD,"(9,8)",,,,,4,,,8.122,,8.017,,,NOT_COMPUTED
+N2+,,n2+__s05,"4u-(p,p*)",4sigmau+,valence,V,RAD,"(9,8)",,,,,4,,,9.082,,8.926,,,NOT_COMPUTED
+N2+,,n2+__s06,"4g(pp,sp*)",4pig,valence,V,RAD,"(9,8)",,,,,4,,,9.046,,8.976,,,NOT_COMPUTED
+N2+,N2+,n2+__s00,"2u(pi,s)",2piu,valence,V,RAD,"(9,8)",A 2Pi_u,pi_u -> sigma_g SOMO; doublet; degenerate pair,1.345,literature,2,term,yes,1.356,-0.011,1.323,+0.022,,paired
+N2+,N2+,n2+__s01,"2u+(s*,s)",2sigmau+,valence,V,RAD,"(9,8)",B 2Sigma_u+,doublet,3.314,literature,2,term,yes,3.378,-0.064,3.301,+0.013,,paired
+NCO,,nco__s02,"2+(s,pi)",2sigma+,valence,V,RAD,"(15,12)",,,,,2,,,7.119,,7.038,,,NOT_COMPUTED
+NCO,,nco__s03,"2-(pi,3s)",2sigma-,rydberg,R,RAD,"(15,13)",,,,,2,,,7.569,,7.582,,,NOT_COMPUTED
+NCO,,nco__s04,"2(pi,pi*)",2pi,valence,V,RAD,"(15,12)",,,,,2,,,7.647,,7.476,,,NOT_COMPUTED
+NCO,,nco__s01,"2(pi,pi*)",,valence,,,"(15,12)",,,,,2,,,8.333,,,,,NOT_COMPUTED
+NCO,,nco__s05,"4(pi,pi*)",4pi,valence,V,RAD,"(15,12)",,,,,4,,,6.910,,6.813,,,NOT_COMPUTED
+NCO,,nco__s06,"4-(pi,3s)",4sigma-,rydberg,R,RAD,"(15,13)",,,,,4,,,7.218,,7.230,,,NOT_COMPUTED
+NCO,NCO,nco__s00,"2+(s,pi)",2sigma+,valence,V,RAD,"(15,12)",A 2Sigma+,doublet,2.897,literature,2,term,yes,2.896,+0.001,2.866,+0.031,,paired
+NCO,NCO,nco__s01,"2(pi,pi)",2pi,valence,V,RAD,"(15,12)",B 2Pi,doublet; degenerate pair,4.787,literature,2,term,yes,4.766,+0.021,4.739,+0.048,,paired
+NO,NO,,,,,,,,5th doublet,doublet,8.924,literature,2,,,,,,,,DROPPED_no_reference
+NO,,no__s02,"2+(p*,3pz)",2sigma+,rydberg,R,RAD,"(11,10)",,,,,2,,,7.153,,7.284,,,NOT_COMPUTED
+NO,,no__s03,"2(p,p*)",2pi,double,V,RAD,"(,)",,,,,2,,,7.838,,7.793,,,NOT_COMPUTED
+NO,,no__s05,"4(p,p*)",4pi,valence,V,RAD,"(11,8)",,,,,4,,,6.813,,6.785,,,NOT_COMPUTED
+NO,NO,no__s00,"2+(p*,3s)",2sigma+,rydberg,R,RAD,"(11,9)",1st excited doublet,likely A 2Sigma+ (3s Rydberg) described by a single incidental diffuse orbital - see verdict,6.363,literature,2,term,yes,6.057,+0.306,6.115,+0.248,,paired
+NO,NO,no__s04,"4-(s,p*)",4sigma-,valence,V,RAD,"(11,8)",1st quartet,quartet; degenerate pair,6.916,literature,4,energy_order,no,6.417,+0.499,6.363,+0.553,,paired
+NO,NO,no__s01,"2(p*,3px,y)",2pi,rydberg,R,RAD,"(11,10)",2nd 2Pi,doublet; degenerate pair,7.862,literature,2,term,yes,7.139,+0.723,7.220,+0.642,,paired
+NO2,,no2__s04,"22B2(p,p*)b",2b2,double,V,RAD,"(17,12)",,,,,2,,,6.024,,6.050,,,NOT_COMPUTED
+NO2,,no2__s05,"32A2(n,p*)b",2a2,double,V,RAD,"(17,12)",,,,,2,,,6.882,,6.912,,,NOT_COMPUTED
+NO2,,no2__s06,"22A1(n,3s)",2a1,rydberg,R,RAD,"(17,13)",,,,,2,,,7.595,,7.523,,,NOT_COMPUTED
+NO2,,no2__s07,"32B2(p,p*)d",2b2,valence,V,RAD,"(17,12)",,,,,2,,,8.116,,7.766,,,NOT_COMPUTED
+NO2,,no2__s09,"32A1(n,n)",2a1,valence,M,RAD,"(17,13)",,,,,2,,,8.170,,8.079,,,NOT_COMPUTED
+NO2,,no2__s10,"14A2(n,p*)",4a2,valence,V,RAD,"(17,12)",,,,,4,,,4.669,,4.617,,,NOT_COMPUTED
+NO2,,no2__s11,"14B2(p,p*)",4b2,valence,V,RAD,"(17,12)",,,,,4,,,4.841,,4.805,,,NOT_COMPUTED
+NO2,NO2,no2__s00,"12B1(n,p*)",2b1,valence,V,RAD,"(17,12)",1st excited doublet,strongly multireference valence manifold; doublet,2.914,literature,2,energy_order,no,2.840,+0.074,2.869,+0.045,,paired
+NO2,NO2,no2__s01,"12B2(n,n)",2b2,valence,V,RAD,"(17,12)",2nd excited doublet,doublet,3.439,literature,2,energy_order,no,3.441,-0.002,3.355,+0.084,,paired
+NO2,NO2,no2__s02,"12A2(p,n)",2a2,valence,V,RAD,"(17,12)",3rd excited doublet,doublet,3.733,literature,2,energy_order,no,3.728,+0.005,3.694,+0.039,,paired
+NO2,NO2,no2__s03,"22A2(n,p*)",2a2,valence,V,RAD,"(17,12)",4th excited doublet,doublet,5.590,literature,2,energy_order,no,5.614,-0.024,5.530,+0.060,,paired
+NO2,NO2,no2__s08,"22B1(p,n)",2b1,valence,M,RAD,"(17,12)",5th excited doublet,doublet,6.007,literature,2,energy_order,no,8.107,-2.100,8.040,-2.033,,paired
+OH,OH,,,,,,,,2nd quartet,quartet,11.014,literature,4,,,,,,,,DROPPED_no_reference
+OH,OH,,,,,,,,1st quartet,repulsive quartet,7.533,literature,4,,,,,,,,DROPPED_no_reference
+OH,OH,,,,,,,,3rd doublet,doublet,8.139,literature,2,,,,,,,,DROPPED_no_reference
+OH,OH,,,,,,,,4th doublet,doublet; degenerate pair,9.891,literature,2,,,,,,,,DROPPED_no_reference
+OH,OH,,,,,,,,5th doublet,doublet; degenerate pair,9.893,literature,2,,,,,,,,DROPPED_no_reference
+OH,,oh__s01,"2-(2px,y,3s)",2sigma-,rydberg,R,RAD,"(7,6)",,,,,2,,,8.001,,8.030,,,NOT_COMPUTED
+OH,,oh__s02,"2D(2px,y,3s)",2delta,rydberg,R,RAD,"(7,6)",,,,,2,,,9.766,,9.843,,,NOT_COMPUTED
+OH,,oh__s03,"4-(2px,y,3s)",4sigma-,rydberg,R,RAD,"(7,6)",,,,,4,,,7.481,,7.499,,,NOT_COMPUTED
+OH,OH,oh__s00,"2+(s,2px,y)",2sigma+,valence,V,RAD,"(7,5)",A 2Sigma+,sigma -> pi hole transfer; doublet; the 306 nm band,4.001,literature,2,term,yes,4.183,-0.182,4.115,-0.114,,paired
+ScF,,scf__s02,1+,1sigma+,unknown,,TM,"(4,10)",,,,,1,,,2.390,,2.404,,,NOT_COMPUTED
+ScF,,scf__s03,1,1pi,unknown,,TM,"(4,10)",,,,,1,,,2.560,,2.837,,,NOT_COMPUTED
+ScF,,scf__s07,3,3pi,unknown,,TM,"(4,10)",,,,,3,,,2.496,,2.593,,,NOT_COMPUTED
+ScF,ScF,scf__s04,3,3delta,unknown,,TM,"(4,10)",T1,Sc 3d manifold; triplet; degenerate pair,0.109,literature,3,energy_order,no,0.312,-0.203,0.647,-0.538,,paired
+ScF,ScF,scf__s00,1,1delta,unknown,,TM,"(4,10)",S1,Sc 3d manifold; singlet; degenerate pair,0.500,literature,1,energy_order,no,0.568,-0.068,0.903,-0.403,,paired
+ScF,ScF,scf__s05,3,3pi,unknown,,TM,"(4,10)",T2,triplet; degenerate pair,0.849,literature,3,energy_order,no,0.928,-0.079,1.109,-0.260,,paired
+ScF,ScF,scf__s06,3+,3sigma+,unknown,,TM,"(4,10)",T3,triplet; non-degenerate,1.211,literature,3,energy_order,no,1.396,-0.185,1.459,-0.248,,paired
+ScF,ScF,scf__s01,1,1pi,unknown,,TM,"(4,10)",S2,singlet; degenerate pair,1.307,literature,1,energy_order,no,1.394,-0.087,1.671,-0.364,,paired
+ScH,ScH,,,,,,,,T5,Sigma; triplet; non-degenerate,2.039,literature,3,,,,,,,,DROPPED_no_reference
+ScH,ScH,sch__s04,3,3delta,unknown,,TM,"(4,10)",T1,3d/4s manifold; triplet; degenerate pair,0.281,literature,3,energy_order,no,0.293,-0.012,0.446,-0.165,,paired
+ScH,ScH,sch__s05,3,3pi,unknown,,TM,"(4,10)",T2,3d/4s manifold; triplet; degenerate pair,0.485,literature,3,energy_order,no,0.523,-0.038,0.621,-0.136,,paired
+ScH,ScH,sch__s00,1,1delta,unknown,,TM,"(4,10)",S1,3d/4s manifold; singlet; degenerate pair,0.575,literature,1,energy_order,no,0.532,+0.043,0.672,-0.097,,paired
+ScH,ScH,sch__s01,1,1pi,unknown,,TM,"(4,10)",S2,3d/4s manifold; singlet; degenerate pair,0.745,literature,1,energy_order,no,0.774,-0.029,0.875,-0.130,,paired
+ScH,ScH,sch__s06,3+,3sigma+,unknown,,TM,"(4,10)",T3,Sigma; triplet; non-degenerate,0.881,literature,3,energy_order,no,0.825,+0.056,0.852,+0.029,,paired
+ScH,ScH,sch__s07,3,3pi,unknown,,TM,"(4,10)",T4,triplet; degenerate pair,1.960,literature,3,energy_order,no,1.842,+0.118,1.817,+0.143,,paired
+ScH,ScH,sch__s02,1+,1sigma+,unknown,,TM,"(4,10)",S3,singlet; degenerate pair,2.181,literature,1,energy_order,no,2.003,+0.178,1.845,+0.336,,paired
+ScH,ScH,sch__s03,1,1pi,unknown,,TM,"(4,10)",S4,Sigma; singlet; non-degenerate,2.389,literature,1,energy_order,no,2.153,+0.236,2.215,+0.174,,paired
+ScO,ScO,,,,,,,,1st quartet,quartet; degenerate pair,3.693,literature,4,,,,,,,,DROPPED_no_reference
+ScO,ScO,,,,,,,,2nd quartet,quartet; degenerate pair,3.901,literature,4,,,,,,,,DROPPED_no_reference
+ScO,,,2,2pi,unknown,,TM,"(9,13)",,,,,2,,,3.527,,3.570,,,NOT_COMPUTED
+ScO,ScO,,2,2delta,unknown,,TM,"(9,13)",2Delta,Sc 3d manifold; doublet; degenerate pair,1.641,literature,2,term,yes,1.773,-0.132,2.133,-0.492,,paired
+ScO,ScO,,2,2pi,unknown,,TM,"(9,13)",A 2Pi,doublet; degenerate pair,2.037,literature,2,term,yes,2.049,-0.012,2.037,+0.000,,paired
+ScO,ScO,,2+,2sigma+,unknown,,TM,"(9,14)",3rd doublet,doublet; degenerate pair,3.572,literature,2,energy_order,no,2.614,+0.958,2.572,+1.000,,paired
+ScS,ScS,,,,,,,,1st quartet,quartet; degenerate pair,1.878,literature,4,,,,,,,,DROPPED_no_reference
+ScS,ScS,,,,,,,,2nd quartet,quartet; degenerate pair,1.892,literature,4,,,,,,,,DROPPED_no_reference
+ScS,,,2,2pi,unknown,,TM,"(,)",,,,,2,,,2.362,,2.093,,,NOT_COMPUTED
+ScS,ScS,,2,2delta,unknown,,TM,"(,)",1st excited doublet,Sc 3d manifold; doublet; degenerate pair,0.609,literature,2,energy_order,no,0.911,-0.302,1.340,-0.732,,paired
+ScS,ScS,,2+,2sigma+,unknown,,,"(,)",2nd excited doublet,doublet; degenerate pair,1.946,literature,2,energy_order,no,1.523,+0.423,,,"reference ambiguous: placeholder only, no numeric value",paired
+ScS,ScS,,2,,unknown,,,"(,)",3rd excited doublet,doublet; degenerate pair,1.996,literature,2,energy_order,no,1.736,+0.260,,,"reference ambiguous: placeholder only, no numeric value",paired
+TiN,TiN,,,,,,,,1st quartet,quartet; degenerate pair,1.888,literature,4,,,,,,,,DROPPED_no_reference
+TiN,TiN,,,,,,,,2nd quartet,quartet; degenerate pair,2.367,literature,4,,,,,,,,DROPPED_no_reference
+TiN,TiN,,2,2delta,unknown,,TM,"(9,13)",1st excited doublet,Ti 3d manifold; doublet; degenerate pair,0.892,literature,2,energy_order,no,0.884,+0.008,1.066,-0.174,,paired
+TiN,TiN,,2,2pi,unknown,,TM,"(9,13)",2nd excited doublet,doublet; degenerate pair,2.154,literature,2,energy_order,no,2.039,+0.115,1.994,+0.160,,paired
+TiN,TiN,,2,2delta,unknown,,TM,"(9,13)",3rd excited doublet,doublet; degenerate pair,2.423,literature,2,energy_order,no,2.242,+0.181,2.043,+0.380,,paired
+ZnH,ZnH,,12,,unknown,,,"(,)",A 2Pi,sigma(SOMO) -> Zn 4p; doublet; degenerate pair,2.804,literature,2,energy_order,no,,,,,"reference ambiguous: placeholder only, no numeric value; reference ambiguous: placeholder only, no numeric value",paired
+ZnH,ZnH,,22+,2sigma+,unknown,,,"(,)",2 2Sigma+,SOMO -> diffuse s (config 2222220001); doublet; NOT degenerate,4.844,literature,2,term,yes,4.484,+0.360,,,"reference ambiguous: placeholder only, no numeric value",paired
+ZnH,ZnH,,32+,2sigma+,unknown,,,"(,)",3 2Sigma+,sigma -> sigma* (config 2222212000); doublet; NOT degenerate,4.907,literature,2,term,yes,5.029,-0.122,,,"reference ambiguous: placeholder only, no numeric value",paired
+ZnH,ZnH,,22,,unknown,,,"(,)",2 2Pi,doublet; degenerate pair,7.121,literature,2,energy_order,no,,,,,"reference ambiguous: placeholder only, no numeric value; reference ambiguous: placeholder only, no numeric value",paired
+ZnH,ZnH,,42+,2sigma+,unknown,,,"(,)",4 2Sigma+,doublet,8.361,literature,2,term,yes,5.550,+2.811,,,"reference ambiguous: placeholder only, no numeric value",paired
+ZnO,ZnO,,,,,,,,T2 (component 2),low 3Pi; degenerate pair,0.054,literature,3,,,,,,,,DROPPED_no_reference
+ZnO,ZnO,,,,,,,,T4,triplet,3.528,literature,3,,,,,,,,DROPPED_no_reference
+ZnO,ZnO,,,,,,,,T5,triplet,4.495,literature,3,,,,,,,,DROPPED_no_reference
+ZnO,ZnO,,13,,unknown,,,"(,)",T1 (component 1),"low 3Pi, near-degenerate with the singlet ground state; degenerate pair",0.052,literature,3,energy_order,no,0.323,-0.271,,,"reference ambiguous: placeholder only, no numeric value",paired
+ZnO,ZnO,,11,,unknown,,,"(18,18)",S1 (component 1),1Pi; singlet; degenerate pair,0.337,literature,1,energy_order,no,0.519,-0.182,,,"reference ambiguous: placeholder only, no numeric value",paired
+ZnO,ZnO,,11,,unknown,,,"(,)",S2 (component 2),1Pi; singlet; degenerate pair,0.339,literature,1,energy_order,no,4.399,-4.060,,,"reference ambiguous: placeholder only, no numeric value",paired
+ZnO,ZnO,,13+,3sigma+,unknown,,,"(,)",T3,triplet,1.405,literature,3,energy_order,no,1.621,-0.216,,,"reference ambiguous: placeholder only, no numeric value",paired
+ZnO,ZnO,,21+,1sigma+,unknown,,,"(,)",S3,singlet; degenerate pair,5.224,literature,1,energy_order,no,3.933,+1.291,,,"reference ambiguous: placeholder only, no numeric value",paired
+ZnO,ZnO,,11-,1sigma-,unknown,,,"(,)",S4,singlet; degenerate pair,5.235,literature,1,energy_order,no,4.703,+0.532,,,"reference ambiguous: placeholder only, no numeric value",paired
+ZnS,ZnS,,,,,,,,T2 (component 2),3Pi; triplet; degenerate pair,0.294,literature,3,,,,,,,,DROPPED_no_reference
+ZnS,ZnS,,,,,,,,S2 (component 2),1Pi; singlet; degenerate pair,0.541,literature,1,,,,,,,,DROPPED_no_reference
+ZnS,ZnS,,,,,,,,T4,triplet,3.340,literature,3,,,,,,,,DROPPED_no_reference
+ZnS,ZnS,,,,,,,,T5,triplet,4.944,literature,3,,,,,,,,DROPPED_no_reference
+ZnS,,,11-,1sigma-,unknown,,TM,"(8,11)",,,,,1,,,4.302,,4.282,,,NOT_COMPUTED
+ZnS,ZnS,,13,3pi,unknown,,TM,"(8,11)",T1 (component 1),3Pi; triplet; degenerate pair,0.293,literature,3,term,yes,0.515,-0.222,0.546,-0.253,,paired
+ZnS,ZnS,,11,1pi,unknown,,TM,"(8,11)",S1 (component 1),1Pi; singlet; degenerate pair,0.541,literature,1,term,yes,0.714,-0.173,0.814,-0.273,,paired
+ZnS,ZnS,,13+,3sigma+,unknown,,TM,"(8,11)",T3,triplet,2.209,literature,3,energy_order,no,2.314,-0.105,2.306,-0.097,,paired
+ZnS,ZnS,,21+,1sigma+,unknown,,TM,"(8,11)",S3 (component 1),singlet; degenerate pair,4.452,literature,1,energy_order,no,3.973,+0.479,3.641,+0.811,,paired
+ZnS,ZnS,,11,1delta,unknown,,TM,"(8,11)",S4 (component 2),singlet; degenerate pair,4.452,literature,1,energy_order,no,4.209,+0.243,4.229,+0.223,,paired
+acetaldehyde,acetaldehyde,,,,,,,,T2,"pi -> pi* (pi_CO, pi*_CO); triplet",6.416,literature,3,,,,,,,,DROPPED_no_reference
+acetaldehyde,acetaldehyde,,,,,,,,T3,n -> 3s Rydberg; triplet,6.912,literature,3,,,,,,,,DROPPED_no_reference
+acetaldehyde,acetaldehyde,,,,,,,,S2,n -> 3s Rydberg; singlet,7.052,literature,1,,,,,,,,DROPPED_no_reference
+acetaldehyde,acetaldehyde,,,,,,,,T4,n -> 3p Rydberg; triplet,7.640,literature,3,,,,,,,,DROPPED_no_reference
+acetaldehyde,acetaldehyde,,,,,,,,S3,n -> 3p Rydberg; singlet,7.735,literature,1,,,,,,,,DROPPED_no_reference
+acetaldehyde,acetaldehyde,,,,,,,,T5,n -> 3p Rydberg; triplet,7.946,literature,3,,,,,,,,DROPPED_no_reference
+acetaldehyde,acetaldehyde,,,,,,,,S4,n -> 3p Rydberg; singlet,7.955,literature,1,,,,,,,,DROPPED_no_reference
+acetaldehyde,acetaldehyde,,,,,,,,S5,n -> 3p Rydberg; singlet,8.118,literature,1,,,,,,,,DROPPED_no_reference
+acetaldehyde,acetaldehyde,acetaldehyde__s01,"3A''(n,pi*)",3a'',valence,V,MAIN,"(6,5)",T1 (3A''),"n -> pi* (n_O, pi*_CO); triplet",4.008,literature,3,term,yes,4.028,-0.020,3.948,+0.060,,paired
+acetaldehyde,acetaldehyde,acetaldehyde__s00,"1A''(n,pi*)",1a'',valence,V,MAIN,"(6,5)",S1 (1A''),"n -> pi* (n_O, pi*_CO); singlet",4.431,literature,1,term,yes,4.418,+0.013,4.304,+0.127,,paired
+acetone,acetone,,,,,,,,T3,n -> 3s; triplet,6.604,literature,3,,,,,,,,DROPPED_no_reference
+acetone,acetone,,,,,,,,T4,n -> 3p; triplet,7.642,literature,3,,,,,,,,DROPPED_no_reference
+acetone,acetone,,,,,,,,T5,n -> 3p; triplet,7.660,literature,3,,,,,,,,DROPPED_no_reference
+acetone,acetone,acetone__s03,"3A2(n,pi*)",3a2,valence,V,MAIN,"(6,5)",T1,n_O -> pi*; triplet,4.237,literature,3,character,yes,4.217,+0.020,4.128,+0.109,,paired
+acetone,acetone,acetone__s00,"1A2(n,pi*)",1a2,valence,V,MAIN,"(6,6)",S1,n_O -> pi*; singlet,4.642,literature,1,character,yes,4.497,+0.145,4.468,+0.174,,paired
+acetone,acetone,acetone__s04,"3A1(pi,pi*)",3a1,valence,V,MAIN,"(4,4)",T2,pi -> pi* / n -> 3s; triplet,6.567,literature,3,class,yes,6.277,+0.290,6.258,+0.309,,paired
+acetone,acetone,acetone__s01,"1B2(n,3s)",1b2,rydberg,R,MAIN,"(6,7)",S2,n -> 3s; singlet,6.645,literature,1,character,yes,6.697,-0.052,6.479,+0.166,,paired
+acetone,acetone,acetone__s00,"1A2(n,3px)",1a2,rydberg,R,MAIN,"(6,6)",S3,n -> 3p; singlet,7.660,literature,1,character,yes,7.706,-0.046,7.503,+0.157,,paired
+acetone,acetone,acetone__s02,"1A1(n,3py)",1a1,rydberg,R,MAIN,"(6,6)",S4,n -> 3p; singlet,7.716,literature,1,character,yes,7.752,-0.036,7.537,+0.179,,paired
+acetone,acetone,acetone__s01,"1B2(n,3pz)",1b2,rydberg,R,MAIN,"(6,7)",S5,n -> 3p; singlet,7.797,literature,1,character,yes,7.800,-0.003,7.641,+0.156,,paired
+acrolein,acrolein,,,,,,,,S4,pi/n -> pi*; singlet,8.252,literature,1,,,,,,,,DROPPED_no_reference
+acrolein,,acrolein__s01,"1A'(n,3s)",1a',rydberg,R,MAIN,"(6,6)",,,,,1,,,7.049,,7.108,,,NOT_COMPUTED
+acrolein,,,"1A'(pi2,pi*2)",1a',double,,,"(,)",,,,,1,,,8.329,,,,,NOT_COMPUTED
+acrolein,acrolein,acrolein__s03,"3A''(n,pi*)",3a'',valence,V,MAIN,"(6,6)",T1 (3A''),n_O -> pi*; triplet,3.619,literature,3,term,yes,3.509,+0.110,3.445,+0.174,,paired
+acrolein,acrolein,acrolein__s00,"1A''(n,pi*)",1a'',valence,V,MAIN,"(6,6)",S1 (1A''),n_O -> pi*; singlet,3.883,literature,1,term,yes,3.829,+0.054,3.723,+0.160,,paired
+acrolein,acrolein,acrolein__s04,"3A'(pi,pi*)",3a',valence,V,MAIN,"(6,6)",T2 (3A'),pi -> pi*; triplet,4.122,literature,3,term,yes,4.102,+0.020,3.941,+0.181,,paired
+acrolein,acrolein,acrolein__s01,"1A'(pi,pi*)",1a',valence,V,MAIN,"(6,6)",S2 (1A'),pi -> pi*; singlet,6.161,literature,1,term,yes,6.433,-0.272,6.671,-0.510,,paired
+acrolein,acrolein,acrolein__s04,"3A'(pi,pi*)",3a',valence,V,MAIN,"(6,6)",T3,pi/n -> pi*; triplet,6.378,literature,3,character,yes,6.436,-0.058,6.177,+0.201,,paired
+acrolein,acrolein,acrolein__s03,"3A''(n,pi*)",3a'',valence,V,MAIN,"(6,6)",T4,pi/n -> pi*; triplet,7.118,literature,3,class,yes,6.936,+0.182,6.569,+0.549,,paired
+acrolein,acrolein,acrolein__s00,"1A''(n,pi*)",1a'',valence,V,MAIN,"(6,6)",S3,pi/n -> pi*; singlet,7.227,literature,1,class,yes,7.100,+0.127,6.672,+0.555,,paired
+allyl,allyl,,,,,,,,2 2A2,pi2 (SOMO) -> pi3*; doublet,5.266,chemical_intuition,2,,,,,,,,DROPPED_no_reference
+allyl,,allyl__s01,"12A1(pi,3s)",2a1,rydberg,R,RAD,"(3,4)",,,,,2,,,4.991,,4.950,,,NOT_COMPUTED
+allyl,,allyl__s02,"22A1(pi,3pz)",2a1,rydberg,R,RAD,"(3,5)",,,,,2,,,5.623,,5.503,,,NOT_COMPUTED
+allyl,,allyl__s03,"12B2(pi,3py)",2b2,rydberg,R,RAD,"(3,4)",,,,,2,,,5.656,,5.604,,,NOT_COMPUTED
+allyl,,,"32A1(pi,3pz)",2a1,rydberg,R,RAD,"(,)",,,,,2,,,6.492,,6.421,,,NOT_COMPUTED
+allyl,,,"42A1(s,pi)",2a1,valence,M,RAD,"(,)",,,,,2,,,5.828,,6.245,,,NOT_COMPUTED
+allyl,,allyl__s06,"22B2(pi,4dyz)",2b2,rydberg,R,RAD,"(5,6)",,,,,2,,,6.577,,6.493,,,NOT_COMPUTED
+allyl,,allyl__s06,"32B2(s,pi)",2b2,valence,V,RAD,"(5,6)",,,,,2,,,6.303,,6.561,,,NOT_COMPUTED
+allyl,,allyl__s04,"32B1(pi,pi*)",2b1,valence,M,RAD,"(3,5)",,,,,2,,,6.883,,6.538,,,NOT_COMPUTED
+allyl,,allyl__s04,"42B1(pi,pi*)",2b1,valence,,,"(3,5)",,,,,2,,,6.671,,,,,NOT_COMPUTED
+allyl,allyl,allyl__s00,"12B1(pi,pi*)",2b1,valence,V,RAD,"(3,3)",1 2B1,pi1 -> pi2 (SOMO); doublet,3.618,chemical_intuition,2,term,yes,3.550,+0.068,3.418,+0.200,,paired
+allyl,allyl,allyl__s07,"14A2(pi,pi*)",4a2,valence,V,RAD,"(3,3)",1 4A2,"lowest quartet, pi1 pi2 pi3* all singly occupied",6.307,chemical_intuition,4,term,yes,6.187,+0.120,6.012,+0.295,,paired
+allyl,allyl,allyl__s04,"22B1(pi,pi*)",2b1,valence,M,RAD,"(,)",3 2B1,pi1 -> pi3*; doublet,8.273,chemical_intuition,2,term,yes,6.011,+2.262,5.735,+2.538,,paired
+benzene,benzene,,,,,,,,1E1u,e1g->e2u; singlet; ionic; degenerate pair,6.876,literature,1,,,,,,,,DROPPED_no_reference
+benzene,benzene,,,,,,,,higher triplet,a2u/b2g involvement; triplet; degenerate pair,7.773,literature,3,,,,,,,,DROPPED_no_reference
+benzene,benzene,,,,,,,,higher singlet,singlet; degenerate pair,8.532,literature,1,,,,,,,,DROPPED_no_reference
+benzene,,benzene__s02,"1E1g(pi,3s)",1e1g,rydberg,R,MAIN,"(6,7)",,,,,1,,,6.758,,6.516,,,NOT_COMPUTED
+benzene,,benzene__s03,"1A2u(pi,3px,y)",1a2u,rydberg,R,MAIN,"(6,8)",,,,,1,,,7.397,,7.079,,,NOT_COMPUTED
+benzene,,benzene__s03,"1E2u(pi,3px,y)",1e2u,rydberg,R,MAIN,"(6,8)",,,,,1,,,7.450,,7.146,,,NOT_COMPUTED
+benzene,,benzene__s04,"1E2g(pi2,pi*2)",1e2g,double,V,MAIN,"(6,6)",,,,,1,,,8.550,,8.190,,,NOT_COMPUTED
+benzene,,benzene__s05,"1A1g(pi2,pi*2)",1a1g,double,V,MAIN,"(6,6)",,,,,1,,,10.381,,10.315,,,NOT_COMPUTED
+benzene,benzene,benzene__s06,"3B1u(pi,pi*)",3b1u,valence,V,MAIN,"(6,9)",3B1u,e1g->e2u pi->pi*; triplet,4.435,literature,3,term,yes,4.330,+0.105,4.159,+0.276,,paired
+benzene,benzene,benzene__s07,"3E1u(pi,pi*)",3e1u,valence,V,MAIN,"(6,9)",3E1u,e1g->e2u; triplet; degenerate pair,5.012,literature,3,term,yes,4.944,+0.068,4.852,+0.160,,paired
+benzene,benzene,benzene__s08,"3B2u(pi,pi*)",3b2u,valence,V,MAIN,"(6,9)",3B2u,e1g->e2u; triplet,5.258,literature,3,term,yes,5.587,-0.329,5.807,-0.549,,paired
+benzene,benzene,benzene__s00,"1B2u(pi,pi*)",1b2u,valence,V,MAIN,"(6,6)",1B2u,"e1g->e2u; singlet (covalent, Lb-like)",5.332,literature,1,term,yes,5.355,-0.023,5.045,+0.287,,paired
+benzene,benzene,benzene__s01,"1B1u(pi,pi*)",1b1u,valence,V,MAIN,"(6,9)",1B1u,e1g->e2u; singlet,6.028,literature,1,term,yes,6.484,-0.456,6.433,-0.405,,paired
+benzoquinone,benzoquinone,,,,,,,,T1,n -> pi*; triplet,2.816,literature,3,,,,,,,,DROPPED_no_reference
+benzoquinone,benzoquinone,,,,,,,,T2,n -> pi*; triplet,2.865,literature,3,,,,,,,,DROPPED_no_reference
+benzoquinone,benzoquinone,,,,,,,,S1,n_- -> pi*; singlet,3.035,literature,1,,,,,,,,DROPPED_no_reference
+benzoquinone,benzoquinone,,,,,,,,S2,n_+ -> pi*; singlet,3.066,literature,1,,,,,,,,DROPPED_no_reference
+benzoquinone,benzoquinone,,,,,,,,T3,pi -> pi*; triplet,3.283,literature,3,,,,,,,,DROPPED_no_reference
+benzoquinone,benzoquinone,,,,,,,,T4,pi -> pi*; triplet,3.518,literature,3,,,,,,,,DROPPED_no_reference
+benzoquinone,benzoquinone,,,,,,,,S3,pi -> pi*; singlet,4.538,literature,1,,,,,,,,DROPPED_no_reference
+benzoquinone,benzoquinone,,,,,,,,S4,pi -> pi*; singlet,4.779,literature,1,,,,,,,,DROPPED_no_reference
+benzoquinone,,benzoquinone__s00,"1Ag(p,p-p*,p*)",1ag,double,V,MAIN,"(12,10)",,,,,1,,,4.565,,4.566,,,NOT_COMPUTED
+benzoquinone,,benzoquinone__s01,1B2g(n-p*),1b2g,double,V,MAIN,"(12,10)",,,,,1,,,6.004,,5.764,,,NOT_COMPUTED
+benzoquinone,,benzoquinone__s02,1B1u(n-p*)c,1b3u,double,V,MAIN,"(12,10)",,,,,1,,,6.020,,5.656,,,NOT_COMPUTED
+benzoquinone,,benzoquinone__s03,1Ag(p-p*),1ag,double,V,MAIN,"(8,8)",,,,,1,,,6.431,,6.351,,,NOT_COMPUTED
+benzoquinone,,benzoquinone__s04,1Au(n-p*),1au,double,V,MAIN,"(12,10)",,,,,1,,,6.548,,6.083,,,NOT_COMPUTED
+benzoquinone,,benzoquinone__s05,1B3g(n-p*)e,1b1g,double,V,MAIN,"(12,10)",,,,,1,,,6.574,,6.469,,,NOT_COMPUTED
+beryllium,beryllium,,,,,,,,3P,2s -> 2p; triplet; 3-fold degenerate,2.741,literature,3,,,,,,,,DROPPED_no_reference
+beryllium,beryllium,,,,,,,,1P,2s -> 2p; singlet; 3-fold degenerate,5.430,literature,1,,,,,,,,DROPPED_no_reference
+beryllium,beryllium,,,,,,,,3S,2s -> 3s; triplet,6.432,literature,3,,,,,,,,DROPPED_no_reference
+beryllium,beryllium,,,,,,,,1S,2s -> 3s; singlet,6.774,literature,1,,,,,,,,DROPPED_no_reference
+beryllium,,beryllium__s00,"1D(2s,2s-2p,2p)",1d,double,R,MAIN,"(2,12)",,,,,1,,,7.133,,7.151,,,NOT_COMPUTED
+borole,borole,,,,,,,,T1,pi -> p(B) / pi*; triplet,1.724,literature,3,,,,,,,,DROPPED_no_reference
+borole,borole,,,,,,,,S1,pi -> p(B); singlet,2.621,literature,1,,,,,,,,DROPPED_no_reference
+borole,borole,,,,,,,,T2,pi -> pi*; triplet,4.480,literature,3,,,,,,,,DROPPED_no_reference
+borole,borole,,,,,,,,S2,pi -> pi*; singlet,4.848,literature,1,,,,,,,,DROPPED_no_reference
+borole,borole,,,,,,,,S3,pi -> pi*; singlet,6.463,literature,1,,,,,,,,DROPPED_no_reference
+borole,borole,,,,,,,,T3,pi -> pi*; triplet,6.713,literature,3,,,,,,,,DROPPED_no_reference
+borole,,borole__s00,"1A1(p,p-p*,p*)",1a1,double,V,MAIN,"(4,5)",,,,,1,,,4.785,,4.708,,,NOT_COMPUTED
+borole,,borole__s01,1A1(p-p*),1a1,double,V,MAIN,"(4,5)",,,,,1,,,6.484,,6.484,,,NOT_COMPUTED
+butadiene,butadiene,,,,,,,,3 1Ag,pi -> pi*; singlet,7.679,literature,1,,,,,,,,DROPPED_no_reference
+butadiene,butadiene,,,,,,,,3 3Ag,pi -> pi*; triplet,8.459,literature,3,,,,,,,,DROPPED_no_reference
+butadiene,,butadiene__s01,"1Bg(pi,3s)",1bg,rydberg,R,MAIN,"(10,11)",,,,,1,,,6.484,,6.351,,,NOT_COMPUTED
+butadiene,,butadiene__s03,"1Au(pi,3px)",1au,rydberg,R,MAIN,"(10,12)",,,,,1,,,6.806,,6.663,,,NOT_COMPUTED
+butadiene,,butadiene__s03,"1Au(pi,3py)",1au,rydberg,R,MAIN,"(10,12)",,,,,1,,,7.004,,6.820,,,NOT_COMPUTED
+butadiene,,butadiene__s00,"1Bu(pi,3pz)",1bu,rydberg,R,MAIN,"(4,8)",,,,,1,,,7.526,,7.689,,,NOT_COMPUTED
+butadiene,,butadiene__s06,"3Bg(pi,3s)",3bg,rydberg,R,MAIN,"(10,11)",,,,,3,,,6.431,,6.289,,,NOT_COMPUTED
+butadiene,butadiene,butadiene__s04,"3Bu(pi,pi*)",3bu,valence,V,MAIN,"(10,10)",1 3Bu,pi2 -> pi3* (HOMO->LUMO); triplet,3.498,literature,3,term,yes,3.431,+0.067,3.362,+0.136,,paired
+butadiene,butadiene,butadiene__s05,"3Ag(pi,pi*)",3ag,valence,V,MAIN,"(10,10)",2 3Ag,pi -> pi*; triplet,5.388,literature,3,term,yes,5.358,+0.030,5.198,+0.190,,paired
+butadiene,butadiene,butadiene__s02,"1Ag(pi2,pi*2)",1ag,double,V,MAIN,"(10,10)",2 1Ag,"covalent, dominantly doubly excited (pi2^2 -> pi3*^2); singlet",5.711,literature,1,term,yes,6.780,-1.069,6.515,-0.804,,paired
+butadiene,butadiene,butadiene__s00,"1Bu(pi,pi*)",1bu,valence,V,MAIN,"(4,8)",1 1Bu,ionic pi2 -> pi3* single excitation (wt 0.92); singlet,6.834,literature,1,term,yes,6.723,+0.111,6.222,+0.612,,paired
+carbon_dimer,carbon_dimer,,,,,,,,a 3Pi_u,valence pi/sigma reorganisation; triplet; degenerate pair,0.274,literature,3,,,,,,,,DROPPED_no_reference
+carbon_dimer,carbon_dimer,,,,,,,,b 3Sigma_g-,valence; triplet; non-degenerate,1.280,literature,3,,,,,,,,DROPPED_no_reference
+carbon_dimer,carbon_dimer,,,,,,,,A 1Pi_u,valence; singlet; degenerate pair,1.330,literature,1,,,,,,,,DROPPED_no_reference
+carbon_dimer,carbon_dimer,,,,,,,,c 3Sigma_u+,valence; triplet; non-degenerate,1.333,literature,3,,,,,,,,DROPPED_no_reference
+carbon_dimer,carbon_dimer,,,,,,,,B 1Delta_g,valence; singlet; degenerate pair,2.173,literature,1,,,,,,,,DROPPED_no_reference
+carbon_dimer,carbon_dimer,,,,,,,,B' 1Sigma_g+,valence; singlet; non-degenerate,2.503,literature,1,,,,,,,,DROPPED_no_reference
+carbon_dimer,carbon_dimer,,,,,,,,d 3Pi_g,valence; triplet; degenerate pair,2.603,literature,3,,,,,,,,DROPPED_no_reference
+carbon_dimer,,c2__s00,"1Dg(p,p-s*,s*)",,double,,,"(8,8)",,,,,1,,,2.144,,,,,NOT_COMPUTED
+carbon_dimer,,c2__s01,"1S+g(p,p-s*,s*)",1s,double,,,"(8,8)",,,,,1,,,2.478,,,,,NOT_COMPUTED
+carbon_dimer,,c2__s02,"3S-g(p,p-s*,s*)",3s,double,,,"(8,8)",,,,,3,,,1.328,,,,,NOT_COMPUTED
+carbon_trimer,carbon_trimer,,,,,,,,3Pi_u,pi -> pi*; triplet; degenerate pair,2.155,literature,3,,,,,,,,DROPPED_no_reference
+carbon_trimer,carbon_trimer,,,,,,,,2nd 3Pi,triplet; degenerate pair,2.973,literature,3,,,,,,,,DROPPED_no_reference
+carbon_trimer,carbon_trimer,,,,,,,,4th singlet,singlet,4.016,literature,1,,,,,,,,DROPPED_no_reference
+carbon_trimer,carbon_trimer,,,,,,,,5th singlet,singlet,4.045,literature,1,,,,,,,,DROPPED_no_reference
+carbon_trimer,,c3__s01,"1g(n2,pi*2)",,double,,,"(12,12)",,,,,1,,,5.209,,,,,NOT_COMPUTED
+carbon_trimer,,c3__s02,"1+g(n2,pi*2)",1sigma+g,double,,,"(12,12)",,,,,1,,,5.993,,,,,NOT_COMPUTED
+carbon_trimer,carbon_trimer,c3__s00,1,,unknown,,,"(12,12)",A 1Pi_u,pi -> pi*; singlet; degenerate pair; the 405 nm comet band,3.243,literature,1,energy_order,no,4.063,-0.820,,,"reference ambiguous: placeholder only, no numeric value",paired
+cyanoacetylene_1,cyanoacetylene_1,,,,,,,,T3 (component 2),pi -> pi*; triplet; degenerate pair,5.218,literature,3,,,,,,,,DROPPED_no_reference
+cyanoacetylene_1,cyanoacetylene_1,,,,,,,,T4,triplet,5.792,literature,3,,,,,,,,DROPPED_no_reference
+cyanoacetylene_1,cyanoacetylene_1,,,,,,,,S3 (component 2),singlet; degenerate pair,6.128,literature,1,,,,,,,,DROPPED_no_reference
+cyanoacetylene_1,cyanoacetylene_1,,,,,,,,S4,singlet,8.109,literature,1,,,,,,,,DROPPED_no_reference
+cyanoacetylene_1,cyanoacetylene_1,cyanoacetylene__s02,"3+(pi,pi*)",3sigma+,valence,V,MAIN,"(8,8)",T1,pi -> pi*; triplet,4.466,literature,3,character,yes,4.492,-0.026,4.451,+0.015,,paired
+cyanoacetylene_1,cyanoacetylene_1,cyanoacetylene__s03,"3(pi,pi*)",3delta,valence,V,MAIN,"(8,8)",T2 (component 1),pi -> pi*; triplet; degenerate pair,5.218,literature,3,character,yes,5.228,-0.010,5.204,+0.014,,paired
+cyanoacetylene_1,cyanoacetylene_1,cyanoacetylene__s00,"1-(pi,pi*)",1sigma-,valence,V,MAIN,"(8,8)",S1,pi -> pi*; singlet,5.818,literature,1,character,yes,5.830,-0.012,5.788,+0.030,,paired
+cyanoacetylene_1,cyanoacetylene_1,cyanoacetylene__s01,"1(pi,pi*)",1delta,valence,V,MAIN,"(8,8)",S2 (component 1),singlet; degenerate pair,6.128,literature,1,energy_order,no,6.144,-0.016,6.071,+0.057,,paired
+cyanoformaldehyde,cyanoformaldehyde,,,,,,,,T3,triplet,6.167,literature,3,,,,,,,,DROPPED_no_reference
+cyanoformaldehyde,cyanoformaldehyde,,,,,,,,T4,triplet,6.544,literature,3,,,,,,,,DROPPED_no_reference
+cyanoformaldehyde,cyanoformaldehyde,,,,,,,,S3,singlet,7.288,literature,1,,,,,,,,DROPPED_no_reference
+cyanoformaldehyde,cyanoformaldehyde,,,,,,,,S4,singlet,7.424,literature,1,,,,,,,,DROPPED_no_reference
+cyanoformaldehyde,cyanoformaldehyde,cyanoformaldehyde__s01,"3A''(n,pi*)",3a'',valence,V,MAIN,"(8,7)",T1,n_O -> pi*; triplet,3.634,literature,3,character,yes,3.588,+0.046,3.443,+0.191,,paired
+cyanoformaldehyde,cyanoformaldehyde,cyanoformaldehyde__s00,"1A''(n,pi*)",1a'',valence,V,MAIN,"(8,7)",S1,n_O -> pi*; singlet,3.988,literature,1,character,yes,4.012,-0.024,3.817,+0.171,,paired
+cyanoformaldehyde,cyanoformaldehyde,cyanoformaldehyde__s02,"3A'(pi,pi*)",3a',valence,V,MAIN,"(6,6)",T2,pi -> pi*; triplet,5.196,literature,3,character,yes,5.372,-0.176,5.004,+0.192,,paired
+cyanoformaldehyde,cyanoformaldehyde,cyanoformaldehyde__s00,"1A''(pi,pi*)",1a'',valence,V,MAIN,"(8,7)",S2,pi -> pi*; singlet,6.536,literature,1,character,yes,6.524,+0.012,6.429,+0.107,,paired
+cyanogen_1,cyanogen_1,,,,,,,,T2,n -> pi*; triplet; g/u pair,5.897,literature,3,,,,,,,,DROPPED_no_reference
+cyanogen_1,cyanogen_1,,,,,,,,T3,n -> pi*; triplet; g/u pair,5.898,literature,3,,,,,,,,DROPPED_no_reference
+cyanogen_1,cyanogen_1,,,,,,,,T4,triplet,6.418,literature,3,,,,,,,,DROPPED_no_reference
+cyanogen_1,cyanogen_1,,,,,,,,S3,n -> pi*; singlet; g/u pair,6.762,literature,1,,,,,,,,DROPPED_no_reference
+cyanogen_1,cyanogen_1,,,,,,,,S4,singlet,8.722,literature,1,,,,,,,,DROPPED_no_reference
+cyanogen_1,cyanogen_1,cyanogen__s02,"3+u(pi,pi*)",3sigmau+,valence,V,MAIN,"(8,8)",T1,pi -> pi*; triplet,5.254,literature,3,character,yes,4.923,+0.331,4.905,+0.349,,paired
+cyanogen_1,cyanogen_1,cyanogen__s00,"1-u(pi,pi*)",1sigmau-,valence,V,MAIN,"(8,8)",S1,pi -> pi*; singlet,6.462,literature,1,character,yes,6.370,+0.092,6.375,+0.087,,paired
+cyanogen_1,cyanogen_1,cyanogen__s01,"1u(pi,pi*)",1deltau,valence,V,MAIN,"(8,8)",S2,n -> pi*; singlet; g/u pair,6.762,literature,1,class,yes,6.713,+0.049,6.649,+0.113,,paired
+cyclobutadiene,cyclobutadiene,,,,,,,,T1,pi -> pi* across the antiaromatic non-bonding pair; triplet,1.385,literature,3,,,,,,,,DROPPED_no_reference
+cyclobutadiene,cyclobutadiene,,,,,,,,S1,open-shell pi -> pi*; singlet,2.302,literature,1,,,,,,,,DROPPED_no_reference
+cyclobutadiene,cyclobutadiene,,,,,,,,S2,pi -> pi*; singlet,4.134,literature,1,,,,,,,,DROPPED_no_reference
+cyclobutadiene,cyclobutadiene,,,,,,,,T2,pi -> pi*; triplet,4.768,literature,3,,,,,,,,DROPPED_no_reference
+cyclobutadiene,cyclobutadiene,,,,,,,,S3,pi -> pi*; singlet,6.038,literature,1,,,,,,,,DROPPED_no_reference
+cyclobutadiene,cyclobutadiene,,,,,,,,T3,pi -> pi*; triplet,6.714,literature,3,,,,,,,,DROPPED_no_reference
+cyclobutadiene,,cyclobutadiene__s00,"1Ag(p,p-p*,p*)",1ag,double,V,MAIN,"(12,12)",,,,,1,,,4.086,,4.036,,,NOT_COMPUTED
+cyclopentadiene,cyclopentadiene,,,,,,,,S3,pi -> pi*; singlet,8.299,literature,1,,,,,,,,DROPPED_no_reference
+cyclopentadiene,cyclopentadiene,,,,,,,,T3,pi -> pi*; triplet,8.462,literature,3,,,,,,,,DROPPED_no_reference
+cyclopentadiene,,cyclopentadiene__s01,"1A2(pi,3s)",1a2,rydberg,R,MAIN,"(4,6)",,,,,1,,,5.921,,5.775,,,NOT_COMPUTED
+cyclopentadiene,,cyclopentadiene__s02,"1B1(pi,3py)",1b1,rydberg,R,MAIN,"(,)",,,,,1,,,6.428,,6.407,,,NOT_COMPUTED
+cyclopentadiene,,cyclopentadiene__s01,"1A2(pi,3pz)",1a2,rydberg,R,MAIN,"(4,6)",,,,,1,,,6.591,,6.449,,,NOT_COMPUTED
+cyclopentadiene,,cyclopentadiene__s00,"1B2(pi,3px)",1b2,rydberg,R,MAIN,"(4,6)",,,,,1,,,6.616,,6.556,,,NOT_COMPUTED
+cyclopentadiene,,cyclopentadiene__s07,"3A2(pi,3s)",3a2,rydberg,R,MAIN,"(,)",,,,,3,,,5.743,,5.725,,,NOT_COMPUTED
+cyclopentadiene,,cyclopentadiene__s08,"3B1(pi,3py)",3b1,rydberg,R,MAIN,"(,)",,,,,3,,,6.414,,6.361,,,NOT_COMPUTED
+cyclopentadiene,cyclopentadiene,cyclopentadiene__s05,"3B2(pi,pi*)",3b2,valence,V,MAIN,"(4,4)",T1,pi -> pi*; triplet,3.434,literature,3,character,yes,3.420,+0.014,3.308,+0.126,,paired
+cyclopentadiene,cyclopentadiene,cyclopentadiene__s00,"1B2(pi,pi*)",1b2,valence,V,MAIN,"(4,6)","S1 (1B2, ionic)",pi2 -> pi3* single excitation (wt 0.95); singlet; NOTE -2.69 eV NEVPT2 correction,4.869,literature,1,term,yes,5.714,-0.845,5.540,-0.671,,paired
+cyclopentadiene,cyclopentadiene,cyclopentadiene__s06,"3A1(pi,pi*)",3a1,valence,V,MAIN,"(4,4)",T2,pi -> pi*; triplet,5.339,literature,3,character,yes,5.312,+0.027,5.117,+0.222,,paired
+cyclopentadiene,cyclopentadiene,,"1A1(pi,pi*)",1a1,double,V,MAIN,"(,)","S2 (2A1, covalent)","pi -> pi*, dominantly doubly excited; singlet",6.806,literature,1,character,yes,6.849,-0.043,6.451,+0.355,,paired
+cyclopentadienethione,cyclopentadienethione,,,,,,,,T1,pi -> pi*; triplet,1.508,literature,3,,,,,,,,DROPPED_no_reference
+cyclopentadienethione,cyclopentadienethione,,,,,,,,S1,n_S -> pi*; singlet,1.736,literature,1,,,,,,,,DROPPED_no_reference
+cyclopentadienethione,cyclopentadienethione,,,,,,,,T2,n_S -> pi*; triplet,1.903,literature,3,,,,,,,,DROPPED_no_reference
+cyclopentadienethione,cyclopentadienethione,,,,,,,,T3,triplet,2.599,literature,3,,,,,,,,DROPPED_no_reference
+cyclopentadienethione,cyclopentadienethione,,,,,,,,S2,pi -> pi*; singlet,2.631,literature,1,,,,,,,,DROPPED_no_reference
+cyclopentadienethione,cyclopentadienethione,,,,,,,,T4,triplet,3.156,literature,3,,,,,,,,DROPPED_no_reference
+cyclopentadienethione,cyclopentadienethione,,,,,,,,S3,singlet,3.185,literature,1,,,,,,,,DROPPED_no_reference
+cyclopentadienethione,cyclopentadienethione,,,,,,,,S4,singlet,5.541,literature,1,,,,,,,,DROPPED_no_reference
+cyclopentadienethione,,cyclopentadienethione__s00,"1B1(n,p-p*,p*)",1b1,double,V,MAIN,"(8,7)",,,,,1,,,3.169,,3.156,,,NOT_COMPUTED
+cyclopentadienethione,,cyclopentadienethione__s01,1A1(p-p*),1a1,double,V,MAIN,"(6,6)",,,,,1,,,5.466,,5.329,,,NOT_COMPUTED
+cyclopentadienethione,,cyclopentadienethione__s02,"1A1(n,n-p*,p*)",1a1,double,V,MAIN,"(8,7)",,,,,1,,,5.397,,5.555,,,NOT_COMPUTED
+cyclopentadienethione,,cyclopentadienethione__s03,"3B1(n,p-p*,p*)",3b1,double,V,MAIN,"(8,7)",,,,,3,,,3.136,,3.115,,,NOT_COMPUTED
+cyclopentadienone,cyclopentadienone,,,,,,,,T1,pi -> pi*; triplet,2.368,literature,3,,,,,,,,DROPPED_no_reference
+cyclopentadienone,cyclopentadienone,,,,,,,,T2,n_O -> pi*; triplet,2.830,literature,3,,,,,,,,DROPPED_no_reference
+cyclopentadienone,cyclopentadienone,,,,,,,,S1,n_O -> pi*; singlet,3.109,literature,1,,,,,,,,DROPPED_no_reference
+cyclopentadienone,cyclopentadienone,,,,,,,,S2,pi -> pi*; singlet,3.620,literature,1,,,,,,,,DROPPED_no_reference
+cyclopentadienone,cyclopentadienone,,,,,,,,T3,triplet,4.323,literature,3,,,,,,,,DROPPED_no_reference
+cyclopentadienone,cyclopentadienone,,,,,,,,T4,triplet,4.928,literature,3,,,,,,,,DROPPED_no_reference
+cyclopentadienone,cyclopentadienone,,,,,,,,S3,singlet,5.003,literature,1,,,,,,,,DROPPED_no_reference
+cyclopentadienone,cyclopentadienone,,,,,,,,S4,singlet,6.083,literature,1,,,,,,,,DROPPED_no_reference
+cyclopentadienone,,cyclopentadienone__s00,"1B1(n,p-p*,p*)",1b1,double,V,MAIN,"(8,7)",,,,,1,,,5.041,,5.009,,,NOT_COMPUTED
+cyclopentadienone,,cyclopentadienone__s01,"1A1(p,p-p*,p*)",1a1,double,V,MAIN,"(6,6)",,,,,1,,,6.057,,5.795,,,NOT_COMPUTED
+cyclopentadienone,,cyclopentadienone__s02,1A1(p-p*),1a1,double,V,MAIN,"(8,7)",,,,,1,,,6.872,,6.714,,,NOT_COMPUTED
+cyclopentadienone,,cyclopentadienone__s03,"3B1(n,p-p*,p*)",3b1,double,V,MAIN,"(8,7)",,,,,3,,,4.933,,4.821,,,NOT_COMPUTED
+cyclopropene,cyclopropene,,,,,,,,S5,sigma/pi doubly excited; singlet,12.028,literature,1,,,,,,,,DROPPED_no_reference
+cyclopropene,cyclopropene,,,,,,,,T3,triplet,7.580,literature,3,,,,,,,,DROPPED_no_reference
+cyclopropene,cyclopropene,,,,,,,,S3,pi -> sigma*; singlet,7.636,literature,1,,,,,,,,DROPPED_no_reference
+cyclopropene,cyclopropene,,,,,,,,T4,triplet,8.450,literature,3,,,,,,,,DROPPED_no_reference
+cyclopropene,cyclopropene,,,,,,,,S4,singlet,8.562,literature,1,,,,,,,,DROPPED_no_reference
+cyclopropene,cyclopropene,cyclopropene__s02,"3B2(p,pi*)",3b2,valence,V,MAIN,"(8,8)",T1,pi -> pi*; triplet,4.770,literature,3,character,yes,4.527,+0.243,4.348,+0.422,,paired
+cyclopropene,cyclopropene,cyclopropene__s01,"1B2(p,pi*)",1b2,valence,V,MAIN,"(8,8)",S1,"pi -> pi* (config 2110, wt 1.00); singlet",6.287,literature,1,character,yes,6.955,-0.668,6.729,-0.442,,paired
+cyclopropene,cyclopropene,cyclopropene__s03,"3B1(s,pi*)",3b1,valence,V,MAIN,"(8,8)",T2,triplet,6.474,literature,3,energy_order,no,6.612,-0.138,6.393,+0.081,,paired
+cyclopropene,cyclopropene,cyclopropene__s00,"1B1(s,pi*)",1b1,valence,V,MAIN,"(8,8)",S2,sigma -> pi*; singlet,6.717,literature,1,character,yes,6.909,-0.192,6.671,+0.046,,paired
+cyclopropenethione,,cyclopropenethione__s02,"1B2(n,3s)",1b2,rydberg,R,MAIN,"(6,7)",,,,,1,,,5.338,,5.354,,,NOT_COMPUTED
+cyclopropenethione,,cyclopropenethione__s02,"1B2(n,3pz)",1b2,rydberg,R,MAIN,"(6,7)",,,,,1,,,5.981,,5.940,,,NOT_COMPUTED
+cyclopropenethione,cyclopropenethione,cyclopropenethione__s07,"3A1(pi,pi*)",3a1,valence,V,MAIN,"(4,4)",T1,pi/n_S -> pi*; triplet,3.392,literature,3,character,yes,4.145,-0.753,4.006,-0.614,,paired
+cyclopropenethione,cyclopropenethione,cyclopropenethione__s04,"3A2(n,pi*)",3a2,valence,V,MAIN,"(6,5)",T2,triplet,3.477,literature,3,energy_order,no,3.395,+0.082,3.280,+0.197,,paired
+cyclopropenethione,cyclopropenethione,cyclopropenethione__s01,"1B1(n,pi*)",1b1,valence,V,MAIN,"(6,5)",S1,n_S -> pi*; singlet,3.519,literature,1,character,yes,3.510,+0.009,3.448,+0.071,,paired
+cyclopropenethione,cyclopropenethione,cyclopropenethione__s00,"1A2(n,pi*)",1a2,valence,V,MAIN,"(6,5)",S2,singlet,3.552,literature,1,energy_order,no,3.536,+0.016,3.410,+0.142,,paired
+cyclopropenethione,cyclopropenethione,cyclopropenethione__s05,"3B1(n,pi*)",3b1,valence,V,MAIN,"(6,5)",T3,triplet; near-degenerate ring-pi pair,4.154,literature,3,energy_order,no,3.409,+0.745,3.322,+0.832,,paired
+cyclopropenethione,cyclopropenethione,cyclopropenethione__s06,"3B2(pi,pi*)",3b2,valence,V,MAIN,"(6,7)",T4,triplet; near-degenerate ring-pi pair,4.155,literature,3,energy_order,no,4.166,-0.011,4.010,+0.145,,paired
+cyclopropenethione,cyclopropenethione,cyclopropenethione__s02,"1B2(pi,pi*)",1b2,valence,V,MAIN,"(6,7)",S3,singlet,4.813,literature,1,energy_order,no,4.786,+0.027,4.598,+0.215,,paired
+cyclopropenethione,cyclopropenethione,cyclopropenethione__s03,"1A1(pi,pi*)",1a1,valence,V,MAIN,"(4,4)",S4,singlet,5.437,literature,1,energy_order,no,5.721,-0.284,5.469,-0.032,,paired
+cyclopropenone,,cyclopropenone__s02,"1B2(n,3s)",1b2,rydberg,R,MAIN,"(6,7)",,,,,1,,,6.472,,6.370,,,NOT_COMPUTED
+cyclopropenone,,cyclopropenone__s02,"1B2(n,3pz)",1b2,rydberg,R,MAIN,"(6,7)",,,,,1,,,7.054,,7.005,,,NOT_COMPUTED
+cyclopropenone,,cyclopropenone__s03,"1A1(n,3py)",1a1,rydberg,R,MAIN,"(6,7)",,,,,1,,,7.294,,7.053,,,NOT_COMPUTED
+cyclopropenone,cyclopropenone,cyclopropenone__s05,"3B2(pi,pi*)",3b2,valence,V,MAIN,"(6,7)",T1,pi/n -> pi*; triplet,4.337,literature,3,character,yes,5.070,-0.733,4.884,-0.547,,paired
+cyclopropenone,cyclopropenone,cyclopropenone__s00,"1B1(n,pi*)",1b1,valence,V,MAIN,"(6,7)",S1,n_O -> pi*; singlet,4.540,literature,1,character,yes,4.081,+0.459,4.274,+0.266,,paired
+cyclopropenone,cyclopropenone,cyclopropenone__s04,"3B1(n,pi*)",3b1,valence,V,MAIN,"(6,7)",T2,triplet,5.116,literature,3,energy_order,no,3.554,+1.562,3.932,+1.184,,paired
+cyclopropenone,cyclopropenone,cyclopropenone__s06,"3A2(n,pi*)",3a2,valence,V,MAIN,"(6,7)",T3,triplet,5.555,literature,3,energy_order,no,5.599,-0.044,5.347,+0.208,,paired
+cyclopropenone,cyclopropenone,cyclopropenone__s02,"1B2(pi,pi*)",1b2,valence,V,MAIN,"(6,7)",S2,pi -> pi*; singlet,5.754,literature,1,character,yes,6.821,-1.067,6.541,-0.787,,paired
+cyclopropenone,cyclopropenone,cyclopropenone__s01,"1A2(n,pi*)",1a2,valence,V,MAIN,"(6,7)",S3,singlet,6.998,literature,1,energy_order,no,5.859,+1.139,5.552,+1.446,,paired
+cyclopropenone,cyclopropenone,cyclopropenone__s07,"3A1(pi,pi*)",3a1,valence,V,MAIN,"(6,7)",T4,triplet,7.221,literature,3,energy_order,no,7.168,+0.053,6.795,+0.426,,paired
+cyclopropenone,cyclopropenone,cyclopropenone__s03,"1A1(pi,pi*)",1a1,valence,V,MAIN,"(6,7)",S4,singlet,7.763,literature,1,energy_order,no,8.807,-1.044,8.276,-0.513,,paired
+diacetylene,diacetylene,,,,,,,,T3,triplet,4.882,literature,3,,,,,,,,DROPPED_no_reference
+diacetylene,diacetylene,,,,,,,,T4,triplet,5.197,literature,3,,,,,,,,DROPPED_no_reference
+diacetylene,diacetylene,,,,,,,,S3,pi -> pi*; singlet,5.570,literature,1,,,,,,,,DROPPED_no_reference
+diacetylene,diacetylene,,,,,,,,S4,singlet,7.361,literature,1,,,,,,,,DROPPED_no_reference
+diacetylene,diacetylene,diacetylene__s02,"3+u(pi,pi*)",3sigmau+,valence,V,MAIN,"(8,8)",T1,pi -> pi*; triplet,4.191,literature,3,character,yes,4.131,+0.060,4.097,+0.094,,paired
+diacetylene,diacetylene,diacetylene__s03,"3u(pi,pi*)",3deltau,valence,V,MAIN,"(8,8)",T2,triplet,4.815,literature,3,energy_order,no,4.821,-0.006,4.782,+0.033,,paired
+diacetylene,diacetylene,diacetylene__s00,"1-u(pi,pi*)",1sigmau-,valence,V,MAIN,"(8,8)",S1,pi -> pi* (1Sigma_u-/1Delta_u manifold); singlet,5.408,literature,1,term,yes,5.387,+0.021,5.328,+0.080,,paired
+diacetylene,diacetylene,diacetylene__s01,"1u(pi,pi*)",1deltau,valence,V,MAIN,"(8,8)",S2,pi -> pi*; singlet,5.515,literature,1,character,yes,5.668,-0.153,5.606,-0.091,,paired
+diazete,diazete,,,,,,,,T1,n_N -> pi*; triplet,1.860,literature,3,,,,,,,,DROPPED_no_reference
+diazete,diazete,,,,,,,,S1,n_N -> pi*; singlet,1.967,literature,1,,,,,,,,DROPPED_no_reference
+diazete,diazete,,,,,,,,T2,pi -> pi*; triplet,2.271,literature,3,,,,,,,,DROPPED_no_reference
+diazete,diazete,,,,,,,,S2,n_N -> pi*; singlet,3.344,literature,1,,,,,,,,DROPPED_no_reference
+diazete,diazete,,,,,,,,T3,triplet,5.574,literature,3,,,,,,,,DROPPED_no_reference
+diazete,diazete,,,,,,,,S3,singlet,5.578,literature,1,,,,,,,,DROPPED_no_reference
+diazete,diazete,,,,,,,,S4,singlet,5.786,literature,1,,,,,,,,DROPPED_no_reference
+diazete,diazete,,,,,,,,T4,triplet,7.794,literature,3,,,,,,,,DROPPED_no_reference
+diazete,,diazete__s00,"1Ag(p,p-p*,p*)",1ag,double,V,MAIN,"(12,12)",,,,,1,,,6.732,,6.605,,,NOT_COMPUTED
+diazomethane_1,diazomethane_1,,,,,,,,T3,triplet,6.877,chemical_intuition,3,,,,,,,,DROPPED_no_reference
+diazomethane_1,diazomethane_1,,,,,,,,T4,triplet,8.161,chemical_intuition,3,,,,,,,,DROPPED_no_reference
+diazomethane_1,diazomethane_1,,,,,,,,S3,singlet,8.886,chemical_intuition,1,,,,,,,,DROPPED_no_reference
+diazomethane_1,diazomethane_1,,,,,,,,S4,singlet,9.210,chemical_intuition,1,,,,,,,,DROPPED_no_reference
+diazomethane_1,,diazomethane__s01,"1B1(pi,3s)",1b1,rydberg,R,MAIN,"(,)",,,,,1,,,5.571,,5.464,,,NOT_COMPUTED
+diazomethane_1,,diazomethane__s05,"3B1(pi,3s)",3b1,rydberg,R,MAIN,"(,)",,,,,3,,,5.415,,5.320,,,NOT_COMPUTED
+diazomethane_1,,diazomethane__s06,"3A1(pi,3p)",3a1,rydberg,R,MAIN,"(,)",,,,,3,,,7.017,,6.997,,,NOT_COMPUTED
+diazomethane_1,diazomethane_1,diazomethane__s03,"3A2(pi,pi*)",3a2,valence,V,MAIN,"(10,9)",T1,pi -> pi* (C-N-N); triplet,2.937,chemical_intuition,3,character,yes,2.882,+0.055,2.809,+0.128,,paired
+diazomethane_1,diazomethane_1,diazomethane__s00,"1A2(pi,pi*)",1a2,valence,V,MAIN,"(10,9)",S1,pi -> pi* (C-N-N); singlet; the ~400 nm band,3.203,chemical_intuition,1,character,yes,3.134,+0.069,3.047,+0.156,,paired
+diazomethane_1,diazomethane_1,diazomethane__s04,"3A1(p,pi*)",3a1,valence,V,MAIN,"(10,9)",T2,triplet,4.183,chemical_intuition,3,energy_order,no,4.116,+0.067,4.022,+0.161,,paired
+diazomethane_1,diazomethane_1,diazomethane__s02,"1A1(p,pi*)",1a1,valence,V,MAIN,"(,)",S2,singlet,6.528,chemical_intuition,1,energy_order,no,6.281,+0.247,5.827,+0.701,,paired
+ethylene,ethylene,,,,,,,,1 3B1u,pi -> pi*; triplet,4.766,literature,3,,,,,,,,DROPPED_no_reference
+ethylene,ethylene,,,,,,,,1 1B1u (V state),pi -> pi*; singlet; ionic,7.438,literature,1,,,,,,,,DROPPED_no_reference
+ethylene,,ethylene__s00,"1Ag(p,p-p*,p*)",1ag,double,V,MAIN,"(4,4)",,,,,1,,,13.262,,12.899,,,NOT_COMPUTED
+ethynyl,ethynyl,,,,,,,,5th doublet,doublet; degenerate pair,7.882,literature,2,,,,,,,,DROPPED_no_reference
+ethynyl,,c2h__s01,"2+(p,p*)",2sigma+,double,V,RAD,"(9,9)",,,,,2,,,7.254,,7.000,,,NOT_COMPUTED
+ethynyl,,c2h__s06,"4-(p,p*)",4sigma-,valence,V,RAD,"(9,9)",,,,,4,,,7.140,,6.853,,,NOT_COMPUTED
+ethynyl,ethynyl,c2h__s00,"2(p,s)",2pi,valence,V,RAD,"(9,9)",A 2Pi,sigma -> pi; doublet; degenerate pair,0.743,literature,2,term,yes,0.714,+0.029,0.709,+0.034,,paired
+ethynyl,ethynyl,c2h__s04,"4+(p,p*)",4sigma+,valence,V,RAD,"(9,9)",1st quartet,quartet,5.178,literature,4,energy_order,no,5.281,-0.103,5.150,+0.028,,paired
+ethynyl,ethynyl,c2h__s05,"4(p,p*)",4delta,valence,V,RAD,"(9,9)",2nd quartet,quartet,6.235,literature,4,energy_order,no,6.251,-0.016,6.119,+0.116,,paired
+ethynyl,ethynyl,c2h__s02,"2-(p,p*)",2sigma-,valence,V,RAD,"(9,9)",3rd doublet,doublet,7.134,literature,2,energy_order,no,7.763,-0.629,7.452,-0.318,,paired
+ethynyl,ethynyl,c2h__s03,"2(p,p*)",2delta,valence,V,RAD,"(9,9)",4th doublet,doublet; degenerate pair,7.882,literature,2,energy_order,no,7.963,-0.081,7.756,+0.126,,paired
+formaldehyde_1,formaldehyde_1,,,,,,,,S4,singlet,11.017,literature,1,,,,,,,,DROPPED_no_reference
+formaldehyde_1,formaldehyde_1,,,,,,,,T1,n_O -> pi*; triplet,3.644,literature,3,,,,,,,,DROPPED_no_reference
+formaldehyde_1,formaldehyde_1,,,,,,,,S1,n_O -> pi*; singlet,4.027,literature,1,,,,,,,,DROPPED_no_reference
+formaldehyde_1,formaldehyde_1,,,,,,,,T2,pi -> pi*; triplet,6.288,literature,3,,,,,,,,DROPPED_no_reference
+formaldehyde_1,formaldehyde_1,,,,,,,,T3,n -> 3s; triplet,7.218,literature,3,,,,,,,,DROPPED_no_reference
+formaldehyde_1,formaldehyde_1,,,,,,,,S2,n -> 3s; singlet,7.281,literature,1,,,,,,,,DROPPED_no_reference
+formaldehyde_1,formaldehyde_1,,,,,,,,T4,triplet,8.565,literature,3,,,,,,,,DROPPED_no_reference
+formaldehyde_1,formaldehyde_1,,,,,,,,S3,singlet,9.305,literature,1,,,,,,,,DROPPED_no_reference
+formaldehyde_1,,formaldehyde__s00,"1A1(n,n-p*,p*)",1a1,double,V,MAIN,"(6,5)",,,,,1,,,10.296,,10.426,,,NOT_COMPUTED
+formamide,formamide,,,,,,,,S4,singlet,10.670,literature,1,,,,,,,,DROPPED_no_reference
+formamide,formamide,,,,,,,,T3,triplet,6.920,literature,3,,,,,,,,DROPPED_no_reference
+formamide,formamide,,,,,,,,T4,triplet,6.928,literature,3,,,,,,,,DROPPED_no_reference
+formamide,formamide,,,,,,,,S3,singlet,7.084,literature,1,,,,,,,,DROPPED_no_reference
+formamide,,formamide__s01,"1A'(n,3s)",1a',rydberg,R,MAIN,"(10,10)",,,,,1,,,6.916,,6.766,,,NOT_COMPUTED
+formamide,,formamide__s01,"1A'(n,3p)",1a',rydberg,M,MAIN,"(10,10)",,,,,1,,,7.571,,7.426,,,NOT_COMPUTED
+formamide,formamide,formamide__s02,"3A''(n,pi*)",3a'',valence,V,MAIN,"(10,8)",T1,amide n_O -> pi*; triplet,5.596,literature,3,class,yes,5.439,+0.157,5.368,+0.228,,paired
+formamide,formamide,formamide__s00,"1A''(n,pi*)",1a'',valence,V,MAIN,"(10,8)",S1,amide n_O -> pi*; singlet,5.880,literature,1,class,yes,5.732,+0.148,5.644,+0.236,,paired
+formamide,formamide,formamide__s03,"3A'(pi,pi*)",3a',valence,V,MAIN,"(8,7)",T2,pi -> pi*; triplet,6.193,literature,3,character,yes,5.978,+0.215,5.806,+0.387,,paired
+formamide,formamide,formamide__s01,"1A'(pi,pi*)",1a',valence,M,MAIN,"(10,10)",S2,pi -> pi*; singlet,7.027,literature,1,character,yes,8.107,-1.080,7.624,-0.597,,paired
+furan,furan,,,,,,,,T3,pi -> pi*; triplet,6.452,literature,3,,,,,,,,DROPPED_no_reference
+furan,furan,,,,,,,,T4,triplet,7.573,literature,3,,,,,,,,DROPPED_no_reference
+furan,furan,,,,,,,,S3,singlet,8.488,literature,1,,,,,,,,DROPPED_no_reference
+furan,furan,,,,,,,,S4,singlet,8.552,literature,1,,,,,,,,DROPPED_no_reference
+furan,,furan__s00,"1A2(pi,3s)",1a2,rydberg,R,MAIN,"(6,7)",,,,,1,,,6.268,,6.097,,,NOT_COMPUTED
+furan,,furan__s03,"1B1(pi,3py)",1b1,rydberg,R,MAIN,"(,)",,,,,1,,,6.720,,6.652,,,NOT_COMPUTED
+furan,,furan__s00,"1A2(pi,3pz)",1a2,rydberg,R,MAIN,"(6,7)",,,,,1,,,6.979,,6.822,,,NOT_COMPUTED
+furan,,furan__s01,"1B2(pi,3px)",1b2,rydberg,R,MAIN,"(,)",,,,,1,,,7.064,,7.247,,,NOT_COMPUTED
+furan,,furan__s06,"3A2(pi,3s)",3a2,rydberg,R,MAIN,"(,)",,,,,3,,,6.088,,6.027,,,NOT_COMPUTED
+furan,,furan__s07,"3B1(pi,3py)",3b1,rydberg,R,MAIN,"(,)",,,,,3,,,6.684,,6.589,,,NOT_COMPUTED
+furan,furan,furan__s04,"3B2(pi,pi*)",3b2,valence,V,MAIN,"(6,5)",T1 (3B2),pi -> pi*; triplet,4.401,literature,3,term,yes,4.432,-0.031,4.210,+0.191,,paired
+furan,furan,furan__s05,"3A1(pi,pi*)",3a1,valence,V,MAIN,"(6,5)",T2 (3A1),pi -> pi*; triplet,5.658,literature,3,term,yes,5.629,+0.029,5.469,+0.189,,paired
+furan,furan,furan__s01,"1B2(pi,pi*)",1b2,valence,V,MAIN,"(,)",S1 (1B2),pi -> pi*; singlet,6.209,literature,1,term,yes,6.431,-0.222,6.346,-0.137,,paired
+furan,furan,furan__s02,"1A1(pi,pi*)",1a1,valence,V,MAIN,"(6,5)",S2 (1A1),pi -> pi*; singlet,6.759,literature,1,term,yes,6.828,-0.069,6.530,+0.229,,paired
+glyoxal,glyoxal,,,,,,,,S4,singlet,7.479,literature,1,,,,,,,,DROPPED_no_reference
+glyoxal,,glyoxal__s02,"1Ag(n2,pi*2)",1ag,double,V,MAIN,"(14,12)",,,,,1,,,5.546,,5.492,,,NOT_COMPUTED
+glyoxal,,glyoxal__s03,"1Bu(n,3px)",1bu,rydberg,R,MAIN,"(,)",,,,,1,,,7.808,,7.720,,,NOT_COMPUTED
+glyoxal,glyoxal,glyoxal__s04,"3Au(n,pi*)",3au,valence,V,MAIN,"(14,12)",T1,n_- -> pi*; triplet,2.540,literature,3,character,yes,2.588,-0.048,2.490,+0.050,,paired
+glyoxal,glyoxal,glyoxal__s00,"1Au(n,pi*)",1au,valence,V,MAIN,"(14,12)",S1,n_- -> pi*; singlet,2.973,literature,1,character,yes,2.994,-0.021,2.877,+0.096,,paired
+glyoxal,glyoxal,glyoxal__s05,"3Bg(n,pi*)",3bg,valence,V,MAIN,"(14,12)",T2,n_+ -> pi*; triplet,4.065,literature,3,character,yes,4.101,-0.036,3.890,+0.175,,paired
+glyoxal,glyoxal,glyoxal__s01,"1Bg(n,pi*)",1bg,valence,V,MAIN,"(,)",S2,n_+ -> pi*; singlet,4.411,literature,1,character,yes,4.377,+0.034,4.245,+0.166,,paired
+glyoxal,glyoxal,glyoxal__s06,"3Bu(pi,pi*)",3bu,valence,V,MAIN,"(14,12)",T3,pi -> pi*; triplet,5.258,literature,3,character,yes,5.210,+0.048,5.153,+0.105,,paired
+glyoxal,glyoxal,glyoxal__s01,"1Bg(n,pi*)",1bg,valence,V,MAIN,"(,)",S3,singlet,5.585,literature,1,energy_order,no,6.800,-1.215,6.577,-0.992,,paired
+glyoxal,glyoxal,glyoxal__s07,"3Ag(pi,pi*)",3ag,valence,V,MAIN,"(14,12)",T4,triplet,6.468,literature,3,energy_order,no,6.407,+0.061,6.297,+0.171,,paired
+hexatriene,hexatriene,,,,,,,,T1,pi -> pi*; triplet,2.821,literature,3,,,,,,,,DROPPED_no_reference
+hexatriene,hexatriene,,,,,,,,T2,pi -> pi*; triplet,4.512,literature,3,,,,,,,,DROPPED_no_reference
+hexatriene,hexatriene,,,,,,,,2 1Ag,covalent pi -> pi*; singlet,4.628,literature,1,,,,,,,,DROPPED_no_reference
+hexatriene,hexatriene,,,,,,,,1 1Bu,ionic pi -> pi*; singlet,5.641,literature,1,,,,,,,,DROPPED_no_reference
+hexatriene,hexatriene,,,,,,,,T3,triplet,5.654,literature,3,,,,,,,,DROPPED_no_reference
+hexatriene,hexatriene,,,,,,,,S3,singlet,6.840,literature,1,,,,,,,,DROPPED_no_reference
+hexatriene,hexatriene,,,,,,,,T4,triplet,7.172,literature,3,,,,,,,,DROPPED_no_reference
+hexatriene,hexatriene,,,,,,,,S4,singlet,9.049,literature,1,,,,,,,,DROPPED_no_reference
+hexatriene,,hexatriene__s00,1Ag(p-p*),1ag,double,,,"(6,6)",,,,,1,,,5.667,,,,,NOT_COMPUTED
+imidazole,imidazole,,,,,,,,T4,triplet,6.699,literature,3,,,,,,,,DROPPED_no_reference
+imidazole,imidazole,,,,,,,,S3,singlet,6.997,literature,1,,,,,,,,DROPPED_no_reference
+imidazole,imidazole,,,,,,,,S4,singlet,7.896,literature,1,,,,,,,,DROPPED_no_reference
+imidazole,,imidazole__s00,"1A''(pi,3s)",1a'',rydberg,R,MAIN,"(8,7)",,,,,1,,,5.925,,5.695,,,NOT_COMPUTED
+imidazole,,imidazole__s01,"1A'(pi,3p)",1a',rydberg,R,MAIN,"(6,9)",,,,,1,,,6.766,,6.391,,,NOT_COMPUTED
+imidazole,,imidazole__s02,"1A''(pi,3p)",1a'',rydberg,R,MAIN,"(8,10)",,,,,1,,,6.797,,6.503,,,NOT_COMPUTED
+imidazole,,imidazole__s02,"1A''(pi,3p)",1a'',rydberg,,,"(8,10)",,,,,1,,,7.171,,,,,NOT_COMPUTED
+imidazole,,imidazole__s02,"1A''(pi,3s)",1a'',rydberg,,,"(8,10)",,,,,1,,,7.253,,,,,NOT_COMPUTED
+imidazole,,imidazole__s03,"1A'(n,3s)",1a',rydberg,R,MAIN,"(8,7)",,,,,1,,,7.197,,7.039,,,NOT_COMPUTED
+imidazole,,imidazole__s05,"3A''(pi,3s)",3a'',rydberg,R,MAIN,"(8,7)",,,,,3,,,5.903,,5.664,,,NOT_COMPUTED
+imidazole,imidazole,imidazole__s04,"3A'(pi,pi*)",3a',valence,V,MAIN,"(6,9)",T1,pi -> pi*; triplet,4.980,literature,3,character,yes,4.879,+0.101,4.736,+0.244,,paired
+imidazole,imidazole,imidazole__s04,"3A'(pi,pi*)",3a',valence,V,MAIN,"(6,9)",T2,triplet,6.081,literature,3,energy_order,no,5.955,+0.126,5.738,+0.343,,paired
+imidazole,imidazole,imidazole__s05,"3A''(n,pi*)",3a'',valence,V,MAIN,"(8,7)",T3,triplet,6.529,literature,3,energy_order,no,6.513,+0.016,6.309,+0.220,,paired
+imidazole,imidazole,imidazole__s01,"1A'(pi,pi*)",1a',valence,V,MAIN,"(6,9)",S1,pi -> pi*; singlet,6.602,literature,1,character,yes,7.060,-0.458,6.844,-0.242,,paired
+imidazole,imidazole,imidazole__s00,"1A''(n,pi*)",1a'',valence,V,MAIN,"(8,7)",S2,singlet,6.959,literature,1,energy_order,no,7.007,-0.048,6.715,+0.244,,paired
+isobutene,isobutene,,,,,,,,S1,pi -> pi*; singlet,6.726,literature,1,,,,,,,,DROPPED_no_reference
+isobutene,,isobutene__s00,"1B1(pi,3s)",1b1,rydberg,R,MAIN,"(4,5)",,,,,1,,,6.664,,6.477,,,NOT_COMPUTED
+isobutene,,isobutene__s01,"1A1(pi,3px)",1a1,rydberg,R,MAIN,"(4,5)",,,,,1,,,7.249,,7.011,,,NOT_COMPUTED
+isobutene,isobutene,isobutene__s02,"3A1(pi,pi*)",3a1,valence,V,MAIN,"(4,4)",T1,pi -> pi*; triplet,4.790,literature,3,character,yes,4.614,+0.176,4.537,+0.253,,paired
+ketene_1,ketene_1,,,,,,,,S4,singlet,11.007,chemical_intuition,1,,,,,,,,DROPPED_no_reference
+ketene_1,ketene_1,,,,,,,,T3,triplet,7.674,chemical_intuition,3,,,,,,,,DROPPED_no_reference
+ketene_1,ketene_1,,,,,,,,S2,singlet,8.098,chemical_intuition,1,,,,,,,,DROPPED_no_reference
+ketene_1,ketene_1,,,,,,,,T4,triplet,8.824,chemical_intuition,3,,,,,,,,DROPPED_no_reference
+ketene_1,ketene_1,,,,,,,,S3,singlet,9.325,chemical_intuition,1,,,,,,,,DROPPED_no_reference
+ketene_1,,ketene__s01,"1B1(pi,3s)",1b1,rydberg,R,MAIN,"(,)",,,,,1,,,6.067,,5.987,,,NOT_COMPUTED
+ketene_1,,ketene__s02,"1A2(p,3p)",1a2,rydberg,R,MAIN,"(,)",,,,,1,,,7.262,,7.203,,,NOT_COMPUTED
+ketene_1,,ketene__s05,"3B1(pi,3s)",3b1,rydberg,R,MAIN,"(,)",,,,,3,,,5.866,,5.794,,,NOT_COMPUTED
+ketene_1,,ketene__s06,"3A2(pi,3p)",3a2,rydberg,R,MAIN,"(,)",,,,,3,,,7.224,,7.163,,,NOT_COMPUTED
+ketene_1,ketene_1,ketene__s03,"3A2(pi,pi*)",3a2,valence,V,MAIN,"(10,9)",T1,pi -> pi* over C-C-O; triplet,3.965,chemical_intuition,3,class,yes,3.850,+0.115,3.765,+0.200,,paired
+ketene_1,ketene_1,ketene__s00,"1A2(pi,pi*)",1a2,valence,V,MAIN,"(10,9)",S1 (1A2),n/pi -> pi*; singlet,4.078,chemical_intuition,1,term,yes,3.968,+0.110,3.860,+0.218,,paired
+ketene_1,ketene_1,ketene__s04,"3A1(p,pi*)",3a1,valence,V,MAIN,"(10,9)",T2,triplet,5.837,chemical_intuition,3,energy_order,no,5.693,+0.144,5.605,+0.232,,paired
+methylenecyclopropene,methylenecyclopropene,,,,,,,,S2,pi -> pi*; singlet,6.563,literature,1,,,,,,,,DROPPED_no_reference
+methylenecyclopropene,methylenecyclopropene,,,,,,,,T3,triplet,7.696,literature,3,,,,,,,,DROPPED_no_reference
+methylenecyclopropene,methylenecyclopropene,,,,,,,,S3,singlet,8.963,literature,1,,,,,,,,DROPPED_no_reference
+methylenecyclopropene,,methylenecyclopropene__s01,"1B1(pi,3s)",1b1,rydberg,R,MAIN,"(,)",,,,,1,,,5.486,,5.440,,,NOT_COMPUTED
+methylenecyclopropene,,methylenecyclopropene__s02,"1A2(pi,3py)",1a2,rydberg,R,MAIN,"(,)",,,,,1,,,6.000,,5.960,,,NOT_COMPUTED
+methylenecyclopropene,,methylenecyclopropene__s03,"1A1(pi,3px)",1a1,rydberg,V,MAIN,"(4,7)",,,,,1,,,6.365,,6.120,,,NOT_COMPUTED
+methylenecyclopropene,methylenecyclopropene,methylenecyclopropene__s04,"3B2(pi,pi*)",3b2,valence,V,MAIN,"(4,4)",T1,pi -> pi*; triplet,3.641,literature,3,character,yes,3.675,-0.034,3.491,+0.150,,paired
+methylenecyclopropene,methylenecyclopropene,methylenecyclopropene__s00,"1B2(pi,pi*)",1b2,valence,V,MAIN,"(4,4)",S1,"pi -> pi*, charge-separating; singlet",4.405,literature,1,character,yes,4.400,+0.005,4.280,+0.125,,paired
+methylenecyclopropene,methylenecyclopropene,methylenecyclopropene__s05,"3A1(pi,pi*)",3a1,valence,V,MAIN,"(4,6)",T2,pi -> pi*; triplet,4.915,literature,3,character,yes,4.888,+0.027,4.732,+0.183,,paired
+naphthalene,naphthalene,,,,,,,,T1 (3B2u),pi -> pi*; triplet,3.378,literature,3,,,,,,,,DROPPED_no_reference
+naphthalene,naphthalene,,,,,,,,"S1 (Lb, 1B3u)",pi -> pi*; singlet; covalent,4.285,literature,1,,,,,,,,DROPPED_no_reference
+naphthalene,naphthalene,,,,,,,,T2,pi -> pi*; triplet,4.307,literature,3,,,,,,,,DROPPED_no_reference
+naphthalene,naphthalene,,,,,,,,"S2 (La, 1B2u)",pi -> pi*; singlet; ionic,4.509,literature,1,,,,,,,,DROPPED_no_reference
+naphthalene,naphthalene,,,,,,,,T3,triplet,4.726,literature,3,,,,,,,,DROPPED_no_reference
+naphthalene,naphthalene,,,,,,,,T4,triplet,4.796,literature,3,,,,,,,,DROPPED_no_reference
+naphthalene,naphthalene,,,,,,,,T5,triplet,5.754,literature,3,,,,,,,,DROPPED_no_reference
+naphthalene,naphthalene,,,,,,,,S3,singlet,6.292,literature,1,,,,,,,,DROPPED_no_reference
+naphthalene,naphthalene,,,,,,,,S4,singlet,6.354,literature,1,,,,,,,,DROPPED_no_reference
+naphthalene,naphthalene,,,,,,,,S5,singlet,6.946,literature,1,,,,,,,,DROPPED_no_reference
+naphthalene,,naphthalene__s00,1Ag(p-p*),1ag,double,V,MAIN,"(10,10)",,,,,1,,,6.958,,6.748,,,NOT_COMPUTED
+nitrosomethane_1,nitrosomethane_1,,,,,,,,S2,singlet,4.796,literature,1,,,,,,,,DROPPED_no_reference
+nitrosomethane_1,nitrosomethane_1,,,,,,,,T3,triplet,6.038,literature,3,,,,,,,,DROPPED_no_reference
+nitrosomethane_1,nitrosomethane_1,,,,,,,,S3,singlet,6.188,literature,1,,,,,,,,DROPPED_no_reference
+nitrosomethane_1,nitrosomethane_1,,,,,,,,T4,triplet,6.667,literature,3,,,,,,,,DROPPED_no_reference
+nitrosomethane_1,nitrosomethane_1,,,,,,,,S4,singlet,6.841,literature,1,,,,,,,,DROPPED_no_reference
+nitrosomethane_1,,,"1A'(n2,pi*2)",1a',double,,,"(,)",,,,,1,,,4.734,,,,,NOT_COMPUTED
+nitrosomethane_1,,nitrosomethane__s03,"1A'(n,3s)",1a',rydberg,R,MAIN,"(8,7)",,,,,1,,,6.377,,6.324,,,NOT_COMPUTED
+nitrosomethane_1,nitrosomethane_1,nitrosomethane__s04,"3A''(n,pi*)",3a'',valence,V,MAIN,"(8,6)",T1,n -> pi* (N=O); triplet,1.032,literature,3,character,yes,1.130,-0.098,1.133,-0.101,,paired
+nitrosomethane_1,nitrosomethane_1,nitrosomethane__s00,"1A''(n,pi*)",1a'',valence,V,MAIN,"(8,6)",S1,n -> pi* (N=O); singlet; the blue colour band,1.954,literature,1,character,yes,1.945,+0.009,1.952,+0.002,,paired
+nitrosomethane_1,nitrosomethane_1,nitrosomethane__s05,"3A'(pi,pi*)",3a',valence,V,MAIN,"(4,4)",T2,triplet,5.830,literature,3,energy_order,no,5.539,+0.291,5.522,+0.308,,paired
+nitrous_acid,nitrous_acid,,,,,,,,T1,n -> pi*; triplet,2.831,literature,3,,,,,,,,DROPPED_no_reference
+nitrous_acid,nitrous_acid,,,,,,,,S1,n -> pi*; singlet,3.581,literature,1,,,,,,,,DROPPED_no_reference
+nitrous_acid,nitrous_acid,,,,,,,,T2,triplet,5.195,literature,3,,,,,,,,DROPPED_no_reference
+nitrous_acid,nitrous_acid,,,,,,,,S2,singlet,6.461,literature,1,,,,,,,,DROPPED_no_reference
+nitrous_acid,nitrous_acid,,,,,,,,T3,triplet,7.708,literature,3,,,,,,,,DROPPED_no_reference
+nitrous_acid,nitrous_acid,,,,,,,,S3,singlet,8.024,literature,1,,,,,,,,DROPPED_no_reference
+nitrous_acid,nitrous_acid,,,,,,,,T4,triplet,8.224,literature,3,,,,,,,,DROPPED_no_reference
+nitrous_acid,nitrous_acid,,,,,,,,S4,singlet,8.313,literature,1,,,,,,,,DROPPED_no_reference
+nitrous_acid,,nitrous_acid__s00,"1A'(n,n-p*,p*)",1a',double,V,MAIN,"(18,13)",,,,,1,,,7.992,,7.969,,,NOT_COMPUTED
+nitrous_acid,,,,,unknown,,,"(18,14)",,,,,,,,8.025,,,,,NOT_COMPUTED
+nitroxyl,nitroxyl,,,,,,,,a 3A'',n -> pi* (N=O); triplet,0.901,literature,3,,,,,,,,DROPPED_no_reference
+nitroxyl,nitroxyl,,,,,,,,A 1A'',n -> pi* (N=O); singlet,1.765,literature,1,,,,,,,,DROPPED_no_reference
+nitroxyl,nitroxyl,,,,,,,,S2,singlet,4.368,literature,1,,,,,,,,DROPPED_no_reference
+nitroxyl,nitroxyl,,,,,,,,T2,triplet,5.621,literature,3,,,,,,,,DROPPED_no_reference
+nitroxyl,nitroxyl,,,,,,,,T3,triplet,6.159,literature,3,,,,,,,,DROPPED_no_reference
+nitroxyl,nitroxyl,,,,,,,,T4,triplet,6.303,literature,3,,,,,,,,DROPPED_no_reference
+nitroxyl,nitroxyl,,,,,,,,S3,singlet,6.611,literature,1,,,,,,,,DROPPED_no_reference
+nitroxyl,nitroxyl,,,,,,,,S4,singlet,6.859,literature,1,,,,,,,,DROPPED_no_reference
+nitroxyl,,nitroxyl__s00,"1A'(n,n-p*,p*)",1a',double,V,MAIN,"(12,9)",,,,,1,,,4.398,,4.333,,,NOT_COMPUTED
+octatetraene,octatetraene,,,,,,,,T1,pi -> pi*; triplet,2.428,literature,3,,,,,,,,DROPPED_no_reference
+octatetraene,octatetraene,,,,,,,,T2,triplet,3.843,literature,3,,,,,,,,DROPPED_no_reference
+octatetraene,octatetraene,,,,,,,,1 1Bu,ionic pi -> pi*; singlet,4.815,literature,1,,,,,,,,DROPPED_no_reference
+octatetraene,octatetraene,,,,,,,,T3,triplet,5.049,literature,3,,,,,,,,DROPPED_no_reference
+octatetraene,octatetraene,,,,,,,,T4,triplet,5.797,literature,3,,,,,,,,DROPPED_no_reference
+octatetraene,octatetraene,,,,,,,,S3,singlet,6.062,literature,1,,,,,,,,DROPPED_no_reference
+octatetraene,octatetraene,,,,,,,,T5,triplet,6.167,literature,3,,,,,,,,DROPPED_no_reference
+octatetraene,octatetraene,,,,,,,,S4,singlet,6.817,literature,1,,,,,,,,DROPPED_no_reference
+octatetraene,octatetraene,,,,,,,,S5,singlet,7.838,literature,1,,,,,,,,DROPPED_no_reference
+octatetraene,octatetraene,octatetraene__s00,1Ag(p-p*),1ag,double,V,MAIN,"(8,8)",2 1Ag,"covalent, dominantly doubly excited; singlet",3.982,literature,1,term,yes,4.814,-0.832,4.680,-0.698,,paired
+oxalyl_fluoride,oxalyl_fluoride,,,,,,,,T1,n -> pi*; triplet,4.257,literature,3,,,,,,,,DROPPED_no_reference
+oxalyl_fluoride,oxalyl_fluoride,,,,,,,,S1,n -> pi*; singlet,4.703,literature,1,,,,,,,,DROPPED_no_reference
+oxalyl_fluoride,oxalyl_fluoride,,,,,,,,T2,triplet,5.823,literature,3,,,,,,,,DROPPED_no_reference
+oxalyl_fluoride,oxalyl_fluoride,,,,,,,,S2,n -> pi*; singlet,6.106,literature,1,,,,,,,,DROPPED_no_reference
+oxalyl_fluoride,oxalyl_fluoride,,,,,,,,T3,triplet,6.168,literature,3,,,,,,,,DROPPED_no_reference
+oxalyl_fluoride,oxalyl_fluoride,,,,,,,,T4,triplet,6.909,literature,3,,,,,,,,DROPPED_no_reference
+oxalyl_fluoride,oxalyl_fluoride,,,,,,,,S3,singlet,9.134,literature,1,,,,,,,,DROPPED_no_reference
+oxalyl_fluoride,oxalyl_fluoride,,,,,,,,S4,singlet,9.152,literature,1,,,,,,,,DROPPED_no_reference
+oxalyl_fluoride,,oxalyl_fluoride__s00,"1Ag(n,n-p*,p*)",1ag,double,V,MAIN,"(14,12)",,,,,1,,,8.958,,8.923,,,NOT_COMPUTED
+propynal,propynal,,,,,,,,T3,triplet,5.330,literature,3,,,,,,,,DROPPED_no_reference
+propynal,propynal,,,,,,,,T4,triplet,6.133,literature,3,,,,,,,,DROPPED_no_reference
+propynal,propynal,,,,,,,,S3,singlet,6.430,literature,1,,,,,,,,DROPPED_no_reference
+propynal,propynal,,,,,,,,S4,singlet,7.674,literature,1,,,,,,,,DROPPED_no_reference
+propynal,propynal,propynal__s01,"3A''(n,pi*)",3a'',valence,V,MAIN,"(8,7)",T1,n_O -> pi*; triplet,3.652,literature,3,character,yes,3.606,+0.046,3.474,+0.178,,paired
+propynal,propynal,propynal__s00,"1A''(n,pi*)",1a'',valence,V,MAIN,"(8,7)",S1,n_O -> pi*; singlet,3.968,literature,1,character,yes,3.983,-0.015,3.808,+0.160,,paired
+propynal,propynal,propynal__s02,"3A'(pi,pi*)",3a',valence,V,MAIN,"(6,6)",T2,pi -> pi*; triplet,4.577,literature,3,character,yes,4.658,-0.081,4.428,+0.149,,paired
+propynal,propynal,propynal__s00,"1A''(pi,pi*)",1a'',valence,V,MAIN,"(8,7)",S2,pi -> pi*; singlet,5.637,literature,1,character,yes,5.577,+0.060,5.513,+0.124,,paired
+pyrazine,,pyrazine__s04,"1Ag(n,3s)",1ag,rydberg,R,MAIN,"(,)",,,,,1,,,6.733,,6.663,,,NOT_COMPUTED
+pyrazine,,pyrazine__s06,"1B1u(pi,pi*)",1b1u,valence,V,MAIN,"(,)",,,,,1,,,6.893,,6.853,,,NOT_COMPUTED
+pyrazine,,pyrazine__s07,"1B1g(pi,3s)",1b1g,rydberg,R,MAIN,"(6,7)",,,,,1,,,7.334,,7.203,,,NOT_COMPUTED
+pyrazine,,pyrazine__s08,"1B2u(n,3py)",1b2u,rydberg,R,MAIN,"(,)",,,,,1,,,7.287,,7.267,,,NOT_COMPUTED
+pyrazine,,pyrazine__s09,"1B1u(n,3pz)",1b1u,rydberg,R,MAIN,"(,)",,,,,1,,,7.489,,7.452,,,NOT_COMPUTED
+pyrazine,,pyrazine__s10,"1Ag(n2,pi*2)",1ag,double,V,MAIN,"(10,8)",,,,,1,,,8.067,,7.904,,,NOT_COMPUTED
+pyrazine,,,"1Ag(pi,pi*)",1ag,valence,,,"(,)",,,,,1,,,9.006,,,,,NOT_COMPUTED
+pyrazine,,pyrazine__s06,"1B1u(pi,pi*)",1b1u,valence,V,MAIN,"(,)",,,,,1,,,8.424,,7.939,,,NOT_COMPUTED
+pyrazine,,pyrazine__s13,"3B1u(pi,pi*)",3b1u,valence,V,MAIN,"(,)",,,,,3,,,5.373,,5.275,,,NOT_COMPUTED
+pyrazine,pyrazine,pyrazine__s12,"3B3u(n,pi*)",3b3u,valence,V,MAIN,"(10,8)",T1,n_- -> pi*; triplet,3.696,literature,3,character,yes,3.606,+0.090,3.592,+0.104,,paired
+pyrazine,pyrazine,pyrazine__s00,"1B3u(n,pi*)",1b3u,valence,V,MAIN,"(10,8)",S1,n_- -> pi*; singlet,4.349,literature,1,character,yes,4.224,+0.125,4.144,+0.205,,paired
+pyrazine,pyrazine,pyrazine__s13,"3B1u(pi,pi*)",3b1u,valence,V,MAIN,"(,)",T2,triplet,4.614,literature,3,energy_order,no,4.578,+0.036,4.355,+0.259,,paired
+pyrazine,pyrazine,pyrazine__s14,"3B2u(pi,pi*)",3b2u,valence,V,MAIN,"(6,6)",T3,pi -> pi*; triplet,4.706,literature,3,character,yes,4.456,+0.250,4.399,+0.307,,paired
+pyrazine,pyrazine,pyrazine__s01,"1Au(n,pi*)",1au,valence,V,MAIN,"(10,8)",S2,n_+ -> pi*; singlet,5.071,literature,1,character,yes,4.816,+0.255,4.970,+0.101,,paired
+pyrazine,pyrazine,pyrazine__s15,"3Au(n,pi*)",3au,valence,V,MAIN,"(10,8)",T4,triplet,5.246,literature,3,energy_order,no,4.798,+0.448,4.926,+0.320,,paired
+pyrazine,pyrazine,pyrazine__s02,"1B2u(pi,pi*)",1b2u,valence,V,MAIN,"(6,6)",S3,pi -> pi*; singlet,5.405,literature,1,character,yes,5.365,+0.040,4.988,+0.417,,paired
+pyrazine,pyrazine,pyrazine__s16,"3B2g(n,pi*)",3b2g,valence,V,MAIN,"(10,8)",T5,triplet,5.448,literature,3,energy_order,no,5.255,+0.193,5.079,+0.369,,paired
+pyrazine,pyrazine,pyrazine__s03,"1B2g(n,pi*)",1b2g,valence,V,MAIN,"(10,8)",S4,singlet,5.890,literature,1,energy_order,no,5.925,-0.035,5.682,+0.208,,paired
+pyrazine,pyrazine,pyrazine__s05,"1B1g(n,pi*)",1b1g,valence,V,MAIN,"(10,8)",S5,singlet,6.909,literature,1,energy_order,no,6.799,+0.110,6.703,+0.206,,paired
+pyridazine,pyridazine,,,,,,,,T5,triplet,5.315,literature,3,,,,,,,,DROPPED_no_reference
+pyridazine,,pyridazine__s04,"1B2(n,3s)",1b2,rydberg,R,MAIN,"(,)",,,,,1,,,6.230,,6.203,,,NOT_COMPUTED
+pyridazine,,pyridazine__s06,"1B2(pi,pi*)",1b2,valence,V,MAIN,"(,)",,,,,1,,,7.268,,6.726,,,NOT_COMPUTED
+pyridazine,pyridazine,pyridazine__s07,"3B1(n,pi*)",3b1,valence,V,MAIN,"(10,8)",T1,n_- -> pi*; triplet,3.148,literature,3,character,yes,3.166,-0.018,3.192,-0.044,,paired
+pyridazine,pyridazine,pyridazine__s00,"1B1(n,pi*)",1b1,valence,V,MAIN,"(10,8)",S1,n_- -> pi*; singlet,3.871,literature,1,character,yes,3.839,+0.032,3.830,+0.041,,paired
+pyridazine,pyridazine,pyridazine__s08,"3A2(n,pi*)",3a2,valence,V,MAIN,"(10,8)",T2,triplet,4.221,literature,3,energy_order,no,4.174,+0.047,4.101,+0.120,,paired
+pyridazine,pyridazine,pyridazine__s01,"1A2(n,pi*)",1a2,valence,V,MAIN,"(10,8)",S2,n_+ -> pi*; singlet,4.524,literature,1,character,yes,4.439,+0.085,4.370,+0.154,,paired
+pyridazine,pyridazine,pyridazine__s09,"3B2(pi,pi*)",3b2,valence,V,MAIN,"(6,6)",T3,pi -> pi*; triplet,4.674,literature,3,character,yes,4.664,+0.010,4.341,+0.333,,paired
+pyridazine,pyridazine,pyridazine__s10,"3A1(pi,pi*)",3a1,valence,V,MAIN,"(6,6)",T4,triplet,5.068,literature,3,energy_order,no,4.972,+0.096,4.822,+0.246,,paired
+pyridazine,pyridazine,pyridazine__s02,"1A1(pi,pi*)",1a1,valence,V,MAIN,"(6,6)",S3,pi -> pi*; singlet,5.610,literature,1,character,yes,5.610,+0.000,5.245,+0.365,,paired
+pyridazine,pyridazine,pyridazine__s03,"1A2(n,pi*)",1a2,valence,V,MAIN,"(10,8)",S4,singlet,5.960,literature,1,energy_order,no,5.946,+0.014,5.715,+0.245,,paired
+pyridazine,pyridazine,pyridazine__s05,"1B1(n,pi*)",1b1,valence,V,MAIN,"(10,8)",S5,singlet,6.842,literature,1,energy_order,no,6.709,+0.133,6.357,+0.485,,paired
+pyridine,,pyridine__s04,"1A1(n,3s)",1a1,rydberg,R,MAIN,"(8,8)",,,,,1,,,7.002,,6.765,,,NOT_COMPUTED
+pyridine,,pyridine__s02,"1A2(pi,3s)",1a2,rydberg,R,MAIN,"(8,8)",,,,,1,,,6.889,,6.811,,,NOT_COMPUTED
+pyridine,,pyridine__s01,"1B2(pi,pi*)",1b2,valence,V,MAIN,"(6,10)",,,,,1,,,7.879,,7.332,,,NOT_COMPUTED
+pyridine,,pyridine__s00,"1B1(pi,3py)",1b1,rydberg,R,MAIN,"(8,8)",,,,,1,,,7.474,,7.388,,,NOT_COMPUTED
+pyridine,,pyridine__s05,"1A1(pi,pi*)",1a1,valence,V,MAIN,"(6,6)",,,,,1,,,7.311,,7.571,,,NOT_COMPUTED
+pyridine,,pyridine__s10,"3A2(n,pi*)",3a2,valence,V,MAIN,"(8,7)",,,,,3,,,5.369,,5.342,,,NOT_COMPUTED
+pyridine,,pyridine__s08,"3B2(pi,pi*)",3b2,valence,V,MAIN,"(6,10)",,,,,3,,,6.370,,6.241,,,NOT_COMPUTED
+pyridine,pyridine,pyridine__s06,"3A1(pi,pi*)",3a1,valence,V,MAIN,"(6,6)",T1,pi -> pi*; triplet,4.610,literature,3,character,yes,4.617,-0.007,4.303,+0.307,,paired
+pyridine,pyridine,pyridine__s07,"3B1(n,pi*)",3b1,valence,V,MAIN,"(8,7)",T2,n_N -> pi*; triplet,4.615,literature,3,character,yes,4.598,+0.017,4.455,+0.160,,paired
+pyridine,pyridine,pyridine__s08,"3B2(pi,pi*)",3b2,valence,V,MAIN,"(6,10)",T3,triplet,5.015,literature,3,energy_order,no,4.910,+0.105,4.785,+0.230,,paired
+pyridine,pyridine,pyridine__s00,"1B1(n,pi*)",1b1,valence,V,MAIN,"(8,8)",S1,n_N -> pi*; singlet,5.185,literature,1,character,yes,5.192,-0.007,4.959,+0.226,,paired
+pyridine,pyridine,pyridine__s09,"3A1(pi,pi*)",3a1,valence,V,MAIN,"(6,6)",T4,triplet,5.213,literature,3,energy_order,no,5.223,-0.010,5.036,+0.177,,paired
+pyridine,pyridine,pyridine__s01,"1B2(pi,pi*)",1b2,valence,V,MAIN,"(6,10)",S2,pi -> pi*; singlet,5.479,literature,1,character,yes,5.342,+0.137,5.133,+0.346,,paired
+pyridine,pyridine,pyridine__s02,"1A2(n,pi*)",1a2,valence,V,MAIN,"(8,8)",S3,n_N -> pi*; singlet,5.548,literature,1,character,yes,5.351,+0.197,5.399,+0.149,,paired
+pyridine,pyridine,pyridine__s03,"1A1(pi,pi*)",1a1,valence,V,MAIN,"(6,6)",S4,singlet,7.518,literature,1,energy_order,no,6.801,+0.717,6.634,+0.884,,paired
+pyrimidine,pyrimidine,,,,,,,,T5,triplet,5.548,literature,3,,,,,,,,DROPPED_no_reference
+pyrimidine,,pyrimidine__s05,"1B2(n,3s)",1b2,rydberg,R,MAIN,"(,)",,,,,1,,,6.832,,6.739,,,NOT_COMPUTED
+pyrimidine,,pyrimidine__s06,"1A1(pi,pi*)",1a1,valence,V,MAIN,"(,)",,,,,1,,,7.252,,6.860,,,NOT_COMPUTED
+pyrimidine,pyrimidine,pyrimidine__s07,"3B1(n,pi*)",3b1,valence,V,MAIN,"(10,8)",T1,n_- -> pi*; triplet,4.231,literature,3,character,yes,4.207,+0.024,4.098,+0.133,,paired
+pyrimidine,pyrimidine,pyrimidine__s00,"1B1(n,pi*)",1b1,valence,V,MAIN,"(10,8)",S1,n_- -> pi*; singlet,4.619,literature,1,character,yes,4.596,+0.023,4.451,+0.168,,paired
+pyrimidine,pyrimidine,pyrimidine__s09,"3A2(n,pi*)",3a2,valence,V,MAIN,"(10,8)",T2,triplet,4.845,literature,3,energy_order,no,4.760,+0.085,4.655,+0.190,,paired
+pyrimidine,pyrimidine,pyrimidine__s08,"3A1(pi,pi*)",3a1,valence,V,MAIN,"(,)",T3,pi -> pi*; triplet,4.859,literature,3,character,yes,4.726,+0.133,4.516,+0.343,,paired
+pyrimidine,pyrimidine,pyrimidine__s01,"1A2(n,pi*)",1a2,valence,V,MAIN,"(10,8)",S2,n_+ -> pi*; singlet,5.053,literature,1,character,yes,4.899,+0.154,4.869,+0.184,,paired
+pyrimidine,pyrimidine,pyrimidine__s10,"3B2(pi,pi*)",3b2,valence,V,MAIN,"(6,6)",T4,triplet,5.223,literature,3,energy_order,no,5.113,+0.110,4.952,+0.271,,paired
+pyrimidine,pyrimidine,pyrimidine__s02,"1B2(pi,pi*)",1b2,valence,V,MAIN,"(,)",S3,pi -> pi*; singlet,5.741,literature,1,character,yes,5.605,+0.136,5.365,+0.376,,paired
+pyrimidine,pyrimidine,pyrimidine__s03,"1A2(n,pi*)",1a2,valence,V,MAIN,"(10,8)",S4,singlet,6.159,literature,1,energy_order,no,6.104,+0.055,5.923,+0.236,,paired
+pyrimidine,pyrimidine,pyrimidine__s04,"1B1(n,pi*)",1b1,valence,V,MAIN,"(10,8)",S5,singlet,6.600,literature,1,energy_order,no,6.490,+0.110,6.251,+0.349,,paired
+pyrrole,pyrrole,,,,,,,,T3,triplet,6.214,literature,3,,,,,,,,DROPPED_no_reference
+pyrrole,pyrrole,,,,,,,,T4,triplet,6.755,literature,3,,,,,,,,DROPPED_no_reference
+pyrrole,pyrrole,,,,,,,,S3,singlet,8.037,literature,1,,,,,,,,DROPPED_no_reference
+pyrrole,pyrrole,,,,,,,,S4,singlet,8.128,literature,1,,,,,,,,DROPPED_no_reference
+pyrrole,,pyrrole__s00,"1A2(pi,3s)",1a2,rydberg,R,MAIN,"(6,6)",,,,,1,,,5.505,,5.252,,,NOT_COMPUTED
+pyrrole,,pyrrole__s01,"1B1(pi,3py)",1b1,rydberg,R,MAIN,"(6,6)",,,,,1,,,6.314,,5.990,,,NOT_COMPUTED
+pyrrole,,pyrrole__s02,"1A2(pi,3pz)",1a2,rydberg,R,MAIN,"(6,7)",,,,,1,,,6.416,,6.027,,,NOT_COMPUTED
+pyrrole,,pyrrole__s03,"1B2(pi,3px)d",1b2,rydberg,R,MAIN,"(6,6)",,,,,1,,,6.709,,6.832,,,NOT_COMPUTED
+pyrrole,,pyrrole__s06,"3A2(pi,3s)",3a2,rydberg,R,MAIN,"(6,6)",,,,,3,,,5.478,,5.210,,,NOT_COMPUTED
+pyrrole,,pyrrole__s08,"3B1(pi,3py)",3b1,rydberg,R,MAIN,"(6,6)",,,,,3,,,6.273,,5.903,,,NOT_COMPUTED
+pyrrole,pyrrole,pyrrole__s05,"3B2(pi,pi*)",3b2,valence,V,MAIN,"(6,5)",T1,pi -> pi*; triplet,4.698,literature,3,character,yes,4.760,-0.062,4.511,+0.187,,paired
+pyrrole,pyrrole,pyrrole__s07,"3A1(pi,pi*)",3a1,valence,V,MAIN,"(6,5)",T2,pi -> pi*; triplet,5.619,literature,3,character,yes,5.600,+0.019,5.453,+0.166,,paired
+pyrrole,pyrrole,pyrrole__s03,"1B2(pi,pi*)d",1b2,valence,V,MAIN,"(6,6)",S1 (1B2),pi -> pi*; singlet,6.507,literature,1,term,yes,6.650,-0.143,6.247,+0.260,,paired
+pyrrole,pyrrole,pyrrole__s04,"1A1(pi,pi*)",1a1,valence,V,MAIN,"(6,5)",S2 (1A1),pi -> pi*; singlet,6.511,literature,1,term,yes,6.584,-0.073,6.276,+0.235,,paired
+streptocyanine-c1,streptocyanine-c1,streptocyanine__s01,"3B2(p,pi*)",3b2,valence,,,"(8,7)",T1,pi -> pi*; triplet,5.500,literature,3,character,yes,5.615,-0.115,,,"reference ambiguous: placeholder only, no numeric value",paired
+streptocyanine-c1,streptocyanine-c1,streptocyanine__s00,"1B2(p,pi*)",1b2,valence,,,"(8,7)",S1,pi -> pi*; singlet; the strong cyanine band,7.170,literature,1,character,yes,7.338,-0.168,,,"reference ambiguous: placeholder only, no numeric value",paired
+streptocyanine-c3,streptocyanine-c3,,,,,,,,T1,pi -> pi*; triplet,3.417,literature,3,,,,,,,,DROPPED_no_reference
+streptocyanine-c3,streptocyanine-c3,,,,,,,,S1,pi -> pi*; singlet; the strong cyanine band,4.957,literature,1,,,,,,,,DROPPED_no_reference
+streptocyanine-c3,streptocyanine-c3,,,,,,,,T2,triplet,5.977,literature,3,,,,,,,,DROPPED_no_reference
+streptocyanine-c3,streptocyanine-c3,,,,,,,,T3,triplet,6.924,literature,3,,,,,,,,DROPPED_no_reference
+streptocyanine-c3,streptocyanine-c3,,,,,,,,S2,singlet,7.069,literature,1,,,,,,,,DROPPED_no_reference
+streptocyanine-c3,streptocyanine-c3,,,,,,,,T4,triplet,7.603,literature,3,,,,,,,,DROPPED_no_reference
+streptocyanine-c3,streptocyanine-c3,,,,,,,,S3,singlet,7.771,literature,1,,,,,,,,DROPPED_no_reference
+streptocyanine-c3,streptocyanine-c3,,,,,,,,S4,singlet,8.831,literature,1,,,,,,,,DROPPED_no_reference
+streptocyanine-c5,streptocyanine-c5,,,,,,,,T1,pi -> pi*; triplet,2.496,literature,3,,,,,,,,DROPPED_no_reference
+streptocyanine-c5,streptocyanine-c5,,,,,,,,S1,pi -> pi*; singlet; the strong cyanine band,3.849,literature,1,,,,,,,,DROPPED_no_reference
+streptocyanine-c5,streptocyanine-c5,,,,,,,,T2,pi -> pi*; triplet,4.723,literature,3,,,,,,,,DROPPED_no_reference
+streptocyanine-c5,streptocyanine-c5,,,,,,,,S2,pi -> pi*; singlet,5.404,literature,1,,,,,,,,DROPPED_no_reference
+streptocyanine-c5,streptocyanine-c5,,,,,,,,T3,triplet,5.593,literature,3,,,,,,,,DROPPED_no_reference
+streptocyanine-c5,streptocyanine-c5,,,,,,,,T4,triplet,6.146,literature,3,,,,,,,,DROPPED_no_reference
+streptocyanine-c5,streptocyanine-c5,,,,,,,,S3,singlet,6.321,literature,1,,,,,,,,DROPPED_no_reference
+streptocyanine-c5,streptocyanine-c5,,,,,,,,S4,singlet,6.923,literature,1,,,,,,,,DROPPED_no_reference
+tetrazine,,tetrazine__s02,"1Ag(n2,pi*2)",1ag,double,V,MAIN,"(14,10)",,,,,1,,,4.688,,4.951,,,NOT_COMPUTED
+tetrazine,,tetrazine__s06,"1Au(n,pi*)",1au,valence,V,MAIN,"(14,10)",,,,,1,,,5.701,,5.511,,,NOT_COMPUTED
+tetrazine,,tetrazine__s07,"1B3g(n2,pi*2)",1b3g,double,V,MAIN,"(14,10)",,,,,1,,,6.200,,6.215,,,NOT_COMPUTED
+tetrazine,,tetrazine__s08,"1B2g(n,pi*)",1b2g,valence,V,MAIN,"(14,10)",,,,,1,,,6.211,,6.051,,,NOT_COMPUTED
+tetrazine,,tetrazine__s09,"1B1g(n,pi*)",1b1g,valence,V,MAIN,"(14,10)",,,,,1,,,6.833,,6.893,,,NOT_COMPUTED
+tetrazine,,tetrazine__s15,"3B2g(n,pi*)",3b2g,valence,V,MAIN,"(14,10)",,,,,3,,,5.304,,5.045,,,NOT_COMPUTED
+tetrazine,,tetrazine__s16,"3Au(n,pi*)",3au,valence,V,MAIN,"(14,10)",,,,,3,,,5.217,,5.117,,,NOT_COMPUTED
+tetrazine,,tetrazine__s17,"3B3g(n2,pi*2)",3b3g,double,V,MAIN,"(14,10)",,,,,3,,,5.570,,5.848,,,NOT_COMPUTED
+tetrazine,,tetrazine__s13,"3B1u(pi,pi*)",3b1u,valence,V,MAIN,"(6,9)",,,,,3,,,5.589,,5.413,,,NOT_COMPUTED
+tetrazine,tetrazine,tetrazine__s10,"3B3u(n,pi*)",3b3u,valence,V,MAIN,"(14,10)",T1,n -> pi*; triplet,1.782,literature,3,character,yes,1.778,+0.004,1.860,-0.078,,paired
+tetrazine,tetrazine,tetrazine__s00,"1B3u(n,pi*)",1b3u,valence,V,MAIN,"(14,10)",S1,n -> pi*; singlet,2.425,literature,1,character,yes,2.402,+0.023,2.462,-0.037,,paired
+tetrazine,tetrazine,tetrazine__s11,"3Au(n,pi*)",3au,valence,V,MAIN,"(14,10)",T2,triplet,3.499,literature,3,energy_order,no,3.410,+0.089,3.443,+0.056,,paired
+tetrazine,tetrazine,tetrazine__s01,"1Au(n,pi*)",1au,valence,V,MAIN,"(14,10)",S2,n -> pi*; singlet,3.731,literature,1,character,yes,3.629,+0.102,3.680,+0.051,,paired
+tetrazine,tetrazine,tetrazine__s12,"3B1g(n,pi*)",3b1g,valence,V,MAIN,"(14,10)",T3,triplet,4.331,literature,3,energy_order,no,4.293,+0.038,4.203,+0.128,,paired
+tetrazine,tetrazine,tetrazine__s14,"3B2u(pi,pi*)",3b2u,valence,V,MAIN,"(6,6)",T4,triplet,4.737,literature,3,energy_order,no,4.608,+0.129,4.520,+0.217,,paired
+tetrazine,tetrazine,tetrazine__s13,"3B1u(pi,pi*)",3b1u,valence,V,MAIN,"(6,9)",T5,triplet,4.853,literature,3,energy_order,no,4.701,+0.152,4.480,+0.373,,paired
+tetrazine,tetrazine,tetrazine__s03,"1B1g(n,pi*)",1b1g,valence,V,MAIN,"(14,10)",S3,singlet,5.095,literature,1,energy_order,no,5.019,+0.076,4.862,+0.233,,paired
+tetrazine,tetrazine,tetrazine__s04,"1B2u(pi,pi*)",1b2u,valence,V,MAIN,"(6,6)",S4,singlet,5.607,literature,1,energy_order,no,5.596,+0.011,5.175,+0.432,,paired
+tetrazine,tetrazine,tetrazine__s05,"1B2g(n,pi*)",1b2g,valence,V,MAIN,"(14,10)",S5,singlet,5.738,literature,1,energy_order,no,5.677,+0.061,5.391,+0.347,,paired
+thioacetone,thioacetone,,,,,,,,T3,triplet,5.498,literature,3,,,,,,,,DROPPED_no_reference
+thioacetone,thioacetone,,,,,,,,T4,triplet,6.030,literature,3,,,,,,,,DROPPED_no_reference
+thioacetone,thioacetone,,,,,,,,S4,singlet,7.414,literature,1,,,,,,,,DROPPED_no_reference
+thioacetone,,thioacetone__s01,"1B2(n,3pz)",1b2,rydberg,R,MAIN,"(6,7)",,,,,1,,,6.595,,6.521,,,NOT_COMPUTED
+thioacetone,,thioacetone__s02,"1A1(n,3py)",1a1,rydberg,R,MAIN,"(6,6)",,,,,1,,,6.565,,6.619,,,NOT_COMPUTED
+thioacetone,thioacetone,thioacetone__s03,"3A2(n,pi*)",3a2,valence,V,MAIN,"(6,5)",T1,n_S -> pi*; triplet,2.385,literature,3,character,yes,2.339,+0.046,2.320,+0.065,,paired
+thioacetone,thioacetone,thioacetone__s00,"1A2(n,pi*)",1a2,valence,V,MAIN,"(6,5)",S1,n_S -> pi*; singlet,2.608,literature,1,character,yes,2.563,+0.045,2.530,+0.078,,paired
+thioacetone,thioacetone,thioacetone__s04,"3A1(pi,pi*)",3a1,valence,V,MAIN,"(4,4)",T2,pi -> pi*; triplet,3.646,literature,3,character,yes,3.483,+0.163,3.453,+0.193,,paired
+thioacetone,thioacetone,thioacetone__s01,"1B2(n,3s)",1b2,rydberg,R,MAIN,"(6,7)",S2,n -> 3s Rydberg; singlet,5.568,literature,1,character,yes,5.689,-0.121,5.566,+0.002,,paired
+thioacetone,thioacetone,thioacetone__s02,"1A1(pi,pi*)",1a1,valence,V,MAIN,"(6,6)",S3,singlet,6.861,literature,1,energy_order,no,6.380,+0.481,5.876,+0.985,,paired
+thiophene,thiophene,,,,,,,,T3,triplet,5.923,literature,3,,,,,,,,DROPPED_no_reference
+thiophene,thiophene,,,,,,,,T4,triplet,6.619,literature,3,,,,,,,,DROPPED_no_reference
+thiophene,thiophene,,,,,,,,S4,singlet,7.605,literature,1,,,,,,,,DROPPED_no_reference
+thiophene,,thiophene__s02,"1A2(pi,3s)",1a2,rydberg,R,MAIN,"(,)",,,,,1,,,6.204,,6.146,,,NOT_COMPUTED
+thiophene,,thiophene__s03,"1B1(pi,3py)",1b1,rydberg,R,MAIN,"(,)",,,,,1,,,6.202,,6.125,,,NOT_COMPUTED
+thiophene,,thiophene__s04,"1A2(pi,3py)",1a2,rydberg,R,MAIN,"(,)",,,,,1,,,6.414,,6.241,,,NOT_COMPUTED
+thiophene,,thiophene__s05,"1B1(pi,3s)",1b1,rydberg,R,MAIN,"(,)",,,,,1,,,6.719,,6.504,,,NOT_COMPUTED
+thiophene,,thiophene__s01,"1B2(pi,3px)",1b2,rydberg,R,MAIN,"(,)",,,,,1,,,7.286,,7.293,,,NOT_COMPUTED
+thiophene,,thiophene__s08,"3B1(pi,3py)",3b1,rydberg,R,MAIN,"(,)",,,,,3,,,5.989,,5.933,,,NOT_COMPUTED
+thiophene,,thiophene__s09,"3A2(pi,3s)",3a2,rydberg,R,MAIN,"(,)",,,,,3,,,6.149,,6.078,,,NOT_COMPUTED
+thiophene,thiophene,thiophene__s06,"3B2(pi,pi*)",3b2,valence,V,MAIN,"(6,5)",T1,pi -> pi*; triplet,4.114,literature,3,character,yes,4.146,-0.032,3.914,+0.200,,paired
+thiophene,thiophene,thiophene__s07,"3A1(pi,pi*)",3a1,valence,V,MAIN,"(6,5)",T2,pi -> pi*; triplet,4.885,literature,3,character,yes,4.877,+0.008,4.761,+0.124,,paired
+thiophene,thiophene,thiophene__s01,"1B2(pi,pi*)",1b2,valence,V,MAIN,"(,)",S1 (1B2),pi -> pi*; singlet,5.775,literature,1,term,yes,6.203,-0.428,5.945,-0.170,,paired
+thiophene,thiophene,thiophene__s00,"1A1(pi,pi*)",1a1,valence,V,MAIN,"(6,5)",S2 (1A1),pi -> pi*; singlet,5.859,literature,1,term,yes,5.921,-0.062,5.622,+0.237,,paired
+thiophene,thiophene,thiophene__s00,"1A1(pi,pi*)",1a1,valence,V,MAIN,"(6,5)",S3,singlet,7.517,literature,1,energy_order,no,7.591,-0.074,7.299,+0.218,,paired
+thiopropynal,thiopropynal,,,,,,,,T2,pi -> pi*; triplet,2.760,literature,3,,,,,,,,DROPPED_no_reference
+thiopropynal,thiopropynal,,,,,,,,T3,triplet,4.456,literature,3,,,,,,,,DROPPED_no_reference
+thiopropynal,thiopropynal,,,,,,,,S2,pi -> pi*; singlet,4.632,literature,1,,,,,,,,DROPPED_no_reference
+thiopropynal,thiopropynal,,,,,,,,T4,triplet,5.198,literature,3,,,,,,,,DROPPED_no_reference
+thiopropynal,thiopropynal,,,,,,,,S3,singlet,5.287,literature,1,,,,,,,,DROPPED_no_reference
+thiopropynal,thiopropynal,thiopropynal__s01,"3A''(n,pi*)",3a'',valence,V,MAIN,"(8,7)",T1,n_S -> pi*; triplet,1.856,literature,3,character,yes,1.821,+0.035,1.798,+0.058,,paired
+thiopropynal,thiopropynal,thiopropynal__s00,"1A''(n,pi*)",1a'',valence,V,MAIN,"(8,7)",S1,n_S -> pi*; singlet,2.077,literature,1,character,yes,2.067,+0.010,2.023,+0.054,,paired
+triazine,triazine,,,,,,,,T2 (3E component 1),n -> pi*; triplet; D3h degenerate pair,4.663,literature,3,,,,,,,,DROPPED_no_reference
+triazine,triazine,,,,,,,,T3 (3E component 2),n -> pi*; triplet; D3h degenerate pair,4.664,literature,3,,,,,,,,DROPPED_no_reference
+triazine,triazine,,,,,,,,S2 (1E component 1),n -> pi*; singlet; D3h degenerate pair,4.953,literature,1,,,,,,,,DROPPED_no_reference
+triazine,triazine,,,,,,,,S3 (1E component 2),n -> pi*; singlet; D3h degenerate pair,4.954,literature,1,,,,,,,,DROPPED_no_reference
+triazine,,triazine__s02,"1A2'(pi,pi*)",1a2',valence,V,MAIN,"(12,9)",,,,,1,,,5.978,,5.736,,,NOT_COMPUTED
+triazine,,triazine__s03,"1A1'(pi,pi*)",1a1',valence,V,MAIN,"(12,9)",,,,,1,,,7.421,,7.229,,,NOT_COMPUTED
+triazine,,triazine__s04,"1E'(n,3s)",1e',rydberg,R,MAIN,"(12,10)",,,,,1,,,7.507,,7.354,,,NOT_COMPUTED
+triazine,,triazine__s05,"1E''(n,pi*)",1e'',valence,V,MAIN,"(12,9)",,,,,1,,,8.069,,7.731,,,NOT_COMPUTED
+triazine,,triazine__s06,"1E'(pi,pi*)",1e',valence,V,MAIN,"(12,9)",,,,,1,,,8.594,,7.906,,,NOT_COMPUTED
+triazine,,triazine__s09,"3A1'(pi,pi*)",3a1',valence,V,MAIN,"(12,9)",,,,,3,,,5.058,,4.841,,,NOT_COMPUTED
+triazine,,triazine__s10,"3E'(pi,pi*)",3e',valence,V,MAIN,"(12,9)",,,,,3,,,5.765,,5.595,,,NOT_COMPUTED
+triazine,,triazine__s11,"3A2'(pi,pi*)",3a2',valence,V,MAIN,"(12,9)",,,,,3,,,6.472,,6.617,,,NOT_COMPUTED
+triazine,triazine,triazine__s07,"3A2""(n,pi*)",3a2'',valence,V,MAIN,"(12,9)",T1,n -> pi*; triplet,4.535,literature,3,character,yes,4.551,-0.016,4.334,+0.201,,paired
+triazine,triazine,triazine__s00,"1A1""(n,pi*)",1a1'',valence,V,MAIN,"(12,9)",S1,n -> pi*; singlet,4.717,literature,1,character,yes,4.707,+0.010,4.737,-0.020,,paired
+triazine,triazine,triazine__s01,"1A2""(n,pi*)",1a2'',valence,V,MAIN,"(12,9)",S4,singlet,4.991,literature,1,energy_order,no,4.942,+0.049,4.749,+0.242,,paired
+triazine,triazine,triazine__s08,"3E''(n,pi*)",3e'',valence,V,MAIN,"(12,9)",T4,triplet,5.197,literature,3,energy_order,no,4.657,+0.540,4.502,+0.695,,paired
+triazine,triazine,triazine__s08,"3A1""(n,pi*)",3a1'',valence,V,MAIN,"(12,9)",T5,triplet,5.838,literature,3,energy_order,no,4.807,+1.031,4.739,+1.099,,paired
+triazine,triazine,triazine__s00,"1E''(n,pi*)",1e'',valence,V,MAIN,"(12,9)",S5,singlet,6.118,literature,1,energy_order,no,4.944,+1.174,4.790,+1.328,,paired
+vinyl,vinyl,,,,,,,,5th doublet,doublet,6.164,literature,2,,,,,,,,DROPPED_no_reference
+vinyl,vinyl,,,,,,,,2nd quartet,quartet,7.379,literature,4,,,,,,,,DROPPED_no_reference
+vinyl,vinyl,,,,,,,,6th doublet,doublet,7.533,literature,2,,,,,,,,DROPPED_no_reference
+vinyl,,vinyl__s02,"22A'(p,p*)b",2a',double,V,RAD,"(11,11)",,,,,2,,,5.700,,5.643,,,NOT_COMPUTED
+vinyl,,vinyl__s03,"32A'(n,3s)",2a',rydberg,R,RAD,"(11,12)",,,,,2,,,6.158,,6.199,,,NOT_COMPUTED
+vinyl,,vinyl__s04,"42A'(n,3p)",2a',rydberg,R,RAD,"(11,14)",,,,,2,,,6.399,,6.777,,,NOT_COMPUTED
+vinyl,,vinyl__s04,"52A'(n,3p)",2a',rydberg,R,RAD,"(11,14)",,,,,2,,,6.674,,7.039,,,NOT_COMPUTED
+vinyl,,vinyl__s05,"32A""(p,3s)",2a'',rydberg,R,RAD,"(11,12)",,,,,2,,,7.580,,7.565,,,NOT_COMPUTED
+vinyl,,vinyl__s06,"42A""(n,3p)",2a'',rydberg,R,RAD,"(11,14)",,,,,2,,,7.518,,7.584,,,NOT_COMPUTED
+vinyl,,vinyl__s08,"12A""(p,3s)",2a'',rydberg,R,RAD,"(11,12)",,,,,2,,,7.319,,7.401,,,NOT_COMPUTED
+vinyl,vinyl,vinyl__s00,"12A""(p,n)",2a'',valence,V,RAD,"(11,11)",A 2A'',pi -> SOMO (in-plane sigma on the terminal C); doublet,3.476,literature,2,term,yes,3.346,+0.130,3.285,+0.191,,paired
+vinyl,vinyl,vinyl__s07,"14A'(p,p*)",4a',valence,V,RAD,"(11,11)",1st quartet,quartet,4.532,literature,4,energy_order,no,4.571,-0.039,4.547,-0.015,,paired
+vinyl,vinyl,vinyl__s01,"22A""(n,p*)",2a'',valence,V,RAD,"(11,11)",3rd doublet,doublet,4.890,literature,2,energy_order,no,4.914,-0.024,4.706,+0.184,,paired
+vinyl,vinyl,vinyl__s04,"62A'(s,n)",2a',valence,V,RAD,"(11,14)",4th doublet,doublet,5.737,literature,2,energy_order,no,7.711,-1.974,7.471,-1.734,,paired

@@ -1,0 +1,634 @@
+mol_id,state_label,ci_character,method,computed_eV,grounding_type,grounded_in,outcome
+acetaldehyde,T1 (3A''),"n -> pi* (n_O, pi*_CO); triplet",SC-NEVPT2,4.008,literature,W2099962686-f;W4404327395-a,converged
+acetaldehyde,S1 (1A''),"n -> pi* (n_O, pi*_CO); singlet",SC-NEVPT2,4.431,literature,W2099962686-f;W4404327395-a,converged
+acetaldehyde,T2,"pi -> pi* (pi_CO, pi*_CO); triplet",SC-NEVPT2,6.416,literature,W2099962686-f;W4404327395-a,converged
+acetaldehyde,T3,n -> 3s Rydberg; triplet,SC-NEVPT2,6.912,literature,W2099962686-f;W4404327395-a,converged
+acetaldehyde,S2,n -> 3s Rydberg; singlet,SC-NEVPT2,7.052,literature,W2099962686-f;W4404327395-a,converged
+acetaldehyde,T4,n -> 3p Rydberg; triplet,SC-NEVPT2,7.640,literature,W2099962686-f;W4404327395-a,converged
+acetaldehyde,S3,n -> 3p Rydberg; singlet,SC-NEVPT2,7.735,literature,W2099962686-f;W4404327395-a,converged
+acetaldehyde,T5,n -> 3p Rydberg; triplet,SC-NEVPT2,7.946,literature,W2099962686-f;W4404327395-a,converged
+acetaldehyde,S4,n -> 3p Rydberg; singlet,SC-NEVPT2,7.955,literature,W2099962686-f;W4404327395-a,converged
+acetaldehyde,S5,n -> 3p Rydberg; singlet,SC-NEVPT2,8.118,literature,W2099962686-f;W4404327395-a,converged
+allyl,1 2B1,pi1 -> pi2 (SOMO); doublet,SC-NEVPT2,3.618,chemical_intuition,,converged
+allyl,2 2A2,pi2 (SOMO) -> pi3*; doublet,SC-NEVPT2,5.266,chemical_intuition,,converged
+allyl,1 4A2,"lowest quartet, pi1 pi2 pi3* all singly occupied",SC-NEVPT2,6.307,chemical_intuition,,converged
+allyl,3 2B1,pi1 -> pi3*; doublet,SC-NEVPT2,8.273,chemical_intuition,,converged
+butadiene,1 3Bu,pi2 -> pi3* (HOMO->LUMO); triplet,SC-NEVPT2,3.498,literature,W4387745042-a,converged
+butadiene,2 3Ag,pi -> pi*; triplet,SC-NEVPT2,5.388,literature,W4387745042-a,converged
+butadiene,2 1Ag,"covalent, dominantly doubly excited (pi2^2 -> pi3*^2); singlet",SC-NEVPT2,5.711,literature,W4387745042-a,converged
+butadiene,1 1Bu,ionic pi2 -> pi3* single excitation (wt 0.92); singlet,SC-NEVPT2,6.834,literature,W4387745042-a,converged
+butadiene,3 1Ag,pi -> pi*; singlet,SC-NEVPT2,7.679,literature,W4387745042-a,converged
+butadiene,3 3Ag,pi -> pi*; triplet,SC-NEVPT2,8.459,literature,W4387745042-a,converged
+carbon_dimer,a 3Pi_u (component 1),valence pi/sigma reorganisation; triplet; degenerate pair,SC-NEVPT2,0.274,literature,W4414536538-a;W4415583672-a,converged
+carbon_dimer,a 3Pi_u (component 2),valence pi/sigma reorganisation; triplet; degenerate pair,SC-NEVPT2,0.274,literature,W4414536538-a;W4415583672-a,converged
+carbon_dimer,b 3Sigma_g-,valence; triplet; non-degenerate,SC-NEVPT2,1.280,literature,W4414536538-a;W4415583672-a,converged
+carbon_dimer,A 1Pi_u (component 1),valence; singlet; degenerate pair,SC-NEVPT2,1.330,literature,W4414536538-a;W4415583672-a,converged
+carbon_dimer,A 1Pi_u (component 2),valence; singlet; degenerate pair,SC-NEVPT2,1.330,literature,W4414536538-a;W4415583672-a,converged
+carbon_dimer,c 3Sigma_u+,valence; triplet; non-degenerate,SC-NEVPT2,1.333,literature,W4414536538-a;W4415583672-a,converged
+carbon_dimer,B 1Delta_g (component 1),valence; singlet; degenerate pair,SC-NEVPT2,2.173,literature,W4414536538-a;W4415583672-a,converged
+carbon_dimer,B 1Delta_g (component 2),valence; singlet; degenerate pair,SC-NEVPT2,2.174,literature,W4414536538-a;W4415583672-a,converged
+carbon_dimer,B' 1Sigma_g+,valence; singlet; non-degenerate,SC-NEVPT2,2.503,literature,W4414536538-a;W4415583672-a,converged
+carbon_dimer,d 3Pi_g (component 1),valence; triplet; degenerate pair,SC-NEVPT2,2.603,literature,W4414536538-a;W4415583672-a,converged
+carbon_dimer,d 3Pi_g (component 2),valence; triplet; degenerate pair,SC-NEVPT2,2.603,literature,W4414536538-a;W4415583672-a,converged
+CH,X 2Pi (component 2),ground term second component; splitting 0.009 eV = numerical,SC-NEVPT2,0.009,literature,W4414536538-a;W4415583672-a,converged
+CH,a 4Sigma-,lowest quartet; sigma -> pi,SC-NEVPT2,0.588,literature,W4414536538-a;W4415583672-a,converged
+CH,A 2Delta (component 1),sigma -> pi; doublet; degenerate pair,SC-NEVPT2,2.935,literature,W4414536538-a;W4415583672-a,converged
+CH,A 2Delta (component 2),sigma -> pi; doublet; degenerate pair,SC-NEVPT2,2.940,literature,W4414536538-a;W4415583672-a,converged
+CH,B 2Sigma-,sigma -> pi; doublet,SC-NEVPT2,3.340,literature,W4414536538-a;W4415583672-a,converged
+CH,C 2Sigma+,doublet,SC-NEVPT2,4.149,literature,W4414536538-a;W4415583672-a,converged
+CH,2nd quartet,quartet,SC-NEVPT2,7.848,literature,W4414536538-a;W4415583672-a,converged
+CH3,3s Rydberg (2A1'),SOMO(C 2pz) -> 3s; doublet,SC-NEVPT2,5.809,literature,W4414536538-a;W4415583672-a,converged
+CH3,3p Rydberg (component 1),SOMO -> 3p; doublet; degenerate pair,SC-NEVPT2,7.006,literature,W4414536538-a;W4415583672-a,converged
+CH3,3p Rydberg (component 2),SOMO -> 3p; doublet; degenerate pair,SC-NEVPT2,7.008,literature,W4414536538-a;W4415583672-a,converged
+CH3,3p Rydberg (component 3),SOMO -> 3p; doublet; degenerate pair,SC-NEVPT2,7.096,literature,W4414536538-a;W4415583672-a,converged
+CH3,3p Rydberg (component 4),SOMO -> 3p; doublet; degenerate pair,SC-NEVPT2,7.097,literature,W4414536538-a;W4415583672-a,converged
+beryllium,3P (component 1),2s -> 2p; triplet; 3-fold degenerate,SC-NEVPT2,2.741,literature,W2983740210-b,converged
+beryllium,3P (component 2),2s -> 2p; triplet; 3-fold degenerate,SC-NEVPT2,2.741,literature,W2983740210-b,converged
+beryllium,3P (component 3),2s -> 2p; triplet; 3-fold degenerate,SC-NEVPT2,2.741,literature,W2983740210-b,converged
+beryllium,1P (component 1),2s -> 2p; singlet; 3-fold degenerate,SC-NEVPT2,5.430,literature,W2983740210-b,converged
+beryllium,1P (component 2),2s -> 2p; singlet; 3-fold degenerate,SC-NEVPT2,5.430,literature,W2983740210-b,converged
+beryllium,1P (component 3),2s -> 2p; singlet; 3-fold degenerate,SC-NEVPT2,5.430,literature,W2983740210-b,converged
+beryllium,3S,2s -> 3s; triplet,SC-NEVPT2,6.432,literature,W2983740210-b,converged
+beryllium,1S,2s -> 3s; singlet,SC-NEVPT2,6.774,literature,W2983740210-b,converged
+BeH,A 2Pi (component 1),sigma(BeH) -> Be 2p_pi; doublet; degenerate pair,SC-NEVPT2,2.342,literature,W4414536538-b;W4414536538-a,converged
+BeH,A 2Pi (component 2),sigma(BeH) -> Be 2p_pi; doublet; degenerate pair,SC-NEVPT2,2.342,literature,W4414536538-b;W4414536538-a,converged
+BeH,3rd doublet,valence; doublet,SC-NEVPT2,5.361,literature,W4414536538-b;W4414536538-a,converged
+BeH,4th doublet,valence; doublet,SC-NEVPT2,5.798,literature,W4414536538-b;W4414536538-a,converged
+BeF,A 2Pi (component 1),doublet; degenerate pair,SC-NEVPT2,4.302,literature,W4414536538-b;W4414536538-a,converged
+BeF,A 2Pi (component 2),doublet; degenerate pair,SC-NEVPT2,4.302,literature,W4414536538-b;W4414536538-a,converged
+BeF,B 2Sigma+,doublet,SC-NEVPT2,6.377,literature,W4414536538-b;W4414536538-a,converged
+BeF,2nd 2Pi (component 1),doublet; degenerate pair,SC-NEVPT2,8.323,literature,W4414536538-b;W4414536538-a,converged
+BeF,2nd 2Pi (component 2),doublet; degenerate pair,SC-NEVPT2,8.323,literature,W4414536538-b;W4414536538-a,converged
+BH2,A 2B1,in-plane sp SOMO -> out-of-plane B 2p (Renner-Teller partner); doublet,SC-NEVPT2,1.180,literature,W1967159255-a,converged
+BH2,3rd doublet,valence; doublet,SC-NEVPT2,5.649,literature,W1967159255-a,converged
+BH2,4th doublet,valence; doublet,SC-NEVPT2,6.499,literature,W1967159255-a,converged
+acrolein,T1 (3A''),n_O -> pi*; triplet,SC-NEVPT2,3.619,literature,W4387745042-a,converged
+acrolein,S1 (1A''),n_O -> pi*; singlet,SC-NEVPT2,3.883,literature,W4387745042-a,converged
+acrolein,T2 (3A'),pi -> pi*; triplet,SC-NEVPT2,4.122,literature,W4387745042-a,converged
+acrolein,S2 (1A'),pi -> pi*; singlet,SC-NEVPT2,6.161,literature,W4387745042-a,converged
+acrolein,T3,pi/n -> pi*; triplet,SC-NEVPT2,6.378,literature,W4387745042-a,converged
+acrolein,T4,pi/n -> pi*; triplet,SC-NEVPT2,7.118,literature,W4387745042-a,converged
+acrolein,S3,pi/n -> pi*; singlet,SC-NEVPT2,7.227,literature,W4387745042-a,converged
+acrolein,S4,pi/n -> pi*; singlet,SC-NEVPT2,8.252,literature,W4387745042-a,converged
+borole,T1,pi -> p(B) / pi*; triplet,SC-NEVPT2,1.724,literature,W2099962686-b,converged
+borole,S1,pi -> p(B); singlet,SC-NEVPT2,2.621,literature,W2099962686-b,converged
+borole,T2,pi -> pi*; triplet,SC-NEVPT2,4.480,literature,W2099962686-b,converged
+borole,S2,pi -> pi*; singlet,SC-NEVPT2,4.848,literature,W2099962686-b,converged
+borole,S3,pi -> pi*; singlet,SC-NEVPT2,6.463,literature,W2099962686-b,converged
+borole,T3,pi -> pi*; triplet,SC-NEVPT2,6.713,literature,W2099962686-b,converged
+AlCH2,1 2A,in-plane/out-of-plane reorganisation of the unpaired electron on the weak Al=C pi bond,SC-NEVPT2,0.923,literature,W3211972474-a,converged
+AlCH2,2 2A,Al sp / Al-C pi excitation; doublet,SC-NEVPT2,2.315,literature,W3211972474-a,converged
+AlCH2,3 2A,Al-C pi -> pi*; doublet,SC-NEVPT2,3.619,literature,W3211972474-a,converged
+AlCH2,4 2A,doublet,SC-NEVPT2,3.641,literature,W3211972474-a,converged
+CN,A 2Pi (component 1),sigma -> pi*; doublet; degenerate pair,SC-NEVPT2,1.333,literature,W4414536538-a;W4415583672-a,converged
+CN,A 2Pi (component 2),sigma -> pi*; doublet; degenerate pair,SC-NEVPT2,1.333,literature,W4414536538-a;W4415583672-a,converged
+CN,B 2Sigma+,sigma -> sigma; doublet,SC-NEVPT2,3.227,literature,W4414536538-a;W4415583672-a,converged
+CN,2nd 2Pi (component 1),doublet; degenerate pair,SC-NEVPT2,8.072,literature,W4414536538-a;W4415583672-a,converged
+CN,2nd 2Pi (component 2),doublet; degenerate pair,SC-NEVPT2,8.072,literature,W4414536538-a;W4415583672-a,converged
+CO+,A 2Pi (component 1),pi -> sigma(SOMO); doublet; degenerate pair,SC-NEVPT2,3.176,literature,W4414536538-a;W4415583672-a,converged
+CO+,A 2Pi (component 2),pi -> sigma(SOMO); doublet; degenerate pair,SC-NEVPT2,3.176,literature,W4414536538-a;W4415583672-a,converged
+CO+,B 2Sigma+,doublet,SC-NEVPT2,5.749,literature,W4414536538-a;W4415583672-a,converged
+CO+,2nd 2Pi (component 1),doublet; degenerate pair,SC-NEVPT2,9.305,literature,W4414536538-a;W4415583672-a,converged
+CO+,2nd 2Pi (component 2),doublet; degenerate pair,SC-NEVPT2,9.305,literature,W4414536538-a;W4415583672-a,converged
+ClO2,1st excited doublet,"O lone-pair manifold; C2v, NOT a degenerate pair despite 34 meV spacing",SC-NEVPT2,2.958,literature,W4414536538-a;W4415583672-a,converged
+ClO2,2nd excited doublet,O lone-pair manifold; doublet,SC-NEVPT2,2.992,literature,W4414536538-a;W4415583672-a,converged
+ClO2,3rd excited doublet,doublet,SC-NEVPT2,3.358,literature,W4414536538-a;W4415583672-a,converged
+ClO2,4th excited doublet,doublet,SC-NEVPT2,4.908,literature,W4414536538-a;W4415583672-a,converged
+ClO2,5th excited doublet,doublet,SC-NEVPT2,5.718,literature,W4414536538-a;W4415583672-a,converged
+CH2O+,1st excited doublet,hole moves between O in-plane lone pair and the pi system; doublet,SC-NEVPT2,3.855,literature,W4414536538-a;W4415583672-a,converged
+CH2O+,2nd excited doublet,doublet,SC-NEVPT2,5.271,literature,W4414536538-a;W4415583672-a,converged
+CH2O+,3rd excited doublet,doublet,SC-NEVPT2,5.889,literature,W4414536538-a;W4415583672-a,converged
+CH2O+,4th excited doublet,doublet,SC-NEVPT2,6.474,literature,W4414536538-a;W4415583672-a,converged
+CH2N,1st excited doublet,"n(N in-plane, SOMO) / CN pi manifold; doublet",SC-NEVPT2,4.068,literature,W4414536538-a;W4415583672-a,converged
+CH2N,2nd excited doublet,doublet,SC-NEVPT2,4.442,literature,W4414536538-a;W4415583672-a,converged
+CH2N,3rd excited doublet,doublet,SC-NEVPT2,4.776,literature,W4414536538-a;W4415583672-a,converged
+CH2N,4th excited doublet,doublet,SC-NEVPT2,6.449,literature,W4414536538-a;W4415583672-a,converged
+cyclopentadiene,T1,pi -> pi*; triplet,SC-NEVPT2,3.434,literature,W4387745042-a,converged
+cyclopentadiene,"S1 (1B2, ionic)",pi2 -> pi3* single excitation (wt 0.95); singlet; NOTE -2.69 eV NEVPT2 correction,SC-NEVPT2,4.869,literature,W4387745042-a,converged
+cyclopentadiene,T2,pi -> pi*; triplet,SC-NEVPT2,5.339,literature,W4387745042-a,converged
+cyclopentadiene,"S2 (2A1, covalent)","pi -> pi*, dominantly doubly excited; singlet",SC-NEVPT2,6.806,literature,W4387745042-a,converged
+cyclopentadiene,S3,pi -> pi*; singlet,SC-NEVPT2,8.299,literature,W4387745042-a,converged
+cyclopentadiene,T3,pi -> pi*; triplet,SC-NEVPT2,8.462,literature,W4387745042-a,converged
+Criegee_intermediate,T1,n_O -> pi*; triplet,SC-NEVPT2,1.879,chemical_intuition,,converged
+Criegee_intermediate,T2,pi -> pi*; triplet,SC-NEVPT2,2.330,chemical_intuition,,converged
+Criegee_intermediate,S1 (A 1A''),"n_O(terminal, in-plane) -> pi*; singlet; dark",SC-NEVPT2,2.395,chemical_intuition,,converged
+Criegee_intermediate,S2 (B 1A'),"pi -> pi* over the C-O-O 1,3-dipole; singlet; strong",SC-NEVPT2,3.776,chemical_intuition,,converged
+Criegee_intermediate,T3,triplet,SC-NEVPT2,5.824,chemical_intuition,,converged
+Criegee_intermediate,T4,triplet,SC-NEVPT2,6.416,chemical_intuition,,converged
+Criegee_intermediate,S3,singlet,SC-NEVPT2,7.282,chemical_intuition,,converged
+Criegee_intermediate,S4,singlet,SC-NEVPT2,7.511,chemical_intuition,,converged
+cyanoformaldehyde,T1,n_O -> pi*; triplet,SC-NEVPT2,3.634,literature,W4387745042-a,converged
+cyanoformaldehyde,S1,n_O -> pi*; singlet,SC-NEVPT2,3.988,literature,W4387745042-a,converged
+cyanoformaldehyde,T2,pi -> pi*; triplet,SC-NEVPT2,5.196,literature,W4387745042-a,converged
+cyanoformaldehyde,T3,triplet,SC-NEVPT2,6.167,literature,W4387745042-a,converged
+cyanoformaldehyde,S2,pi -> pi*; singlet,SC-NEVPT2,6.536,literature,W4387745042-a,converged
+cyanoformaldehyde,T4,triplet,SC-NEVPT2,6.544,literature,W4387745042-a,converged
+cyanoformaldehyde,S3,singlet,SC-NEVPT2,7.288,literature,W4387745042-a,converged
+cyanoformaldehyde,S4,singlet,SC-NEVPT2,7.424,literature,W4387745042-a,converged
+benzene,3B1u,e1g->e2u pi->pi*; triplet,SC-NEVPT2,4.435,literature,W2099962686-a;W2036873101-d,converged
+benzene,3E1u (component 1),e1g->e2u; triplet; degenerate pair,SC-NEVPT2,5.012,literature,W2099962686-a;W2036873101-d,converged
+benzene,3E1u (component 2),e1g->e2u; triplet; degenerate pair,SC-NEVPT2,5.013,literature,W2099962686-a;W2036873101-d,converged
+benzene,3B2u,e1g->e2u; triplet,SC-NEVPT2,5.258,literature,W2099962686-a;W2036873101-d,converged
+benzene,1B2u,"e1g->e2u; singlet (covalent, Lb-like)",SC-NEVPT2,5.332,literature,W2099962686-a;W2036873101-d,converged
+benzene,1B1u,e1g->e2u; singlet,SC-NEVPT2,6.028,literature,W2099962686-a;W2036873101-d,converged
+benzene,1E1u (component 1),e1g->e2u; singlet; ionic; degenerate pair,SC-NEVPT2,6.875,literature,W2099962686-a;W2036873101-d,converged
+benzene,1E1u (component 2),e1g->e2u; singlet; ionic; degenerate pair,SC-NEVPT2,6.877,literature,W2099962686-a;W2036873101-d,converged
+benzene,higher triplet (component 1),a2u/b2g involvement; triplet; degenerate pair,SC-NEVPT2,7.772,literature,W2099962686-a;W2036873101-d,converged
+benzene,higher triplet (component 2),a2u/b2g involvement; triplet; degenerate pair,SC-NEVPT2,7.774,literature,W2099962686-a;W2036873101-d,converged
+benzene,higher singlet (component 1),singlet; degenerate pair,SC-NEVPT2,8.529,literature,W2099962686-a;W2036873101-d,converged
+benzene,higher singlet (component 2),singlet; degenerate pair,SC-NEVPT2,8.535,literature,W2099962686-a;W2036873101-d,converged
+acetone,T1,n_O -> pi*; triplet,SC-NEVPT2,4.237,literature,W2099962686-f;W4404327395-a,converged
+acetone,S1,n_O -> pi*; singlet,SC-NEVPT2,4.642,literature,W2099962686-f;W4404327395-a,converged
+acetone,T2,pi -> pi* / n -> 3s; triplet,SC-NEVPT2,6.567,literature,W2099962686-f;W4404327395-a,converged
+acetone,T3,n -> 3s; triplet,SC-NEVPT2,6.604,literature,W2099962686-f;W4404327395-a,converged
+acetone,S2,n -> 3s; singlet,SC-NEVPT2,6.645,literature,W2099962686-f;W4404327395-a,converged
+acetone,T4,n -> 3p; triplet,SC-NEVPT2,7.642,literature,W2099962686-f;W4404327395-a,converged
+acetone,T5,n -> 3p; triplet,SC-NEVPT2,7.660,literature,W2099962686-f;W4404327395-a,converged
+acetone,S3,n -> 3p; singlet,SC-NEVPT2,7.660,literature,W2099962686-f;W4404327395-a,converged
+acetone,S4,n -> 3p; singlet,SC-NEVPT2,7.716,literature,W2099962686-f;W4404327395-a,converged
+acetone,S5,n -> 3p; singlet,SC-NEVPT2,7.797,literature,W2099962686-f;W4404327395-a,converged
+cyclobutadiene,T1,pi -> pi* across the antiaromatic non-bonding pair; triplet,SC-NEVPT2,1.385,literature,W2099962686-b,converged
+cyclobutadiene,S1,open-shell pi -> pi*; singlet,SC-NEVPT2,2.302,literature,W2099962686-b,converged
+cyclobutadiene,S2,pi -> pi*; singlet,SC-NEVPT2,4.134,literature,W2099962686-b,converged
+cyclobutadiene,T2,pi -> pi*; triplet,SC-NEVPT2,4.768,literature,W2099962686-b,converged
+cyclobutadiene,S3,pi -> pi*; singlet,SC-NEVPT2,6.038,literature,W2099962686-b,converged
+cyclobutadiene,T3,pi -> pi*; triplet,SC-NEVPT2,6.714,literature,W2099962686-b,converged
+cyclopentadienone,T1,pi -> pi*; triplet,SC-NEVPT2,2.368,literature,W4387745042-a,converged
+cyclopentadienone,T2,n_O -> pi*; triplet,SC-NEVPT2,2.830,literature,W4387745042-a,converged
+cyclopentadienone,S1,n_O -> pi*; singlet,SC-NEVPT2,3.109,literature,W4387745042-a,converged
+cyclopentadienone,S2,pi -> pi*; singlet,SC-NEVPT2,3.620,literature,W4387745042-a,converged
+cyclopentadienone,T3,triplet,SC-NEVPT2,4.323,literature,W4387745042-a,converged
+cyclopentadienone,T4,triplet,SC-NEVPT2,4.928,literature,W4387745042-a,converged
+cyclopentadienone,S3,singlet,SC-NEVPT2,5.003,literature,W4387745042-a,converged
+cyclopentadienone,S4,singlet,SC-NEVPT2,6.083,literature,W4387745042-a,converged
+cyclopropenone,T1,pi/n -> pi*; triplet,SC-NEVPT2,4.337,literature,W4387745042-a,converged
+cyclopropenone,S1,n_O -> pi*; singlet,SC-NEVPT2,4.540,literature,W4387745042-a,converged
+cyclopropenone,T2,triplet,SC-NEVPT2,5.116,literature,W4387745042-a,converged
+cyclopropenone,T3,triplet,SC-NEVPT2,5.555,literature,W4387745042-a,converged
+cyclopropenone,S2,pi -> pi*; singlet,SC-NEVPT2,5.754,literature,W4387745042-a,converged
+cyclopropenone,S3,singlet,SC-NEVPT2,6.998,literature,W4387745042-a,converged
+cyclopropenone,T4,triplet,SC-NEVPT2,7.221,literature,W4387745042-a,converged
+cyclopropenone,S4,singlet,SC-NEVPT2,7.763,literature,W4387745042-a,converged
+cyclopropenethione,T1,pi/n_S -> pi*; triplet,SC-NEVPT2,3.392,literature,W4387745042-a,converged
+cyclopropenethione,T2,triplet,SC-NEVPT2,3.477,literature,W4387745042-a,converged
+cyclopropenethione,S1,n_S -> pi*; singlet,SC-NEVPT2,3.519,literature,W4387745042-a,converged
+cyclopropenethione,S2,singlet,SC-NEVPT2,3.552,literature,W4387745042-a,converged
+cyclopropenethione,T3,triplet; near-degenerate ring-pi pair,SC-NEVPT2,4.154,literature,W4387745042-a,converged
+cyclopropenethione,T4,triplet; near-degenerate ring-pi pair,SC-NEVPT2,4.155,literature,W4387745042-a,converged
+cyclopropenethione,S3,singlet,SC-NEVPT2,4.813,literature,W4387745042-a,converged
+cyclopropenethione,S4,singlet,SC-NEVPT2,5.437,literature,W4387745042-a,converged
+cyclopropene,T1,pi -> pi*; triplet,SC-NEVPT2,4.770,literature,W2099962686-d,converged
+cyclopropene,S1,"pi -> pi* (config 2110, wt 1.00); singlet",SC-NEVPT2,6.287,literature,W2099962686-d,converged
+cyclopropene,T2,triplet,SC-NEVPT2,6.474,literature,W2099962686-d,converged
+cyclopropene,S2,sigma -> pi*; singlet,SC-NEVPT2,6.717,literature,W2099962686-d,converged
+cyclopropene,T3,triplet,SC-NEVPT2,7.580,literature,W2099962686-d,converged
+cyclopropene,S3,pi -> sigma*; singlet,SC-NEVPT2,7.636,literature,W2099962686-d,converged
+cyclopropene,T4,triplet,SC-NEVPT2,8.450,literature,W2099962686-d,converged
+cyclopropene,S4,singlet,SC-NEVPT2,8.562,literature,W2099962686-d,converged
+cyclopropene,S5,sigma/pi doubly excited; singlet,SC-NEVPT2,12.028,literature,W2099962686-d,converged
+diazete,T1,n_N -> pi*; triplet,SC-NEVPT2,1.860,literature,W2099962686-b;W4387745042-a,converged
+diazete,S1,n_N -> pi*; singlet,SC-NEVPT2,1.967,literature,W2099962686-b;W4387745042-a,converged
+diazete,T2,pi -> pi*; triplet,SC-NEVPT2,2.271,literature,W2099962686-b;W4387745042-a,converged
+diazete,S2,n_N -> pi*; singlet,SC-NEVPT2,3.344,literature,W2099962686-b;W4387745042-a,converged
+diazete,T3,triplet,SC-NEVPT2,5.574,literature,W2099962686-b;W4387745042-a,converged
+diazete,S3,singlet,SC-NEVPT2,5.578,literature,W2099962686-b;W4387745042-a,converged
+diazete,S4,singlet,SC-NEVPT2,5.786,literature,W2099962686-b;W4387745042-a,converged
+diazete,T4,triplet,SC-NEVPT2,7.794,literature,W2099962686-b;W4387745042-a,converged
+diazomethane_1,T1,pi -> pi* (C-N-N); triplet,SC-NEVPT2,2.937,chemical_intuition,,converged
+diazomethane_1,S1,pi -> pi* (C-N-N); singlet; the ~400 nm band,SC-NEVPT2,3.203,chemical_intuition,,converged
+diazomethane_1,T2,triplet,SC-NEVPT2,4.183,chemical_intuition,,converged
+diazomethane_1,S2,singlet,SC-NEVPT2,6.528,chemical_intuition,,converged
+diazomethane_1,T3,triplet,SC-NEVPT2,6.877,chemical_intuition,,converged
+diazomethane_1,T4,triplet,SC-NEVPT2,8.161,chemical_intuition,,converged
+diazomethane_1,S3,singlet,SC-NEVPT2,8.886,chemical_intuition,,converged
+diazomethane_1,S4,singlet,SC-NEVPT2,9.210,chemical_intuition,,converged
+formaldehyde_1,T1,n_O -> pi*; triplet,SC-NEVPT2,3.644,literature,W2099962686-f;W4404327395-a,converged
+formaldehyde_1,S1,n_O -> pi*; singlet,SC-NEVPT2,4.027,literature,W2099962686-f;W4404327395-a,converged
+formaldehyde_1,T2,pi -> pi*; triplet,SC-NEVPT2,6.288,literature,W2099962686-f;W4404327395-a,converged
+formaldehyde_1,T3,n -> 3s; triplet,SC-NEVPT2,7.218,literature,W2099962686-f;W4404327395-a,converged
+formaldehyde_1,S2,n -> 3s; singlet,SC-NEVPT2,7.281,literature,W2099962686-f;W4404327395-a,converged
+formaldehyde_1,T4,triplet,SC-NEVPT2,8.565,literature,W2099962686-f;W4404327395-a,converged
+formaldehyde_1,S3,singlet,SC-NEVPT2,9.305,literature,W2099962686-f;W4404327395-a,converged
+formaldehyde_1,S4,singlet,SC-NEVPT2,11.017,literature,W2099962686-f;W4404327395-a,converged
+formamide,T1,amide n_O -> pi*; triplet,SC-NEVPT2,5.596,literature,W4387745042-a,converged
+formamide,S1,amide n_O -> pi*; singlet,SC-NEVPT2,5.880,literature,W4387745042-a,converged
+formamide,T2,pi -> pi*; triplet,SC-NEVPT2,6.193,literature,W4387745042-a,converged
+formamide,T3,triplet,SC-NEVPT2,6.920,literature,W4387745042-a,converged
+formamide,T4,triplet,SC-NEVPT2,6.928,literature,W4387745042-a,converged
+formamide,S2,pi -> pi*; singlet,SC-NEVPT2,7.027,literature,W4387745042-a,converged
+formamide,S3,singlet,SC-NEVPT2,7.084,literature,W4387745042-a,converged
+formamide,S4,singlet,SC-NEVPT2,10.670,literature,W4387745042-a,converged
+glyoxal,T1,n_- -> pi*; triplet,SC-NEVPT2,2.540,literature,W4387745042-a,converged
+glyoxal,S1,n_- -> pi*; singlet,SC-NEVPT2,2.973,literature,W4387745042-a,converged
+glyoxal,T2,n_+ -> pi*; triplet,SC-NEVPT2,4.065,literature,W4387745042-a,converged
+glyoxal,S2,n_+ -> pi*; singlet,SC-NEVPT2,4.411,literature,W4387745042-a,converged
+glyoxal,T3,pi -> pi*; triplet,SC-NEVPT2,5.258,literature,W4387745042-a,converged
+glyoxal,S3,singlet,SC-NEVPT2,5.585,literature,W4387745042-a,converged
+glyoxal,T4,triplet,SC-NEVPT2,6.468,literature,W4387745042-a,converged
+glyoxal,S4,singlet,SC-NEVPT2,7.479,literature,W4387745042-a,converged
+BO2,X 2Pi_g (component 2),ground term second component; splitting 0.000000 eV,SC-NEVPT2,0.000,literature,W4414536538-a,converged
+BO2,A 2Pi_u (component 1),pi -> pi; doublet; degenerate pair,SC-NEVPT2,2.349,literature,W4414536538-a,converged
+BO2,A 2Pi_u (component 2),pi -> pi; doublet; degenerate pair,SC-NEVPT2,2.349,literature,W4414536538-a,converged
+BO2,B 2Sigma_u+,doublet,SC-NEVPT2,3.069,literature,W4414536538-a,converged
+BO2,4th doublet,doublet,SC-NEVPT2,3.895,literature,W4414536538-a,converged
+CNO,X 2Pi (component 2),ground term second component; splitting 0.000019 eV,SC-NEVPT2,0.000,literature,W4414536538-a;W4415583672-a,converged
+CNO,A 2Sigma+,doublet,SC-NEVPT2,1.669,literature,W4414536538-a;W4415583672-a,converged
+CNO,2Pi (component 1),doublet; degenerate pair,SC-NEVPT2,5.536,literature,W4414536538-a;W4415583672-a,converged
+CNO,2Pi (component 2),doublet; degenerate pair,SC-NEVPT2,5.539,literature,W4414536538-a;W4415583672-a,converged
+CNO,5th doublet,doublet,SC-NEVPT2,6.471,literature,W4414536538-a;W4415583672-a,converged
+CON,X 2Pi (component 2),ground term second component; REPAIRED geometry,SC-NEVPT2,0.000,literature,W4414536538-a;W4415583672-a,converged
+CON,2Pi (component 1),doublet; degenerate pair; REPAIRED geometry,SC-NEVPT2,3.576,literature,W4414536538-a;W4415583672-a,converged
+CON,2Pi (component 2),doublet; degenerate pair; REPAIRED geometry,SC-NEVPT2,3.576,literature,W4414536538-a;W4415583672-a,converged
+CON,3rd doublet,doublet; REPAIRED geometry,SC-NEVPT2,3.822,literature,W4414536538-a;W4415583672-a,converged
+CON,4th doublet,doublet; REPAIRED geometry,SC-NEVPT2,4.374,literature,W4414536538-a;W4415583672-a,converged
+furan,T1 (3B2),pi -> pi*; triplet,SC-NEVPT2,4.401,literature,W4387745042-a,converged
+furan,T2 (3A1),pi -> pi*; triplet,SC-NEVPT2,5.658,literature,W4387745042-a,converged
+furan,S1 (1B2),pi -> pi*; singlet,SC-NEVPT2,6.209,literature,W4387745042-a,converged
+furan,T3,pi -> pi*; triplet,SC-NEVPT2,6.452,literature,W4387745042-a,converged
+furan,S2 (1A1),pi -> pi*; singlet,SC-NEVPT2,6.759,literature,W4387745042-a,converged
+furan,T4,triplet,SC-NEVPT2,7.573,literature,W4387745042-a,converged
+furan,S3,singlet,SC-NEVPT2,8.488,literature,W4387745042-a,converged
+furan,S4,singlet,SC-NEVPT2,8.552,literature,W4387745042-a,converged
+methylenecyclopropene,T1,pi -> pi*; triplet,SC-NEVPT2,3.641,literature,W4387745042-a;W2099962686-b,converged
+methylenecyclopropene,S1,"pi -> pi*, charge-separating; singlet",SC-NEVPT2,4.405,literature,W4387745042-a;W2099962686-b,converged
+methylenecyclopropene,T2,pi -> pi*; triplet,SC-NEVPT2,4.915,literature,W4387745042-a;W2099962686-b,converged
+methylenecyclopropene,S2,pi -> pi*; singlet,SC-NEVPT2,6.563,literature,W4387745042-a;W2099962686-b,converged
+methylenecyclopropene,T3,triplet,SC-NEVPT2,7.696,literature,W4387745042-a;W2099962686-b,converged
+methylenecyclopropene,S3,singlet,SC-NEVPT2,8.963,literature,W4387745042-a;W2099962686-b,converged
+H2BO,1st excited doublet,O in-plane / B-O pi manifold; doublet,SC-NEVPT2,2.175,literature,W4414536538-a;W4415583672-a,converged
+H2BO,2nd excited doublet,doublet,SC-NEVPT2,3.552,literature,W4414536538-a;W4415583672-a,converged
+H2BO,3rd excited doublet,doublet,SC-NEVPT2,4.686,literature,W4414536538-a;W4415583672-a,converged
+H2BO,4th excited doublet,doublet,SC-NEVPT2,6.420,literature,W4414536538-a;W4415583672-a,converged
+N2+,A 2Pi_u (component 1),pi_u -> sigma_g SOMO; doublet; degenerate pair,SC-NEVPT2,1.345,literature,W4414536538-a;W4415583672-a,converged
+N2+,A 2Pi_u (component 2),pi_u -> sigma_g SOMO; doublet; degenerate pair,SC-NEVPT2,1.345,literature,W4414536538-a;W4415583672-a,converged
+N2+,B 2Sigma_u+,doublet,SC-NEVPT2,3.314,literature,W4414536538-a;W4415583672-a,converged
+N2+,2nd 2Pi (component 1),doublet; degenerate pair,SC-NEVPT2,8.883,literature,W4414536538-a;W4415583672-a,converged
+N2+,2nd 2Pi (component 2),doublet; degenerate pair,SC-NEVPT2,8.883,literature,W4414536538-a;W4415583672-a,converged
+NO,1st excited doublet,likely A 2Sigma+ (3s Rydberg) described by a single incidental diffuse orbital - see verdict,SC-NEVPT2,6.363,literature,W4414536538-a;W4415583672-a,converged
+NO,1st quartet (component 1),quartet; degenerate pair,SC-NEVPT2,6.916,literature,W4414536538-a;W4415583672-a,converged
+NO,1st quartet (component 2),quartet; degenerate pair,SC-NEVPT2,6.916,literature,W4414536538-a;W4415583672-a,converged
+NO,2nd 2Pi (component 1),doublet; degenerate pair,SC-NEVPT2,7.862,literature,W4414536538-a;W4415583672-a,converged
+NO,2nd 2Pi (component 2),doublet; degenerate pair,SC-NEVPT2,7.862,literature,W4414536538-a;W4415583672-a,converged
+NO,5th doublet,doublet,SC-NEVPT2,8.924,literature,W4414536538-a;W4415583672-a,converged
+carbon_trimer,3Pi_u (component 1),pi -> pi*; triplet; degenerate pair,SC-NEVPT2,2.155,literature,W4414536538-a;W4415583672-a,converged
+carbon_trimer,3Pi_u (component 2),pi -> pi*; triplet; degenerate pair,SC-NEVPT2,2.155,literature,W4414536538-a;W4415583672-a,converged
+carbon_trimer,2nd 3Pi (component 1),triplet; degenerate pair,SC-NEVPT2,2.973,literature,W4414536538-a;W4415583672-a,converged
+carbon_trimer,2nd 3Pi (component 2),triplet; degenerate pair,SC-NEVPT2,2.973,literature,W4414536538-a;W4415583672-a,converged
+carbon_trimer,A 1Pi_u (component 1),pi -> pi*; singlet; degenerate pair; the 405 nm comet band,SC-NEVPT2,3.243,literature,W4414536538-a;W4415583672-a,converged
+carbon_trimer,A 1Pi_u (component 2),pi -> pi*; singlet; degenerate pair,SC-NEVPT2,3.243,literature,W4414536538-a;W4415583672-a,converged
+carbon_trimer,4th singlet,singlet,SC-NEVPT2,4.016,literature,W4414536538-a;W4415583672-a,converged
+carbon_trimer,5th singlet,singlet,SC-NEVPT2,4.045,literature,W4414536538-a;W4415583672-a,converged
+ketene_1,T1,pi -> pi* over C-C-O; triplet,SC-NEVPT2,3.965,chemical_intuition,,converged
+ketene_1,S1 (1A2),n/pi -> pi*; singlet,SC-NEVPT2,4.078,chemical_intuition,,converged
+ketene_1,T2,triplet,SC-NEVPT2,5.837,chemical_intuition,,converged
+ketene_1,T3,triplet,SC-NEVPT2,7.674,chemical_intuition,,converged
+ketene_1,S2,singlet,SC-NEVPT2,8.098,chemical_intuition,,converged
+ketene_1,T4,triplet,SC-NEVPT2,8.824,chemical_intuition,,converged
+ketene_1,S3,singlet,SC-NEVPT2,9.325,chemical_intuition,,converged
+ketene_1,S4,singlet,SC-NEVPT2,11.007,chemical_intuition,,converged
+nitrosomethane_1,T1,n -> pi* (N=O); triplet,SC-NEVPT2,1.032,literature,W2099962686-f;W4404327395-a,converged
+nitrosomethane_1,S1,n -> pi* (N=O); singlet; the blue colour band,SC-NEVPT2,1.954,literature,W2099962686-f;W4404327395-a,converged
+nitrosomethane_1,S2,singlet,SC-NEVPT2,4.796,literature,W2099962686-f;W4404327395-a,converged
+nitrosomethane_1,T2,triplet,SC-NEVPT2,5.830,literature,W2099962686-f;W4404327395-a,converged
+nitrosomethane_1,T3,triplet,SC-NEVPT2,6.038,literature,W2099962686-f;W4404327395-a,converged
+nitrosomethane_1,S3,singlet,SC-NEVPT2,6.188,literature,W2099962686-f;W4404327395-a,converged
+nitrosomethane_1,T4,triplet,SC-NEVPT2,6.667,literature,W2099962686-f;W4404327395-a,converged
+nitrosomethane_1,S4,singlet,SC-NEVPT2,6.841,literature,W2099962686-f;W4404327395-a,converged
+ethylene,1 3B1u,pi -> pi*; triplet,SC-NEVPT2,4.766,literature,W4387745042-a,converged
+ethylene,1 1B1u (V state),pi -> pi*; singlet; ionic,SC-NEVPT2,7.438,literature,W4387745042-a,converged
+isobutene,T1,pi -> pi*; triplet,SC-NEVPT2,4.790,literature,W4387745042-a,converged
+isobutene,S1,pi -> pi*; singlet,SC-NEVPT2,6.726,literature,W4387745042-a,converged
+hexatriene,T1,pi -> pi*; triplet,SC-NEVPT2,2.821,literature,W4387745042-a,converged
+hexatriene,T2,pi -> pi*; triplet,SC-NEVPT2,4.512,literature,W4387745042-a,converged
+hexatriene,2 1Ag,covalent pi -> pi*; singlet,SC-NEVPT2,4.628,literature,W4387745042-a,converged
+hexatriene,1 1Bu,ionic pi -> pi*; singlet,SC-NEVPT2,5.641,literature,W4387745042-a,converged
+hexatriene,T3,triplet,SC-NEVPT2,5.654,literature,W4387745042-a,converged
+hexatriene,S3,singlet,SC-NEVPT2,6.840,literature,W4387745042-a,converged
+hexatriene,T4,triplet,SC-NEVPT2,7.172,literature,W4387745042-a,converged
+hexatriene,S4,singlet,SC-NEVPT2,9.049,literature,W4387745042-a,converged
+imidazole,T1,pi -> pi*; triplet,SC-NEVPT2,4.980,literature,W4387745042-a,converged
+imidazole,T2,triplet,SC-NEVPT2,6.081,literature,W4387745042-a,converged
+imidazole,T3,triplet,SC-NEVPT2,6.529,literature,W4387745042-a,converged
+imidazole,S1,pi -> pi*; singlet,SC-NEVPT2,6.602,literature,W4387745042-a,converged
+imidazole,T4,triplet,SC-NEVPT2,6.699,literature,W4387745042-a,converged
+imidazole,S2,singlet,SC-NEVPT2,6.959,literature,W4387745042-a,converged
+imidazole,S3,singlet,SC-NEVPT2,6.997,literature,W4387745042-a,converged
+imidazole,S4,singlet,SC-NEVPT2,7.896,literature,W4387745042-a,converged
+diacetylene,T1,pi -> pi*; triplet,SC-NEVPT2,4.191,literature,W2099962686-e;W4387745042-a,converged
+diacetylene,T2,triplet,SC-NEVPT2,4.815,literature,W2099962686-e;W4387745042-a,converged
+diacetylene,T3,triplet,SC-NEVPT2,4.882,literature,W2099962686-e;W4387745042-a,converged
+diacetylene,T4,triplet,SC-NEVPT2,5.197,literature,W2099962686-e;W4387745042-a,converged
+diacetylene,S1,pi -> pi* (1Sigma_u-/1Delta_u manifold); singlet,SC-NEVPT2,5.408,literature,W2099962686-e;W4387745042-a,converged
+diacetylene,S2,pi -> pi*; singlet,SC-NEVPT2,5.515,literature,W2099962686-e;W4387745042-a,converged
+diacetylene,S3,pi -> pi*; singlet,SC-NEVPT2,5.570,literature,W2099962686-e;W4387745042-a,converged
+diacetylene,S4,singlet,SC-NEVPT2,7.361,literature,W2099962686-e;W4387745042-a,converged
+NO2,1st excited doublet,strongly multireference valence manifold; doublet,SC-NEVPT2,2.914,literature,W4414536538-a;W4415583672-a,converged
+NO2,2nd excited doublet,doublet,SC-NEVPT2,3.439,literature,W4414536538-a;W4415583672-a,converged
+NO2,3rd excited doublet,doublet,SC-NEVPT2,3.733,literature,W4414536538-a;W4415583672-a,converged
+NO2,4th excited doublet,doublet,SC-NEVPT2,5.590,literature,W4414536538-a;W4415583672-a,converged
+NO2,5th excited doublet,doublet,SC-NEVPT2,6.007,literature,W4414536538-a;W4415583672-a,converged
+OH,X 2Pi (component 2),ground term second component; splitting 0.006 eV = numerical,SC-NEVPT2,0.006,literature,W4414536538-a;W4415583672-a,converged
+OH,A 2Sigma+,sigma -> pi hole transfer; doublet; the 306 nm band,SC-NEVPT2,4.001,literature,W4414536538-a;W4415583672-a,converged
+OH,1st quartet,repulsive quartet,SC-NEVPT2,7.533,literature,W4414536538-a;W4415583672-a,converged
+OH,3rd doublet,doublet,SC-NEVPT2,8.139,literature,W4414536538-a;W4415583672-a,converged
+OH,4th doublet,doublet; degenerate pair,SC-NEVPT2,9.891,literature,W4414536538-a;W4415583672-a,converged
+OH,5th doublet,doublet; degenerate pair,SC-NEVPT2,9.893,literature,W4414536538-a;W4415583672-a,converged
+OH,2nd quartet,quartet,SC-NEVPT2,11.014,literature,W4414536538-a;W4415583672-a,converged
+cyanogen_1,T1,pi -> pi*; triplet,SC-NEVPT2,5.254,literature,W4387745042-a,converged
+cyanogen_1,T2,n -> pi*; triplet; g/u pair,SC-NEVPT2,5.897,literature,W4387745042-a,converged
+cyanogen_1,T3,n -> pi*; triplet; g/u pair,SC-NEVPT2,5.898,literature,W4387745042-a,converged
+cyanogen_1,T4,triplet,SC-NEVPT2,6.418,literature,W4387745042-a,converged
+cyanogen_1,S1,pi -> pi*; singlet,SC-NEVPT2,6.462,literature,W4387745042-a,converged
+cyanogen_1,S2,n -> pi*; singlet; g/u pair,SC-NEVPT2,6.762,literature,W4387745042-a,converged
+cyanogen_1,S3,n -> pi*; singlet; g/u pair,SC-NEVPT2,6.762,literature,W4387745042-a,converged
+cyanogen_1,S4,singlet,SC-NEVPT2,8.722,literature,W4387745042-a,converged
+nitroxyl,a 3A'',n -> pi* (N=O); triplet,SC-NEVPT2,0.901,literature,W4414536538-a;W4415583672-a,converged
+nitroxyl,A 1A'',n -> pi* (N=O); singlet,SC-NEVPT2,1.765,literature,W4414536538-a;W4415583672-a,converged
+nitroxyl,S2,singlet,SC-NEVPT2,4.368,literature,W4414536538-a;W4415583672-a,converged
+nitroxyl,T2,triplet,SC-NEVPT2,5.621,literature,W4414536538-a;W4415583672-a,converged
+nitroxyl,T3,triplet,SC-NEVPT2,6.159,literature,W4414536538-a;W4415583672-a,converged
+nitroxyl,T4,triplet,SC-NEVPT2,6.303,literature,W4414536538-a;W4415583672-a,converged
+nitroxyl,S3,singlet,SC-NEVPT2,6.611,literature,W4414536538-a;W4415583672-a,converged
+nitroxyl,S4,singlet,SC-NEVPT2,6.859,literature,W4414536538-a;W4415583672-a,converged
+oxalyl_fluoride,T1,n -> pi*; triplet,SC-NEVPT2,4.257,literature,W4387745042-a,converged
+oxalyl_fluoride,S1,n -> pi*; singlet,SC-NEVPT2,4.703,literature,W4387745042-a,converged
+oxalyl_fluoride,T2,triplet,SC-NEVPT2,5.823,literature,W4387745042-a,converged
+oxalyl_fluoride,S2,n -> pi*; singlet,SC-NEVPT2,6.106,literature,W4387745042-a,converged
+oxalyl_fluoride,T3,triplet,SC-NEVPT2,6.168,literature,W4387745042-a,converged
+oxalyl_fluoride,T4,triplet,SC-NEVPT2,6.909,literature,W4387745042-a,converged
+oxalyl_fluoride,S3,singlet,SC-NEVPT2,9.134,literature,W4387745042-a,converged
+oxalyl_fluoride,S4,singlet,SC-NEVPT2,9.152,literature,W4387745042-a,converged
+propynal,T1,n_O -> pi*; triplet,SC-NEVPT2,3.652,literature,W4387745042-a,converged
+propynal,S1,n_O -> pi*; singlet,SC-NEVPT2,3.968,literature,W4387745042-a,converged
+propynal,T2,pi -> pi*; triplet,SC-NEVPT2,4.577,literature,W4387745042-a,converged
+propynal,T3,triplet,SC-NEVPT2,5.330,literature,W4387745042-a,converged
+propynal,S2,pi -> pi*; singlet,SC-NEVPT2,5.637,literature,W4387745042-a,converged
+propynal,T4,triplet,SC-NEVPT2,6.133,literature,W4387745042-a,converged
+propynal,S3,singlet,SC-NEVPT2,6.430,literature,W4387745042-a,converged
+propynal,S4,singlet,SC-NEVPT2,7.674,literature,W4387745042-a,converged
+pyridine,T1,pi -> pi*; triplet,SC-NEVPT2,4.610,literature,W4387745042-a,converged
+pyridine,T2,n_N -> pi*; triplet,SC-NEVPT2,4.615,literature,W4387745042-a,converged
+pyridine,T3,triplet,SC-NEVPT2,5.015,literature,W4387745042-a,converged
+pyridine,S1,n_N -> pi*; singlet,SC-NEVPT2,5.185,literature,W4387745042-a,converged
+pyridine,T4,triplet,SC-NEVPT2,5.213,literature,W4387745042-a,converged
+pyridine,S2,pi -> pi*; singlet,SC-NEVPT2,5.479,literature,W4387745042-a,converged
+pyridine,S3,n_N -> pi*; singlet,SC-NEVPT2,5.548,literature,W4387745042-a,converged
+pyridine,S4,singlet,SC-NEVPT2,7.518,literature,W4387745042-a,converged
+pyrazine,T1,n_- -> pi*; triplet,SC-NEVPT2,3.696,literature,W4387745042-a,converged
+pyrazine,S1,n_- -> pi*; singlet,SC-NEVPT2,4.349,literature,W4387745042-a,converged
+pyrazine,T2,triplet,SC-NEVPT2,4.614,literature,W4387745042-a,converged
+pyrazine,T3,pi -> pi*; triplet,SC-NEVPT2,4.706,literature,W4387745042-a,converged
+pyrazine,S2,n_+ -> pi*; singlet,SC-NEVPT2,5.071,literature,W4387745042-a,converged
+pyrazine,T4,triplet,SC-NEVPT2,5.246,literature,W4387745042-a,converged
+pyrazine,S3,pi -> pi*; singlet,SC-NEVPT2,5.405,literature,W4387745042-a,converged
+pyrazine,T5,triplet,SC-NEVPT2,5.448,literature,W4387745042-a,converged
+pyrazine,S4,singlet,SC-NEVPT2,5.890,literature,W4387745042-a,converged
+pyrazine,S5,singlet,SC-NEVPT2,6.909,literature,W4387745042-a,converged
+pyridazine,T1,n_- -> pi*; triplet,SC-NEVPT2,3.148,literature,W4387745042-a,converged
+pyridazine,S1,n_- -> pi*; singlet,SC-NEVPT2,3.871,literature,W4387745042-a,converged
+pyridazine,T2,triplet,SC-NEVPT2,4.221,literature,W4387745042-a,converged
+pyridazine,S2,n_+ -> pi*; singlet,SC-NEVPT2,4.524,literature,W4387745042-a,converged
+pyridazine,T3,pi -> pi*; triplet,SC-NEVPT2,4.674,literature,W4387745042-a,converged
+pyridazine,T4,triplet,SC-NEVPT2,5.068,literature,W4387745042-a,converged
+pyridazine,T5,triplet,SC-NEVPT2,5.315,literature,W4387745042-a,converged
+pyridazine,S3,pi -> pi*; singlet,SC-NEVPT2,5.610,literature,W4387745042-a,converged
+pyridazine,S4,singlet,SC-NEVPT2,5.960,literature,W4387745042-a,converged
+pyridazine,S5,singlet,SC-NEVPT2,6.842,literature,W4387745042-a,converged
+pyrimidine,T1,n_- -> pi*; triplet,SC-NEVPT2,4.231,literature,W4387745042-a,converged
+pyrimidine,S1,n_- -> pi*; singlet,SC-NEVPT2,4.619,literature,W4387745042-a,converged
+pyrimidine,T2,triplet,SC-NEVPT2,4.845,literature,W4387745042-a,converged
+pyrimidine,T3,pi -> pi*; triplet,SC-NEVPT2,4.859,literature,W4387745042-a,converged
+pyrimidine,S2,n_+ -> pi*; singlet,SC-NEVPT2,5.053,literature,W4387745042-a,converged
+pyrimidine,T4,triplet,SC-NEVPT2,5.223,literature,W4387745042-a,converged
+pyrimidine,T5,triplet,SC-NEVPT2,5.548,literature,W4387745042-a,converged
+pyrimidine,S3,pi -> pi*; singlet,SC-NEVPT2,5.741,literature,W4387745042-a,converged
+pyrimidine,S4,singlet,SC-NEVPT2,6.159,literature,W4387745042-a,converged
+pyrimidine,S5,singlet,SC-NEVPT2,6.600,literature,W4387745042-a,converged
+pyrrole,T1,pi -> pi*; triplet,SC-NEVPT2,4.698,literature,W4387745042-a,converged
+pyrrole,T2,pi -> pi*; triplet,SC-NEVPT2,5.619,literature,W4387745042-a,converged
+pyrrole,T3,triplet,SC-NEVPT2,6.214,literature,W4387745042-a,converged
+pyrrole,S1 (1B2),pi -> pi*; singlet,SC-NEVPT2,6.507,literature,W4387745042-a,converged
+pyrrole,S2 (1A1),pi -> pi*; singlet,SC-NEVPT2,6.511,literature,W4387745042-a,converged
+pyrrole,T4,triplet,SC-NEVPT2,6.755,literature,W4387745042-a,converged
+pyrrole,S3,singlet,SC-NEVPT2,8.037,literature,W4387745042-a,converged
+pyrrole,S4,singlet,SC-NEVPT2,8.128,literature,W4387745042-a,converged
+thiophene,T1,pi -> pi*; triplet,SC-NEVPT2,4.114,literature,W4387745042-a,converged
+thiophene,T2,pi -> pi*; triplet,SC-NEVPT2,4.885,literature,W4387745042-a,converged
+thiophene,S1 (1B2),pi -> pi*; singlet,SC-NEVPT2,5.775,literature,W4387745042-a,converged
+thiophene,S2 (1A1),pi -> pi*; singlet,SC-NEVPT2,5.859,literature,W4387745042-a,converged
+thiophene,T3,triplet,SC-NEVPT2,5.923,literature,W4387745042-a,converged
+thiophene,T4,triplet,SC-NEVPT2,6.619,literature,W4387745042-a,converged
+thiophene,S3,singlet,SC-NEVPT2,7.517,literature,W4387745042-a,converged
+thiophene,S4,singlet,SC-NEVPT2,7.605,literature,W4387745042-a,converged
+naphthalene,T1 (3B2u),pi -> pi*; triplet,SC-NEVPT2,3.378,literature,W4387745042-a,converged
+naphthalene,"S1 (Lb, 1B3u)",pi -> pi*; singlet; covalent,SC-NEVPT2,4.285,literature,W4387745042-a,converged
+naphthalene,T2,pi -> pi*; triplet,SC-NEVPT2,4.307,literature,W4387745042-a,converged
+naphthalene,"S2 (La, 1B2u)",pi -> pi*; singlet; ionic,SC-NEVPT2,4.509,literature,W4387745042-a,converged
+naphthalene,T3,triplet,SC-NEVPT2,4.726,literature,W4387745042-a,converged
+naphthalene,T4,triplet,SC-NEVPT2,4.796,literature,W4387745042-a,converged
+naphthalene,T5,triplet,SC-NEVPT2,5.754,literature,W4387745042-a,converged
+naphthalene,S3,singlet,SC-NEVPT2,6.292,literature,W4387745042-a,converged
+naphthalene,S4,singlet,SC-NEVPT2,6.354,literature,W4387745042-a,converged
+naphthalene,S5,singlet,SC-NEVPT2,6.946,literature,W4387745042-a,converged
+octatetraene,T1,pi -> pi*; triplet,SC-NEVPT2,2.428,literature,W4387745042-a,converged
+octatetraene,T2,triplet,SC-NEVPT2,3.843,literature,W4387745042-a,converged
+octatetraene,2 1Ag,"covalent, dominantly doubly excited; singlet",SC-NEVPT2,3.982,literature,W4387745042-a,converged
+octatetraene,1 1Bu,ionic pi -> pi*; singlet,SC-NEVPT2,4.815,literature,W4387745042-a,converged
+octatetraene,T3,triplet,SC-NEVPT2,5.049,literature,W4387745042-a,converged
+octatetraene,T4,triplet,SC-NEVPT2,5.797,literature,W4387745042-a,converged
+octatetraene,S3,singlet,SC-NEVPT2,6.062,literature,W4387745042-a,converged
+octatetraene,T5,triplet,SC-NEVPT2,6.167,literature,W4387745042-a,converged
+octatetraene,S4,singlet,SC-NEVPT2,6.817,literature,W4387745042-a,converged
+octatetraene,S5,singlet,SC-NEVPT2,7.838,literature,W4387745042-a,converged
+NCO,X 2Pi (component 2),ground term second component; splitting 0.000000 eV,SC-NEVPT2,0.000,literature,W4414536538-a;W4415583672-a,converged
+NCO,A 2Sigma+,doublet,SC-NEVPT2,2.897,literature,W4414536538-a;W4415583672-a,converged
+NCO,B 2Pi (component 1),doublet; degenerate pair,SC-NEVPT2,4.787,literature,W4414536538-a;W4415583672-a,converged
+NCO,B 2Pi (component 2),doublet; degenerate pair,SC-NEVPT2,4.787,literature,W4414536538-a;W4415583672-a,converged
+nitrous_acid,T1,n -> pi*; triplet,SC-NEVPT2,2.831,literature,W2099962686-f;W4404327395-a,converged
+nitrous_acid,S1,n -> pi*; singlet,SC-NEVPT2,3.581,literature,W2099962686-f;W4404327395-a,converged
+nitrous_acid,T2,triplet,SC-NEVPT2,5.195,literature,W2099962686-f;W4404327395-a,converged
+nitrous_acid,S2,singlet,SC-NEVPT2,6.461,literature,W2099962686-f;W4404327395-a,converged
+nitrous_acid,T3,triplet,SC-NEVPT2,7.708,literature,W2099962686-f;W4404327395-a,converged
+nitrous_acid,S3,singlet,SC-NEVPT2,8.024,literature,W2099962686-f;W4404327395-a,converged
+nitrous_acid,T4,triplet,SC-NEVPT2,8.224,literature,W2099962686-f;W4404327395-a,converged
+nitrous_acid,S4,singlet,SC-NEVPT2,8.313,literature,W2099962686-f;W4404327395-a,converged
+benzoquinone,T1,n -> pi*; triplet,SC-NEVPT2,2.816,literature,W4387745042-a,converged
+benzoquinone,T2,n -> pi*; triplet,SC-NEVPT2,2.865,literature,W4387745042-a,converged
+benzoquinone,S1,n_- -> pi*; singlet,SC-NEVPT2,3.035,literature,W4387745042-a,converged
+benzoquinone,S2,n_+ -> pi*; singlet,SC-NEVPT2,3.066,literature,W4387745042-a,converged
+benzoquinone,T3,pi -> pi*; triplet,SC-NEVPT2,3.283,literature,W4387745042-a,converged
+benzoquinone,T4,pi -> pi*; triplet,SC-NEVPT2,3.518,literature,W4387745042-a,converged
+benzoquinone,S3,pi -> pi*; singlet,SC-NEVPT2,4.538,literature,W4387745042-a,converged
+benzoquinone,S4,pi -> pi*; singlet,SC-NEVPT2,4.779,literature,W4387745042-a,converged
+tetrazine,T1,n -> pi*; triplet,SC-NEVPT2,1.782,literature,W4387745042-a,converged
+tetrazine,S1,n -> pi*; singlet,SC-NEVPT2,2.425,literature,W4387745042-a,converged
+tetrazine,T2,triplet,SC-NEVPT2,3.499,literature,W4387745042-a,converged
+tetrazine,S2,n -> pi*; singlet,SC-NEVPT2,3.731,literature,W4387745042-a,converged
+tetrazine,T3,triplet,SC-NEVPT2,4.331,literature,W4387745042-a,converged
+tetrazine,T4,triplet,SC-NEVPT2,4.737,literature,W4387745042-a,converged
+tetrazine,T5,triplet,SC-NEVPT2,4.853,literature,W4387745042-a,converged
+tetrazine,S3,singlet,SC-NEVPT2,5.095,literature,W4387745042-a,converged
+tetrazine,S4,singlet,SC-NEVPT2,5.607,literature,W4387745042-a,converged
+tetrazine,S5,singlet,SC-NEVPT2,5.738,literature,W4387745042-a,converged
+triazine,T1,n -> pi*; triplet,SC-NEVPT2,4.535,literature,W4387745042-a,converged
+triazine,T2 (3E component 1),n -> pi*; triplet; D3h degenerate pair,SC-NEVPT2,4.663,literature,W4387745042-a,converged
+triazine,T3 (3E component 2),n -> pi*; triplet; D3h degenerate pair,SC-NEVPT2,4.664,literature,W4387745042-a,converged
+triazine,S1,n -> pi*; singlet,SC-NEVPT2,4.717,literature,W4387745042-a,converged
+triazine,S2 (1E component 1),n -> pi*; singlet; D3h degenerate pair,SC-NEVPT2,4.953,literature,W4387745042-a,converged
+triazine,S3 (1E component 2),n -> pi*; singlet; D3h degenerate pair,SC-NEVPT2,4.954,literature,W4387745042-a,converged
+triazine,S4,singlet,SC-NEVPT2,4.991,literature,W4387745042-a,converged
+triazine,T4,triplet,SC-NEVPT2,5.197,literature,W4387745042-a,converged
+triazine,T5,triplet,SC-NEVPT2,5.838,literature,W4387745042-a,converged
+triazine,S5,singlet,SC-NEVPT2,6.118,literature,W4387745042-a,converged
+streptocyanine-c3,T1,pi -> pi*; triplet,SC-NEVPT2,3.417,literature,W4387745042-a,converged
+streptocyanine-c3,S1,pi -> pi*; singlet; the strong cyanine band,SC-NEVPT2,4.957,literature,W4387745042-a,converged
+streptocyanine-c3,T2,triplet,SC-NEVPT2,5.977,literature,W4387745042-a,converged
+streptocyanine-c3,T3,triplet,SC-NEVPT2,6.924,literature,W4387745042-a,converged
+streptocyanine-c3,S2,singlet,SC-NEVPT2,7.069,literature,W4387745042-a,converged
+streptocyanine-c3,T4,triplet,SC-NEVPT2,7.603,literature,W4387745042-a,converged
+streptocyanine-c3,S3,singlet,SC-NEVPT2,7.771,literature,W4387745042-a,converged
+streptocyanine-c3,S4,singlet,SC-NEVPT2,8.831,literature,W4387745042-a,converged
+thiopropynal,T1,n_S -> pi*; triplet,SC-NEVPT2,1.856,literature,W4387745042-a,converged
+thiopropynal,S1,n_S -> pi*; singlet,SC-NEVPT2,2.077,literature,W4387745042-a,converged
+thiopropynal,T2,pi -> pi*; triplet,SC-NEVPT2,2.760,literature,W4387745042-a,converged
+thiopropynal,T3,triplet,SC-NEVPT2,4.456,literature,W4387745042-a,converged
+thiopropynal,S2,pi -> pi*; singlet,SC-NEVPT2,4.632,literature,W4387745042-a,converged
+thiopropynal,T4,triplet,SC-NEVPT2,5.198,literature,W4387745042-a,converged
+thiopropynal,S3,singlet,SC-NEVPT2,5.287,literature,W4387745042-a,converged
+streptocyanine-c1,T1,pi -> pi*; triplet,SC-NEVPT2,5.500,literature,W4387745042-a,converged
+streptocyanine-c1,S1,pi -> pi*; singlet; the strong cyanine band,SC-NEVPT2,7.170,literature,W4387745042-a,converged
+thioacetone,T1,n_S -> pi*; triplet,SC-NEVPT2,2.385,literature,W2099962686-f;W4404327395-a,converged
+thioacetone,S1,n_S -> pi*; singlet,SC-NEVPT2,2.608,literature,W2099962686-f;W4404327395-a,converged
+thioacetone,T2,pi -> pi*; triplet,SC-NEVPT2,3.646,literature,W2099962686-f;W4404327395-a,converged
+thioacetone,T3,triplet,SC-NEVPT2,5.498,literature,W2099962686-f;W4404327395-a,converged
+thioacetone,S2,n -> 3s Rydberg; singlet,SC-NEVPT2,5.568,literature,W2099962686-f;W4404327395-a,converged
+thioacetone,T4,triplet,SC-NEVPT2,6.030,literature,W2099962686-f;W4404327395-a,converged
+thioacetone,S3,singlet,SC-NEVPT2,6.861,literature,W2099962686-f;W4404327395-a,converged
+thioacetone,S4,singlet,SC-NEVPT2,7.414,literature,W2099962686-f;W4404327395-a,converged
+cyanoacetylene_1,T1,pi -> pi*; triplet,SC-NEVPT2,4.466,literature,W4387745042-a,converged
+cyanoacetylene_1,T2 (component 1),pi -> pi*; triplet; degenerate pair,SC-NEVPT2,5.218,literature,W4387745042-a,converged
+cyanoacetylene_1,T3 (component 2),pi -> pi*; triplet; degenerate pair,SC-NEVPT2,5.218,literature,W4387745042-a,converged
+cyanoacetylene_1,T4,triplet,SC-NEVPT2,5.792,literature,W4387745042-a,converged
+cyanoacetylene_1,S1,pi -> pi*; singlet,SC-NEVPT2,5.818,literature,W4387745042-a,converged
+cyanoacetylene_1,S2 (component 1),singlet; degenerate pair,SC-NEVPT2,6.128,literature,W4387745042-a,converged
+cyanoacetylene_1,S3 (component 2),singlet; degenerate pair,SC-NEVPT2,6.128,literature,W4387745042-a,converged
+cyanoacetylene_1,S4,singlet,SC-NEVPT2,8.109,literature,W4387745042-a,converged
+ethynyl,A 2Pi (component 1),sigma -> pi; doublet; degenerate pair,SC-NEVPT2,0.743,literature,W4414536538-a;W4415583672-a,converged
+ethynyl,A 2Pi (component 2),sigma -> pi; doublet; degenerate pair,SC-NEVPT2,0.743,literature,W4414536538-a;W4415583672-a,converged
+ethynyl,1st quartet,quartet,SC-NEVPT2,5.178,literature,W4414536538-a;W4415583672-a,converged
+ethynyl,2nd quartet,quartet,SC-NEVPT2,6.235,literature,W4414536538-a;W4415583672-a,converged
+ethynyl,3rd doublet,doublet,SC-NEVPT2,7.134,literature,W4414536538-a;W4415583672-a,converged
+ethynyl,4th doublet,doublet; degenerate pair,SC-NEVPT2,7.882,literature,W4414536538-a;W4415583672-a,converged
+ethynyl,5th doublet,doublet; degenerate pair,SC-NEVPT2,7.882,literature,W4414536538-a;W4415583672-a,converged
+cyclopentadienethione,T1,pi -> pi*; triplet,SC-NEVPT2,1.508,literature,W4387745042-a,converged
+cyclopentadienethione,S1,n_S -> pi*; singlet,SC-NEVPT2,1.736,literature,W4387745042-a,converged
+cyclopentadienethione,T2,n_S -> pi*; triplet,SC-NEVPT2,1.903,literature,W4387745042-a,converged
+cyclopentadienethione,T3,triplet,SC-NEVPT2,2.599,literature,W4387745042-a,converged
+cyclopentadienethione,S2,pi -> pi*; singlet,SC-NEVPT2,2.631,literature,W4387745042-a,converged
+cyclopentadienethione,T4,triplet,SC-NEVPT2,3.156,literature,W4387745042-a,converged
+cyclopentadienethione,S3,singlet,SC-NEVPT2,3.185,literature,W4387745042-a,converged
+cyclopentadienethione,S4,singlet,SC-NEVPT2,5.541,literature,W4387745042-a,converged
+ZnO,T1 (component 1),"low 3Pi, near-degenerate with the singlet ground state; degenerate pair",SC-NEVPT2,0.052,literature,W2070492690-j,converged
+ZnO,T2 (component 2),low 3Pi; degenerate pair,SC-NEVPT2,0.054,literature,W2070492690-j,converged
+ZnO,S1 (component 1),1Pi; singlet; degenerate pair,SC-NEVPT2,0.337,literature,W2070492690-j,converged
+ZnO,S2 (component 2),1Pi; singlet; degenerate pair,SC-NEVPT2,0.339,literature,W2070492690-j,converged
+ZnO,T3,triplet,SC-NEVPT2,1.405,literature,W2070492690-j,converged
+ZnO,T4,triplet,SC-NEVPT2,3.528,literature,W2070492690-j,converged
+ZnO,T5,triplet,SC-NEVPT2,4.495,literature,W2070492690-j,converged
+ZnO,S3,singlet; degenerate pair,SC-NEVPT2,5.224,literature,W2070492690-j,converged
+ZnO,S4,singlet; degenerate pair,SC-NEVPT2,5.235,literature,W2070492690-j,converged
+ZnS,T1 (component 1),3Pi; triplet; degenerate pair,SC-NEVPT2,0.293,literature,W2070492690-j,converged
+ZnS,T2 (component 2),3Pi; triplet; degenerate pair,SC-NEVPT2,0.294,literature,W2070492690-j,converged
+ZnS,S1 (component 1),1Pi; singlet; degenerate pair,SC-NEVPT2,0.541,literature,W2070492690-j,converged
+ZnS,S2 (component 2),1Pi; singlet; degenerate pair,SC-NEVPT2,0.541,literature,W2070492690-j,converged
+ZnS,T3,triplet,SC-NEVPT2,2.209,literature,W2070492690-j,converged
+ZnS,T4,triplet,SC-NEVPT2,3.340,literature,W2070492690-j,converged
+ZnS,S3 (component 1),singlet; degenerate pair,SC-NEVPT2,4.452,literature,W2070492690-j,converged
+ZnS,S4 (component 2),singlet; degenerate pair,SC-NEVPT2,4.452,literature,W2070492690-j,converged
+ZnS,T5,triplet,SC-NEVPT2,4.944,literature,W2070492690-j,converged
+ZnH,A 2Pi (component 1),sigma(SOMO) -> Zn 4p; doublet; degenerate pair,SC-NEVPT2,2.803,literature,W2070492690-j,converged
+ZnH,A 2Pi (component 2),sigma(SOMO) -> Zn 4p; doublet; degenerate pair,SC-NEVPT2,2.805,literature,W2070492690-j,converged
+ZnH,2 2Sigma+,SOMO -> diffuse s (config 2222220001); doublet; NOT degenerate,SC-NEVPT2,4.844,literature,W2070492690-j,converged
+ZnH,3 2Sigma+,sigma -> sigma* (config 2222212000); doublet; NOT degenerate,SC-NEVPT2,4.907,literature,W2070492690-j,converged
+ZnH,2 2Pi (component 1),doublet; degenerate pair,SC-NEVPT2,7.121,literature,W2070492690-j,converged
+ZnH,2 2Pi (component 2),doublet; degenerate pair,SC-NEVPT2,7.121,literature,W2070492690-j,converged
+ZnH,4 2Sigma+,doublet,SC-NEVPT2,8.361,literature,W2070492690-j,converged
+ScH,T1 (component 1),3d/4s manifold; triplet; degenerate pair,SC-NEVPT2,0.280,literature,W4414536538-b,converged
+ScH,T1 (component 2),3d/4s manifold; triplet; degenerate pair,SC-NEVPT2,0.281,literature,W4414536538-b,converged
+ScH,T2 (component 1),3d/4s manifold; triplet; degenerate pair,SC-NEVPT2,0.485,literature,W4414536538-b,converged
+ScH,T2 (component 2),3d/4s manifold; triplet; degenerate pair,SC-NEVPT2,0.485,literature,W4414536538-b,converged
+ScH,S1 (component 1),3d/4s manifold; singlet; degenerate pair,SC-NEVPT2,0.575,literature,W4414536538-b,converged
+ScH,S1 (component 2),3d/4s manifold; singlet; degenerate pair,SC-NEVPT2,0.576,literature,W4414536538-b,converged
+ScH,S2 (component 1),3d/4s manifold; singlet; degenerate pair,SC-NEVPT2,0.745,literature,W4414536538-b,converged
+ScH,S2 (component 2),3d/4s manifold; singlet; degenerate pair,SC-NEVPT2,0.745,literature,W4414536538-b,converged
+ScH,T3,Sigma; triplet; non-degenerate,SC-NEVPT2,0.881,literature,W4414536538-b,converged
+ScH,T4 (component 1),triplet; degenerate pair,SC-NEVPT2,1.960,literature,W4414536538-b,converged
+ScH,T4 (component 2),triplet; degenerate pair,SC-NEVPT2,1.960,literature,W4414536538-b,converged
+ScH,T5,Sigma; triplet; non-degenerate,SC-NEVPT2,2.039,literature,W4414536538-b,converged
+ScH,S3 (component 1),singlet; degenerate pair,SC-NEVPT2,2.181,literature,W4414536538-b,converged
+ScH,S3 (component 2),singlet; degenerate pair,SC-NEVPT2,2.181,literature,W4414536538-b,converged
+ScH,S4,Sigma; singlet; non-degenerate,SC-NEVPT2,2.389,literature,W4414536538-b,converged
+streptocyanine-c5,T1,pi -> pi*; triplet,SC-NEVPT2,2.496,literature,W4387745042-a,converged
+streptocyanine-c5,S1,pi -> pi*; singlet; the strong cyanine band,SC-NEVPT2,3.849,literature,W4387745042-a,converged
+streptocyanine-c5,T2,pi -> pi*; triplet,SC-NEVPT2,4.723,literature,W4387745042-a,converged
+streptocyanine-c5,S2,pi -> pi*; singlet,SC-NEVPT2,5.404,literature,W4387745042-a,converged
+streptocyanine-c5,T3,triplet,SC-NEVPT2,5.593,literature,W4387745042-a,converged
+streptocyanine-c5,T4,triplet,SC-NEVPT2,6.146,literature,W4387745042-a,converged
+streptocyanine-c5,S3,singlet,SC-NEVPT2,6.321,literature,W4387745042-a,converged
+streptocyanine-c5,S4,singlet,SC-NEVPT2,6.923,literature,W4387745042-a,converged
+ScF,T1 (component 1),Sc 3d manifold; triplet; degenerate pair,SC-NEVPT2,0.109,literature,W4414536538-b,converged
+ScF,T1 (component 2),Sc 3d manifold; triplet; degenerate pair,SC-NEVPT2,0.109,literature,W4414536538-b,converged
+ScF,S1 (component 1),Sc 3d manifold; singlet; degenerate pair,SC-NEVPT2,0.500,literature,W4414536538-b,converged
+ScF,S1 (component 2),Sc 3d manifold; singlet; degenerate pair,SC-NEVPT2,0.501,literature,W4414536538-b,converged
+ScF,T2 (component 1),triplet; degenerate pair,SC-NEVPT2,0.849,literature,W4414536538-b,converged
+ScF,T2 (component 2),triplet; degenerate pair,SC-NEVPT2,0.849,literature,W4414536538-b,converged
+ScF,T3,triplet; non-degenerate,SC-NEVPT2,1.211,literature,W4414536538-b,converged
+ScF,S2 (component 1),singlet; degenerate pair,SC-NEVPT2,1.307,literature,W4414536538-b,converged
+ScF,S2 (component 2),singlet; degenerate pair,SC-NEVPT2,1.307,literature,W4414536538-b,converged
+vinyl,A 2A'',pi -> SOMO (in-plane sigma on the terminal C); doublet,SC-NEVPT2,3.476,literature,W4414536538-a;W4415583672-a,converged
+vinyl,1st quartet,quartet,SC-NEVPT2,4.532,literature,W4414536538-a;W4415583672-a,converged
+vinyl,3rd doublet,doublet,SC-NEVPT2,4.890,literature,W4414536538-a;W4415583672-a,converged
+vinyl,4th doublet,doublet,SC-NEVPT2,5.737,literature,W4414536538-a;W4415583672-a,converged
+vinyl,5th doublet,doublet,SC-NEVPT2,6.164,literature,W4414536538-a;W4415583672-a,converged
+vinyl,2nd quartet,quartet,SC-NEVPT2,7.379,literature,W4414536538-a;W4415583672-a,converged
+vinyl,6th doublet,doublet,SC-NEVPT2,7.533,literature,W4414536538-a;W4415583672-a,converged
+CuCl,3Sigma+,d_z2 -> Cu 4s; triplet,SC-NEVPT2,2.052,literature,W2119983744-a,converged
+CuCl,3Pi (component 1),d_xz -> Cu 4s; triplet; degenerate pair,SC-NEVPT2,2.372,literature,W2119983744-a,converged
+CuCl,3Pi (component 2),d_yz -> Cu 4s; triplet; degenerate pair,SC-NEVPT2,2.387,literature,W2119983744-a,converged
+CuCl,1st singlet,d -> Cu 4s; singlet,SC-NEVPT2,2.414,literature,W2119983744-a,converged
+CuCl,3Delta (component 1),"d_xy -> Cu 4s; triplet; SPLIT ARTEFACT - incomplete delta correlating shell, pair centre ~2.78 eV",SC-NEVPT2,2.674,literature,W2119983744-a,converged
+CuCl,2nd singlet,d -> Cu 4s; singlet,SC-NEVPT2,2.687,literature,W2119983744-a,converged
+CuCl,3rd singlet,d -> Cu 4s; singlet,SC-NEVPT2,2.701,literature,W2119983744-a,converged
+CuCl,3Delta (component 2),d_x2y2 -> Cu 4s; triplet; SPLIT ARTEFACT - see component 1,SC-NEVPT2,2.885,literature,W2119983744-a,converged
+CuCl,4th singlet,d -> Cu 4s; singlet,SC-NEVPT2,2.910,literature,W2119983744-a,converged
+CuCl,5th singlet,d -> Cu 4s; singlet,SC-NEVPT2,3.115,literature,W2119983744-a,converged
+ScO,2Delta (component 1),Sc 3d manifold; doublet; degenerate pair,SC-NEVPT2,1.639,literature,W4414536538-b,converged
+ScO,2Delta (component 2),Sc 3d manifold; doublet; degenerate pair,SC-NEVPT2,1.643,literature,W4414536538-b,converged
+ScO,A 2Pi (component 1),doublet; degenerate pair,SC-NEVPT2,2.034,literature,W4414536538-b,converged
+ScO,A 2Pi (component 2),doublet; degenerate pair,SC-NEVPT2,2.041,literature,W4414536538-b,converged
+ScO,3rd doublet (component 1),doublet; degenerate pair,SC-NEVPT2,3.560,literature,W4414536538-b,converged
+ScO,3rd doublet (component 2),doublet; degenerate pair,SC-NEVPT2,3.583,literature,W4414536538-b,converged
+ScO,1st quartet (component 1),quartet; degenerate pair,SC-NEVPT2,3.691,literature,W4414536538-b,converged
+ScO,1st quartet (component 2),quartet; degenerate pair,SC-NEVPT2,3.695,literature,W4414536538-b,converged
+ScO,2nd quartet (component 1),quartet; degenerate pair,SC-NEVPT2,3.899,literature,W4414536538-b,converged
+ScO,2nd quartet (component 2),quartet; degenerate pair,SC-NEVPT2,3.903,literature,W4414536538-b,converged
+ScS,1st excited doublet (component 1),Sc 3d manifold; doublet; degenerate pair,SC-NEVPT2,0.608,literature,W4414536538-b,converged
+ScS,1st excited doublet (component 2),Sc 3d manifold; doublet; degenerate pair,SC-NEVPT2,0.609,literature,W4414536538-b,converged
+ScS,1st quartet (component 1),quartet; degenerate pair,SC-NEVPT2,1.875,literature,W4414536538-b,converged
+ScS,1st quartet (component 2),quartet; degenerate pair,SC-NEVPT2,1.882,literature,W4414536538-b,converged
+ScS,2nd quartet (component 1),quartet; degenerate pair,SC-NEVPT2,1.891,literature,W4414536538-b,converged
+ScS,2nd quartet (component 2),quartet; degenerate pair,SC-NEVPT2,1.893,literature,W4414536538-b,converged
+ScS,2nd excited doublet (component 1),doublet; degenerate pair,SC-NEVPT2,1.946,literature,W4414536538-b,converged
+ScS,2nd excited doublet (component 2),doublet; degenerate pair,SC-NEVPT2,1.947,literature,W4414536538-b,converged
+ScS,3rd excited doublet (component 1),doublet; degenerate pair,SC-NEVPT2,1.996,literature,W4414536538-b,converged
+ScS,3rd excited doublet (component 2),doublet; degenerate pair,SC-NEVPT2,1.996,literature,W4414536538-b,converged
+TiN,1st excited doublet (component 1),Ti 3d manifold; doublet; degenerate pair,SC-NEVPT2,0.892,literature,W4414536538-b,converged
+TiN,1st excited doublet (component 2),Ti 3d manifold; doublet; degenerate pair,SC-NEVPT2,0.892,literature,W4414536538-b,converged
+TiN,1st quartet (component 1),quartet; degenerate pair,SC-NEVPT2,1.888,literature,W4414536538-b,converged
+TiN,1st quartet (component 2),quartet; degenerate pair,SC-NEVPT2,1.888,literature,W4414536538-b,converged
+TiN,2nd excited doublet (component 1),doublet; degenerate pair,SC-NEVPT2,2.154,literature,W4414536538-b,converged
+TiN,2nd excited doublet (component 2),doublet; degenerate pair,SC-NEVPT2,2.155,literature,W4414536538-b,converged
+TiN,2nd quartet (component 1),quartet; degenerate pair,SC-NEVPT2,2.367,literature,W4414536538-b,converged
+TiN,2nd quartet (component 2),quartet; degenerate pair,SC-NEVPT2,2.368,literature,W4414536538-b,converged
+TiN,3rd excited doublet (component 1),doublet; degenerate pair,SC-NEVPT2,2.423,literature,W4414536538-b,converged
+TiN,3rd excited doublet (component 2),doublet; degenerate pair,SC-NEVPT2,2.423,literature,W4414536538-b,converged

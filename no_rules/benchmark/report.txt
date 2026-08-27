@@ -1,0 +1,177 @@
+self-test OK
+wrote scored_states.csv (840 rows)
+
+==============================================================================
+COVERAGE
+==============================================================================
+reference molecules      : 86
+computed molecules       : 86
+in both                  : 84
+reference-only           : ['CuF', 'CuH']
+computed-only            : ['streptocyanine-c3', 'streptocyanine-c5']
+
+reference rows in table  : 571
+  [F] emission rows      : 5 (relaxed-geometry emission, excluded)
+reference states scored  : 566
+computed rows in results : 633
+  ground-term components : 6 (not excitations, excluded)
+  degenerate duplicates  : 62 (collapsed into their partner)
+computed states          : 565
+paired                   : 291  (51% of reference)
+NOT_COMPUTED (reference) : 275
+DROPPED (computed extra) : 274
+
+pairing tiers            : {'term': 70, 'energy_order': 124, 'class': 10, 'character': 87}
+
+coverage of reference states, by class:
+    double       3/ 58    5%
+    rydberg     12/145    8%
+    unknown     46/ 53   87%
+    valence    230/310   74%
+coverage of reference states, by V/R flag:
+    -           47/ 90   52%
+    M            6/ 14   43%
+    R           12/124   10%
+    V          226/338   67%
+
+==============================================================================
+RESIDUALS vs SC-NEVPT2   (computed - reference, eV)
+==============================================================================
+ALL PAIRS                 n=289  MAE=0.236  MSE=-0.013  RMSE=0.505  med=+0.010  max|e|=4.060
+identity-confirmed        n=167  MAE=0.178  MSE=-0.001  RMSE=0.387  med=+0.009  max|e|=2.811
+identity-UNCONFIRMED      n=122  MAE=0.314  MSE=-0.029  RMSE=0.631  med=+0.016  max|e|=4.060
+
+  tier term           n= 70  MAE=0.246  MSE=+0.018  RMSE=0.528  med=-0.010  max|e|=2.811
+  tier character      n= 87  MAE=0.126  MSE=-0.023  RMSE=0.242  med=+0.010  max|e|=1.080
+  tier class          n= 10  MAE=0.161  MSE=+0.052  RMSE=0.201  med=+0.121  max|e|=0.451
+  tier energy_order   n=122  MAE=0.314  MSE=-0.029  RMSE=0.631  med=+0.016  max|e|=4.060
+
+  by category:
+    (blank)      n= 14  MAE=0.831  MSE=-0.020  RMSE=1.404  med=-0.118  max|e|=4.060
+    MAIN         n=171  MAE=0.181  MSE=+0.017  RMSE=0.338  med=+0.027  max|e|=1.562
+    RAD          n= 73  MAE=0.251  MSE=-0.062  RMSE=0.565  med=-0.009  max|e|=2.262
+    TM           n= 31  MAE=0.232  MSE=-0.063  RMSE=0.319  med=-0.068  max|e|=0.958
+
+  by V/R:
+    -            n= 45  MAE=0.418  MSE=-0.050  RMSE=0.827  med=-0.079  max|e|=4.060
+    M            n=  6  MAE=1.062  MSE=-0.126  RMSE=1.353  med=-0.061  max|e|=2.262
+    R            n= 12  MAE=0.267  MSE=+0.145  RMSE=0.449  med=-0.014  max|e|=1.244
+    V            n=226  MAE=0.176  MSE=-0.011  RMSE=0.361  med=+0.016  max|e|=2.004
+
+  by mult:
+    1            n=104  MAE=0.276  MSE=-0.077  RMSE=0.566  med=+0.010  max|e|=4.060
+    2            n= 79  MAE=0.293  MSE=-0.005  RMSE=0.640  med=-0.003  max|e|=2.811
+    3            n=100  MAE=0.154  MSE=+0.042  RMSE=0.276  med=+0.030  max|e|=1.562
+    4            n=  6  MAE=0.142  MSE=+0.065  RMSE=0.217  med=-0.027  max|e|=0.499
+
+  by grounding:
+    chemical_intuition n= 10  MAE=0.326  MSE=+0.326  RMSE=0.725  med=+0.113  max|e|=2.262
+    literature   n=279  MAE=0.232  MSE=-0.025  RMSE=0.495  med=+0.009  max|e|=4.060
+
+
+==============================================================================
+RESIDUALS vs TBE   (computed - reference, eV)
+==============================================================================
+ALL PAIRS                 n=275  MAE=0.280  MSE=+0.086  RMSE=0.434  med=+0.128  max|e|=2.538
+identity-confirmed        n=162  MAE=0.227  MSE=+0.084  RMSE=0.347  med=+0.125  max|e|=2.538
+identity-UNCONFIRMED      n=113  MAE=0.356  MSE=+0.089  RMSE=0.535  med=+0.145  max|e|=2.033
+
+  tier term           n= 67  MAE=0.263  MSE=+0.047  RMSE=0.448  med=+0.047  max|e|=2.538
+  tier character      n= 85  MAE=0.190  MSE=+0.105  RMSE=0.239  med=+0.150  max|e|=0.787
+  tier class          n= 10  MAE=0.303  MSE=+0.154  RMSE=0.350  med=+0.214  max|e|=0.559
+  tier energy_order   n=113  MAE=0.356  MSE=+0.089  RMSE=0.535  med=+0.145  max|e|=2.033
+
+  by category:
+    MAIN         n=171  MAE=0.271  MSE=+0.165  RMSE=0.366  med=+0.177  max|e|=1.446
+    RAD          n= 73  MAE=0.269  MSE=+0.003  RMSE=0.562  med=+0.044  max|e|=2.538
+    TM           n= 31  MAE=0.358  MSE=-0.148  RMSE=0.437  med=-0.174  max|e|=1.000
+
+  by V/R:
+    -            n= 31  MAE=0.358  MSE=-0.148  RMSE=0.437  med=-0.174  max|e|=1.000
+    M            n=  6  MAE=1.042  MSE=+0.048  RMSE=1.374  med=-0.023  max|e|=2.538
+    R            n= 12  MAE=0.301  MSE=+0.169  RMSE=0.443  med=+0.156  max|e|=1.192
+    V            n=226  MAE=0.248  MSE=+0.115  RMSE=0.378  med=+0.149  max|e|=1.970
+
+  by mult:
+    1            n= 98  MAE=0.307  MSE=+0.098  RMSE=0.413  med=+0.156  max|e|=1.446
+    2            n= 74  MAE=0.289  MSE=-0.007  RMSE=0.577  med=+0.044  max|e|=2.538
+    3            n= 97  MAE=0.252  MSE=+0.143  RMSE=0.323  med=+0.177  max|e|=1.184
+    4            n=  6  MAE=0.190  MSE=+0.141  RMSE=0.266  med=+0.072  max|e|=0.553
+
+  by grounding:
+    chemical_intuition n= 10  MAE=0.483  MSE=+0.483  RMSE=0.853  med=+0.209  max|e|=2.538
+    literature   n=265  MAE=0.272  MSE=+0.071  RMSE=0.410  med=+0.125  max|e|=2.033
+
+==============================================================================
+PER MOLECULE (vs SC-NEVPT2), worst MAE first
+==============================================================================
+molecule                     ref  pair    cov      MAE      MSE   max|e|
+ZnH                            5     5   100%    1.097   +1.016    2.811
+ZnO                            6     6   100%    1.092   -0.484    4.060
+BeH                           11     3    27%    0.852   -0.852    2.004
+octatetraene                   1     1   100%    0.832   -0.832    0.832
+carbon_trimer                  3     1    33%    0.820   -0.820    0.820
+allyl                         12     3    25%    0.817   +0.817    2.262
+cyclopropenone                11     8    73%    0.763   +0.041    1.562
+vinyl                         11     4    36%    0.542   -0.477    1.974
+BeF                            5     3    60%    0.517   +0.517    1.244
+NO                             6     3    50%    0.509   +0.509    0.723
+CuCl                           6     6   100%    0.489   -0.489    0.670
+triazine                      14     6    43%    0.470   +0.465    1.174
+NO2                           12     5    42%    0.441   -0.409    2.100
+formamide                      6     4    67%    0.400   -0.140    1.080
+ScO                            4     3    75%    0.367   +0.271    0.958
+CH2N                          10     4    40%    0.347   -0.334    1.287
+ScS                            4     3    75%    0.329   +0.127    0.423
+butadiene                      9     4    44%    0.319   -0.215    1.069
+cyclopropene                   4     4   100%    0.310   -0.189    0.668
+BH2                            9     3    33%    0.284   -0.222    0.754
+ZnS                            6     5    83%    0.244   +0.044    0.479
+cyclopropenethione            10     8    80%    0.241   -0.021    0.753
+cyclopentadiene               10     4    40%    0.232   -0.212    0.845
+glyoxal                        9     7    78%    0.209   -0.168    1.215
+benzene                       10     5    50%    0.196   -0.127    0.456
+OH                             4     1    25%    0.182   -0.182    0.182
+isobutene                      3     1    33%    0.176   +0.176    0.176
+ethynyl                        7     5    71%    0.172   -0.160    0.629
+thioacetone                    7     5    71%    0.171   +0.123    0.481
+CH3                            5     3    60%    0.162   -0.155    0.451
+pyrazine                      19    10    53%    0.158   +0.151    0.448
+cyanogen_1                     3     3   100%    0.157   +0.157    0.331
+imidazole                     12     5    42%    0.150   -0.053    0.458
+pyridine                      15     8    53%    0.150   +0.144    0.717
+streptocyanine-c1              2     2   100%    0.142   -0.142    0.168
+CO+                            6     3    50%    0.141   -0.141    0.193
+ClO2                           9     5    56%    0.140   +0.078    0.285
+nitrosomethane_1               5     3    60%    0.133   +0.067    0.291
+ScF                            8     5    62%    0.124   -0.124    0.203
+ketene_1                       7     3    43%    0.123   +0.123    0.144
+thiophene                     12     5    42%    0.121   -0.118    0.428
+acrolein                       9     7    78%    0.118   +0.023    0.272
+diazomethane_1                 7     4    57%    0.109   +0.109    0.247
+TiN                            3     3   100%    0.101   +0.101    0.181
+pyrimidine                    11     9    82%    0.092   +0.092    0.154
+ScH                            8     8   100%    0.089   +0.069    0.236
+furan                         10     4    40%    0.088   -0.073    0.222
+acetone                        7     7   100%    0.085   +0.045    0.290
+H2BO                           8     4    50%    0.080   +0.029    0.188
+pyrrole                       10     4    40%    0.074   -0.065    0.143
+tetrazine                     19    10    53%    0.069   +0.069    0.152
+cyanoformaldehyde              4     4   100%    0.064   -0.036    0.176
+diacetylene                    4     4   100%    0.060   -0.019    0.153
+CN                             9     3    33%    0.052   -0.029    0.092
+propynal                       4     4   100%    0.051   +0.002    0.081
+pyridazine                    11     9    82%    0.048   +0.044    0.133
+N2+                            7     2    29%    0.038   -0.038    0.064
+CH2O+                          6     4    67%    0.037   +0.003    0.068
+CH                             6     4    67%    0.034   -0.021    0.074
+CNO                            9     3    33%    0.033   +0.026    0.061
+thiopropynal                   2     2   100%    0.022   +0.022    0.035
+methylenecyclopropene          6     3    50%    0.022   -0.001    0.034
+acetaldehyde                   2     2   100%    0.016   -0.003    0.020
+cyanoacetylene_1               4     4   100%    0.016   -0.016    0.026
+CON                            8     3    38%    0.011   -0.011    0.016
+NCO                            8     2    25%    0.011   +0.011    0.021
+BO2                            3     3   100%    0.003   -0.003    0.006
+
+molecules with NO scorable pair: ['AlCH2', 'Criegee_intermediate', 'CuF', 'CuH', 'benzoquinone', 'beryllium', 'borole', 'carbon_dimer', 'cyclobutadiene', 'cyclopentadienethione', 'cyclopentadienone', 'diazete', 'ethylene', 'formaldehyde_1', 'hexatriene', 'naphthalene', 'nitrous_acid', 'nitroxyl', 'oxalyl_fluoride']
