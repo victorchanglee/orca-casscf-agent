@@ -111,14 +111,32 @@ def check(mol_id, spec):
         spec_mult = int(spec.get("mult") or 0)
     except ValueError:
         return "n/a", "unparseable mult"
-    # Exclude a ground block prepended at a LOWER multiplicity: that is this
-    # project's own documented addition, not a deviation from the reference.
     own = [(mu, nr) for mu, nr in blocks if mu is None or mu == spec_mult]
-    got = sum(nr for _mu, nr in own)
-    if got == pub:
-        return "ok", "published %d roots, ran %d" % (pub, got)
-    return "DEVIATES", ("published %d roots (SA %s), ran %d in %d block(s) of mult %s"
-                        % (pub, spec.get("state_average"), got, len(own), spec_mult))
+    got_own = sum(nr for _mu, nr in own)
+    got_all = sum(nr for _mu, nr in blocks)
+    if got_own == pub:
+        return "ok", "published %d roots, ran %d" % (pub, got_own)
+    # S241. The published tuple is PER-IRREP and its slots are not all of the
+    # spec's own multiplicity -- oh__s03 spends the published "0,1,1,1" as two
+    # doublet blocks and one quartet block, and its verdict records that. Where
+    # submit_spec prepends a ground block at a lower multiplicity, this arm's
+    # documented convention is that the block CONSUMES one of those published
+    # slots rather than being added on top of them (zns__s05: "the published
+    # tuple is spent as 1+1, not 2+1"; thiopropynal__s01 and zno__s16 the same).
+    # Excluding that block from the sum while still comparing against the
+    # published TOTAL therefore manufactures a mismatch of exactly its size --
+    # it reported 19 scored specs as deviating on nothing but the convention the
+    # docstring above says it means to allow. Count every block against the
+    # published total; a spec that genuinely ran a wider window is still caught,
+    # because padding by one ground root cannot absorb a 8-vs-3.
+    if got_all == pub:
+        return "ok", ("published %d roots, ran %d (%d at mult %s plus a prepended "
+                      "ground block spending one published slot)"
+                      % (pub, got_all, got_own, spec_mult))
+    return "DEVIATES", ("published %d roots (SA %s), ran %d over all blocks "
+                        "(%d in %d block(s) of mult %s)"
+                        % (pub, spec.get("state_average"), got_all, got_own,
+                           len(own), spec_mult))
 
 
 def self_test():
@@ -160,6 +178,20 @@ def self_test():
     if not n_ground:
         print("FAIL no spec has a prepended ground block -- the exclusion is untested")
         fails += 1
+    # S241 KNOWN-PASS for the convention itself: zno__s16 publishes SA "2,0,0,0"
+    # and ran one triplet A1 root plus a prepended singlet A1 ground root -- two
+    # roots in A1, which is the published tuple spent as 1+1. It must report ok.
+    if "zno__s16" in specs:
+        v3, d3 = check("zno__s16", specs["zno__s16"])
+        if v3 != "ok":
+            print("FAIL zno__s16 (ground block spends a published slot): %s %s"
+                  % (v3, d3)); fails += 1
+    # S241 KNOWN-FAIL that the change must NOT swallow: a ground block padding
+    # the count by one cannot rescue a genuinely wider window.
+    fake2 = dict(specs["thiophene__s00"]); fake2["state_average"] = "2,0,0,0"
+    v4, _d4 = check("thiophene__s00", fake2)
+    if v4 == "ok":
+        print("FAIL a 3-root run was accepted against a 2-root published SA"); fails += 1
     print("self-test: %s" % ("all checks pass" if not fails else "%d FAILURES" % fails))
     return fails
 

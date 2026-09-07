@@ -33,6 +33,12 @@ HARTREE_EV = 27.211386
 # magnitude (0.007 Eh vs 16.6 Eh), so anything in between is worth reporting
 # with its number rather than judging by a knife-edge cut.
 STATE_AVERAGE_TOLERANCE_EH = 0.05
+
+# A CASSCF ground more than this far BELOW HF is not correlation -- it is a
+# broken variational principle. Validated in `--self-test` against one
+# known-pass and one known-fail before use, as TASK.md requires of any
+# classifier.
+IMPLAUSIBLE_CORRELATION_EH = 1.0
 # Ground CI weight at or above this is a single determinant (readback 2).
 # Set far outside the observed healthy range for this sweep -- every sound run
 # is at or below 0.94 -- so tripping it means the space did no work at all.
@@ -212,7 +218,28 @@ def report(r, requested=None, hf=None):
             # state-average effect) and the natorb-seeded runs sit 16.6 Eh
             # above (corruption). Flagging both as CORRUPT would condemn every
             # multi-block spec in the sweep.
-            if d < 0:
+            if d < -IMPLAUSIBLE_CORRELATION_EH:
+                # The below-HF side was UNGATED and that is a real gap, not a
+                # theoretical one. c2h__s03 attempt 5 converged cleanly at
+                # -82.4964881 Eh against an HF of -76.178080 -- 6.3184 Eh BELOW
+                # it -- and this branch printed "BELOW HF (ok)". A CASSCF ground
+                # cannot lie hartrees below HF: CLAUDE.md records that signature
+                # for the CleanUpCoords corruption, where "the projected basis
+                # stops being orthonormal and the variational principle stops
+                # binding, so energies come back BELOW the true minimum, with
+                # clean convergence banners and plausible excitation energies".
+                #
+                # The bound is deliberately loose and the verdict is SUSPECT
+                # rather than CORRUPT, because this is a hint to be checked
+                # against the spec's own other attempts, not a classifier: the
+                # deepest sound ground in this whole sweep is glyoxal__s01 at
+                # -0.2053 Eh, so 1.0 Eh sits five times clear of it and 6x
+                # inside the one observed failure.
+                verdict = ("BELOW HF by %.4f Eh -- SUSPECT, a CASSCF ground "
+                           "cannot lie this far below HF; compare this spec's "
+                           "other attempts before reading anything from it"
+                           % (-d))
+            elif d < 0:
                 verdict = "BELOW HF (ok)"
             elif d < STATE_AVERAGE_TOLERANCE_EH:
                 verdict = ("above HF by %.1f mEh -- within the state-average "
@@ -220,7 +247,8 @@ def report(r, requested=None, hf=None):
             else:
                 verdict = "ABOVE HF by %.3f Eh -- CORRUPT" % d
             print("      vs HF %.6f   : %+.4f Eh  -> %s" % (hf, d, verdict))
-            ok &= d < STATE_AVERAGE_TOLERANCE_EH
+            ok &= (d < STATE_AVERAGE_TOLERANCE_EH
+                   and d > -IMPLAUSIBLE_CORRELATION_EH)
         print("  [2] ground CI weight: %s   config %s" % (g[4], g[5]))
         # readback 2 must GATE, not merely warn. A dominant configuration at
         # weight ~1.00 is a single determinant: the active space is
@@ -334,12 +362,31 @@ def reference_hf(mol_id):
                     mults.append(int(row["mult"]))
         if mults:
             mult = str(min(mults))
+    # S264. The gate is keyed on the MOLECULE, and CLAUDE.md's own statement of
+    # it is "a CASSCF total energy cannot exceed HF for the same orbitals,
+    # GEOMETRY and basis". Five specs in this arm run a SECOND geometry
+    # (cyanoacetylene__s04, cyanogen__s03, diazomethane__s07, ketene__s07,
+    # nitrosomethane__s06 -- the [F] fluorescence/excited-state structures), and
+    # a molecule-keyed lookup gates them against the GROUND-state structure.
+    # Measured on nitrosomethane__s06, whose gate came from
+    # runs/nitrosomethane__s00/guess_sym/g.out, a different geometry entirely.
+    #
+    # So an exact `mol_id` row wins over the molecule row when one exists. This
+    # is backward compatible -- every existing row is a bare molecule name and
+    # keeps behaving as before -- and it lets a second-geometry spec register the
+    # HF value of its OWN structure. Charge/multiplicity still have to match: a
+    # per-spec row is a narrower key, never a looser one.
     best = None
+    exact = None
     with open(path) as f:
         for row in csv.DictReader(f):
-            if row["molecule"] == name and row["charge"] == charge and row["mult"] == mult:
+            if row["charge"] != charge or row["mult"] != mult:
+                continue
+            if row["molecule"] == mol_id:
+                exact = float(row["hf_energy_eh"])
+            elif row["molecule"] == name:
                 best = float(row["hf_energy_eh"])
-    return best
+    return exact if exact is not None else best
 
 
 def selftest():
@@ -351,12 +398,30 @@ def selftest():
     ]
     allok = True
     # latest_attempt must ignore retired `attempt_NN_stale_<epoch>` directories.
-    # cyanoacetylene__s01 has attempt_01, attempt_01_stale_1787685634, 02, 03;
-    # the old last-two-characters rule returned 34.
+    # cyanoacetylene__s01 has attempt_01 plus attempt_01_stale_1787685634; the
+    # old last-two-characters rule read that as attempt 34.
+    #
+    # The EXPECTED VALUE IS DERIVED, not written down. It used to be the
+    # literal 3, which was correct when this test was written and silently went
+    # stale as the spec gained attempts -- so the suite failed on a sweep that
+    # had progressed normally, and a failing self-test is a tool nobody should
+    # be trusting. What is actually under test is that a `_stale_` suffix does
+    # not inflate the number, and that survives the sweep growing.
+    import re as _re
     try:
+        d = os.path.join(QDBM, "runs", "cyanoacetylene__s01")
+        plain = [int(_re.match(r"attempt_(\d+)$", x).group(1))
+                 for x in os.listdir(d) if _re.match(r"attempt_(\d+)$", x)]
+        stale = [x for x in os.listdir(d) if "_stale_" in x]
+        want = max(plain) if plain else None
         got = latest_attempt("cyanoacetylene__s01")
-        if got != 3:
-            print("FAIL latest_attempt(cyanoacetylene__s01) = %r, want 3" % got)
+        if not stale:
+            print("NOTE cyanoacetylene__s01 has no `_stale_` dir any more; this "
+                  "case no longer exercises what it was written for")
+        if got != want:
+            print("FAIL latest_attempt(cyanoacetylene__s01) = %r, want %r "
+                  "(highest plain attempt_NN, ignoring %d stale dirs)"
+                  % (got, want, len(stale)))
             allok = False
     except SystemExit as e:                                    # noqa: BLE001
         print("FAIL latest_attempt raised: %s" % e); allok = False

@@ -4,7 +4,7 @@
 One row per published table row, joining the four sources that were previously
 only readable separately:
 
-  questdb/cas_docx/json/*_mrpt.json   the MRPT tables -- state label, active
+  questdb/cas/json/*_mrpt.json   the MRPT tables -- state label, active
                                       space, state-average, and the seven
                                       published method columns (CASSCF,
                                       CASPT2 NOIPEA/IPEA, SC-/PC-NEVPT2,
@@ -272,7 +272,7 @@ def main() -> None:
     rows, stats = [], dict(total=0, tbe_by_casscf=0, tbe_by_label=0,
                            tbe_none=0, spec_matched=0, footnote=0)
 
-    for path in sorted(glob.glob(os.path.join(QDBM, "questdb", "cas_docx",
+    for path in sorted(glob.glob(os.path.join(QDBM, "questdb", "cas",
                                               "json", "*_mrpt.json"))):
         name = os.path.basename(path)[:-len("_mrpt.json")]
         try:
@@ -285,7 +285,7 @@ def main() -> None:
         qkey = ALIAS.get(qkey, qkey)
         qrecs = quest.get(qkey, [])
         base = anyspec.get(name, {})
-        dpath = os.path.join(QDBM, "questdb", "cas_docx", "docx",
+        dpath = os.path.join(QDBM, "questdb", "cas", "docx",
                              name + "_mrpt.docx")
         text = ""
         if os.path.exists(dpath):

@@ -153,9 +153,17 @@ def main(argv):
     names = [a for a in argv[1:] if not a.startswith("-")]
     verbose = "--verbose" in argv
     rows = list(csv.DictReader(open(os.path.join(QDBM, "logs", "spec_index.csv"))))
+    # benchmark_results.csv is SEEDED with one empty row per reference state, so a
+    # bare mol_id set here matches every in-scope spec and hides the entire backlog.
+    # Only a row carrying a computed value counts as scored.
     scored = {x["mol_id"] for x in
-              csv.DictReader(open(os.path.join(QDBM, "logs", "benchmark_results.csv")))}
+              csv.DictReader(open(os.path.join(QDBM, "logs", "benchmark_results.csv")))
+              if x["computed_eV"].strip()}
+    # spec_index.csv is 556 specs; the arm's scope is the reference CSV's 495.
+    in_scope = {x["mol_id"] for x in csv.DictReader(
+        open(os.path.join(QDBM, "logs", "questdb_sc_nevpt2_reference.csv")))}
     todo = [r for r in rows if r["mol_id"] not in scored
+            and r["mol_id"] in in_scope
             and not os.path.exists(os.path.join(QDBM, "runs", r["mol_id"], "state.json"))
             and (not names or r["canonical_name"] in names)]
     tally = {}

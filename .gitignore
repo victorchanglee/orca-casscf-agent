@@ -1,7 +1,7 @@
 # =============================================================================
 # What is tracked, and what is not
 # =============================================================================
-# The experimental arms (blind/, energies/, no_rules/, questdb/) each hold their
+# The experimental arms (baseline/, decision/, questdb/) each hold their
 # own TASK.md, SETUP.md and tooling. Those ARE the deliverable and are tracked.
 # What is excluded is bulk and third-party data, by category rather than by arm:
 #
@@ -24,6 +24,18 @@
 runs/
 runs_*/
 
+# ORCA run trees that live OUTSIDE runs/: the reference and probe calculations
+# each arm generates while deciding (HF gates, MP2 natural-orbital guesses,
+# MCRPA Rydberg probes, labelling probes). Same category and same scale as
+# runs/ -- 21 GB across the arms as of 2026-09-07 -- and only the DERIVED
+# result is a deliverable: what the probe concluded is written into the spec's
+# verdict.md and the arm's logs/, both of which are tracked. Unanchored for the
+# same reason as runs/: a new arm is covered the moment it is created.
+probe/
+mcrpa/
+hf_ref/
+mp2nat/
+
 # Per-molecule geometry inputs and active-space sidecars (user decision,
 # 2026-08-03). Deliberately unanchored so it covers every arm's molecules/ as
 # well as the main project's. The per-molecule decision log
@@ -37,7 +49,14 @@ archive/
 *.tar.gz
 *.tgz
 *.zip
+
+# Dated/suffixed backup copies a tool wrote before rewriting a CSV or a script
+# (results.csv.bak-2026-09-04-prerankfix, submit_spec.py.bak_S234). The bare
+# `*.bak` rule missed every one of them -- 352 such files were untracked but
+# unignored -- and the file they back up is itself tracked, so git history is
+# already the durable copy.
 *.bak
+*.bak[-_.]*
 
 # -----------------------------------------------------------------------------
 # The upstream QUEST corpus: the published .docx/.json reference records and
@@ -72,6 +91,10 @@ __pycache__/
 *.scfp
 *.prop
 *.hostnames
+*.densitiesinfo
+
+# Local caches written by the verification tools; rebuilt on demand.
+.verify_banked_cache.pkl
 
 # Console output from background agent runs
 **/logs/nohup_*.log
@@ -101,3 +124,6 @@ __pycache__/
 # because this repository is private -- do not make it public without first
 # removing them from the working tree AND rewriting them out of history.
 # Regenerate text/ with code/orca_manual_fetch.py.
+
+# Lock files written by the concurrent CSV writers; runtime state, not data.
+*.lock

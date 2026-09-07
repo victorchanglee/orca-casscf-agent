@@ -1,0 +1,17 @@
+self-test: all checks pass
+======================================================================
+PAIRING CHECK -- is the banked root the state the reference names?
+======================================================================
+  scored rows examined       857
+
+  match                490   mult AND irrep agree with the label
+  match_linear         226   term symbol correlates to the root's irrep
+  root_not_located       2   value not among the keyed roots (see below)
+  group_reduction       16   label is in the FULL group, run is in the abelian subgroup
+  symmetry_off         107   run printed no irrep; identity rests on character
+  label_unparsed        16   reference label carries no mult/irrep
+
+  PROCESS CHECK (SC-NEVPT2): was the banked root the NEAREST to the
+  published value?  nearest 373 / further 56
+  Pairing by proximity is forbidden; a nonzero 'further' count is the
+  evidence that character, not energy order, drove those choices.

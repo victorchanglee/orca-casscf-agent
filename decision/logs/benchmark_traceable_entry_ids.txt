@@ -1,0 +1,396 @@
+# literature.csv entry_ids that may NOT ground a sidecar in this arm.
+#
+# TWO categories, both found by scanning literature.csv only -- no benchmark
+# file was ever opened to build this list.
+#
+# (a) reference_doi/reference_short traces to the reference benchmark itself
+#     (ct5c00975) or its QUEST source-paper series (jctc.3c01080).
+#
+# (b) NEW 2026-08-29: active_space_protocol says the spaces were taken FROM
+#     BENCHMARK TABLES. These are the benchmark's own specs one hop removed --
+#     exactly the leak TASK.md names for questdb/molecules/. The keyword scan
+#     that built category (a) MISSED these, because their DOIs are unrelated
+#     papers; only the protocol text gives them away. [W7128057212-e] is
+#     cyclopropene at CAS(4,3) 'from the benchmark tables', and would have been
+#     taken as an exact-name match had the protocol not been read.
+#
+# Regenerate rather than trust: the database grows.
+
+W1556613987-a	10.1016/j.jlumin.2013.08.066	Tb3+-doped BaF2
+W1611654704-a	10.1021/jp904868b	Yb2+-doped CsCaBr3
+W1613767290-a	10.1063/1.2180772	Os4+-doped Cs2GeF6
+W1613767290-b	10.1063/1.2180772	Os4+-doped Cs2ZrCl6
+W1649894989-a	10.1063/1.2121567	U4+-doped Cs2GeF6
+W1965125867-a	10.1039/c4cp00662c	NiII-FeIII Prussian-blue analogue
+W1965636923-a	10.1103/PhysRevB.82.064114	Ce3+,La3+-codoped yttrium aluminum garnet
+W1965708761-c	10.1039/c3cp55020f	9H-adenine monomer
+W1965708761-s	10.1039/c3cp55020f	aqueous (dA)5
+W1975082466-a	10.1103/PhysRevB.76.104109	Sm2+-doped SrF2
+W1976974676-a	10.1039/b505346c	neutral oxygen-vacancy F center in ZnO
+W1976974676-b	10.1039/b505346c	singly charged oxygen-vacancy F+ center in ZnO
+W1978498529-a	10.1039/c2jm34479c	Ce3+-doped Y3Al5O12 with Al-Y antisite defects
+W1980352371-a	10.1103/PhysRevB.68.054101	neutral bulk F center in MgO
+W1980352371-b	10.1103/PhysRevB.68.054101	positively charged bulk F+ center in MgO
+W1980352371-c	10.1103/PhysRevB.68.054101	neutral bulk M center in MgO
+W1980352371-d	10.1103/PhysRevB.68.054101	positively charged bulk M+ center in MgO
+W1980352371-e	10.1103/PhysRevB.68.054101	neutral M center at MgO(100)
+W1980352371-f	10.1103/PhysRevB.68.054101	positively charged M+ center at MgO(100)
+W1981252313-a	10.1088/0953-8984/24/5/055502	Ce3+-doped LuAlO3
+W1984240774-a	10.1021/ja983480r	norbornene
+W1984240774-ac	10.1021/ja983480r	constrained 1,3-biradical, hydrogens flipped up 27
+W1984240774-ad	10.1021/ja983480r	constrained 1,3-biradical, hydrogens flipped down 28
+W1984240774-ai	10.1021/ja983480r	1,3-biradical with hydrogens flipped up 33
+W1984240774-ar	10.1021/ja983480r	anti biradical intermediate
+W1984240774-at	10.1021/ja983480r	gauche-out biradical intermediate
+W1984240774-au	10.1021/ja983480r	gauche-in biradical intermediate
+W1984240774-c	10.1021/ja983480r	bicyclo[3.2.0]hept-2-ene
+W1984240774-d	10.1021/ja983480r	bicyclo[4.1.0]hept-2-ene
+W1984240774-e	10.1021/ja983480r	tricyclo[3.2.1.0^3,7]heptane
+W1987986806-a	10.1063/1.1484384	NO2 system along the N(4S) + O2 reaction, direct C2v-symmetry insertio
+W1990639884-a	10.1103/PhysRevB.82.184118	Ce3+,Ga3+-codoped Y3Al5O12
+W1994925141-a	10.1002/1097-461X(2000)80:4/5<623::AID-QUA11>3.0.CO;2-0	Mn4+-doped Cs2GeF6
+W1995927525-a	10.1016/s0009-2614(00)01447-0	NO2, nitrogen dioxide - bent and cyclic forms
+W2000352827-d	10.1002/jcc.21133	imidazole, low-lying valence and Rydberg states
+W2003921091-a	10.1007/s00214-011-0916-x	bithiophene (2T), the two lowest 1Bu excited states and their assignme
+W2010439031-a	10.1021/ja805434m	oxy-myoglobin Fe-O2 active site (heme with bound dioxygen)
+W2019570753-a	10.1039/c2sc22013j	Cp'2Th(bipy), a bipyridyl thorium metallocene (Cp' = substituted cyclo
+W2021558016-a	10.1021/jp073529s	p-Hydroxyphenacyl acetate (HPA)
+W2025766753-a	10.1021/jp971848l	(CO)5CrC(OH)(C#CH) — model alkoxy Fischer carbene (compound 1)
+W2025766753-b	10.1021/jp971848l	(CO)5CrC(NH2)CH3 — amino Fischer carbene (compound 2)
+W2028594039-a	10.1021/ct700263h	CoIII(diiminato)(NPh) imido complex — spin-state energetics
+W2029995456-a	10.1021/jp305593h	charge-compensated Ce3+-doped CaF2
+W2032511693-a	10.1063/1.472376	Ni2+-doped MgO
+W2041299220-a	10.1002/(SICI)1097-461X(2000)77:6<961::AID-QUA4>3.0.CO;2-A	Cr3+-doped KMgF3
+W2041299220-b	10.1002/(SICI)1097-461X(2000)77:6<961::AID-QUA4>3.0.CO;2-A	Cr3+-doped KZnF3
+W2041299220-c	10.1002/(SICI)1097-461X(2000)77:6<961::AID-QUA4>3.0.CO;2-A	Cr3+-doped CsCaF3
+W2041802286-a	10.1021/jp306357d	Ce3+-doped CaF2
+W2041802286-b	10.1021/jp306357d	Ce3+-doped YF3
+W2041802286-c	10.1021/jp306357d	Ce3+-doped LaF3
+W2041802286-d	10.1021/jp306357d	Ce3+-doped KMgF3
+W2041802286-e	10.1021/jp306357d	Ce3+-doped LiYF4
+W2041802286-f	10.1021/jp306357d	Ce3+-doped K2YF5
+W2041802286-g	10.1021/jp306357d	Ce3+-doped KY3F10
+W2043556537-a	10.1016/S0009-2614(89)87036-8	oxyheme model complex: Fe-porphine with NH3 as the fifth ligand and en
+W2046450112-b	10.1103/PhysRevB.67.035117	alpha'-NaV2O5
+W2046460496-a	10.1021/j100257a009	Ni(C2H4) — nickel-ethene complex, singlet and triplet potential surfac
+W2047405638-a	10.1007/s00214-011-0894-z	Pr3+-doped cubic Lu2O3
+W2050907621-a	10.1063/1.471880	V2+-doped KMgF3
+W2050907621-b	10.1063/1.471880	V2+-doped KZnF3
+W2050907621-c	10.1063/1.471880	V2+-doped CsCaF3
+W2053530945-a	10.1021/ct2004758	2-Acetamido-3-methylpyrazine anion — model of coelenteramide and Cypri
+W2053530945-b	10.1021/ct2004758	2-Acetamido-3-methylpyrazine neutral form — model of coelenteramide an
+W2055140362-a	10.1021/jp9537318	n-Tetrasilane (n-Si4H10) — conformational dependence of the UV spectru
+W2073240996-a	10.1002/jcc.20525	pi-[TCNE]2 2- dimer with two K+ counterions - the two-electron/four-ce
+W2074064018-a	10.1021/ja044245d	Peroxynitrous acid (HOONO) — biradicaloid (HO...ONO) singlet states
+W2075672979-a	10.1063/1.4902384	Ce3+/Ce4+ mixed-valence centers in Cs2LiLuCl6
+W2078198872-b	10.1063/1.3609756	Si15H16 cluster model of the Si(100) surface, buckling modes of the su
+W2078198872-e	10.1063/1.3609756	trans-Polyacetylene oligomers of 2 to 8 ethylene subunits, vertical io
+W2080015026-a	10.1021/jp8076408	Ce(H2O)8(3+), the octaaqua cerium(III) cation
+W2080015026-b	10.1021/jp8076408	Ce(H2O)9(3+), the nonaaqua cerium(III) cation
+W2080222234-a	10.1021/ic501385r	Cr(OH)6(3-) model 1, with linear Cr-O-H bonds and the CrO6 core geomet
+W2080222234-b	10.1021/ic501385r	Cr(OH)6(3-) model 2, BP86 DFT-optimized with bent Cr-O-H geometry
+W2080222234-c	10.1021/ic501385r	[Cr(OBF)6]3-, hypothetical bis(trifluoroboroxine) Cr(III) model comple
+W2080355049-a	10.1103/PhysRevB.53.1138	Cr2+-doped MgO
+W2080355049-b	10.1103/PhysRevB.53.1138	Cr2+-doped CaO
+W2080355049-c	10.1103/PhysRevB.53.1138	Cr2+-doped SrO
+W2080355049-d	10.1103/PhysRevB.53.1138	Cr2+-doped KMgF3
+W2084030297-a	10.1021/jp2092225	Naphthalene
+W2084030297-b	10.1021/jp2092225	Anthracene
+W2084030297-c	10.1021/jp2092225	Naphtacene (tetracene)
+W2084030297-d	10.1021/jp2092225	Pentacene
+W2084030297-e	10.1021/jp2092225	Perylene
+W2084030297-f	10.1021/jp2092225	Phenanthrene
+W2084030297-g	10.1021/jp2092225	Picene
+W2086979963-a	10.1021/ja981926y	CH3O(radical) + O2 reaction system, including the methyltrioxy radical
+W2088313160-a	10.1021/jp502996t	Bi2+-doped SrB4O7
+W2090585129-a	10.1080/00268976.2011.566586	Fe2
+W2091582792-a	10.1021/jp100573b	Adenosylcobalamin (AdoCbl) cofactor - tyrosine complex in B12-dependen
+W2094368805-a	10.1063/1.3549143	Perylene
+W2094368805-b	10.1063/1.3549143	Terrylene
+W2094368805-c	10.1063/1.3549143	Quaterrylene
+W2134556541-a	10.1103/PhysRevB.72.054109	neutral bulk oxygen-vacancy F center in alpha-Al2O3
+W2134556541-b	10.1103/PhysRevB.72.054109	singly charged bulk oxygen-vacancy F+ center in alpha-Al2O3
+W2134556541-c	10.1103/PhysRevB.72.054109	neutral surface oxygen-vacancy F center on alpha-Al2O3(0001)
+W2134556541-d	10.1103/PhysRevB.72.054109	singly charged surface oxygen-vacancy F+ center on alpha-Al2O3(0001)
+W218879441-a	10.1021/ja00051a039	MoCH2
+W218879441-b	10.1021/ja00051a039	MoSiH2
+W218879441-c	10.1021/ja00051a039	MoGeH2
+W218879441-d	10.1021/ja00051a039	MoSnH2
+W2314991413-a	10.1021/om300811g	Ruthenium vinylcarbene product from C-C sigma-bond activation of cyclo
+W2322216820-f	10.1021/jp1046084	Ru(IV)-salen model complex
+W2324837424-a	10.1021/jp071092i	6-cyanoazulene excited-state landscape
+W2326680964-d	10.1021/jp206991v	hematite (alpha-Fe2O3)
+W2328602329-a	10.1021/jp410740u	Pr3+-doped CaF2
+W2331886866-a	10.1021/jp972998z	NLi2, dilithium nitride radical
+W2331908576-a	10.1021/jp5019923	Cyclopropenone, photodecarbonylation in the gas phase
+W2332227137-a	10.1021/jp105267q	5-Aminouracil
+W2335267576-a	10.1021/ic100866z	copper corrole, Cu(C) - the unsubstituted parent, saddled C2 structure
+W2335267576-b	10.1021/ic100866z	copper 5,10,15-triphenylcorrole, Cu(TPC) - saddled C2 structure
+W2416405516-a	10.1021/acs.inorgchem.5b00407	Trichloro(3,5-di-tert-butyldioxolene)(triphenylphosphine oxide)rhenium
+W2427525015-a	10.1021/acs.inorgchem.5b01883	Nickel(II) tetramethylcyclam butadiynyl acetylide cation, model of com
+W2520570608-a	10.1080/00268976.2016.1225994	Vanadium monoxide, VO
+W2565352435-a	10.1021/acs.inorgchem.6b02434	Neutral rhenium tris(thiolate) complex
+W2565352435-b	10.1021/acs.inorgchem.6b02434	Singly oxidized rhenium tris(thiolate) cation
+W2565352435-c	10.1021/acs.inorgchem.6b02434	Doubly oxidized rhenium tris(thiolate) dication
+W2588831820-a	10.1021/acs.inorgchem.6b02954	Uranium tris(aryloxide)triazacyclononane bipyridine complex with a rad
+W2588831820-b	10.1021/acs.inorgchem.6b02954	Potassium cryptand salt of the uranium tris(aryloxide)triazacyclononan
+W2605457508-b	10.1021/acs.jpca.7b01501	3-Pyridyl radical
+W2605457508-c	10.1021/acs.jpca.7b01501	4-Pyridyl radical
+W2623870228-a	10.1021/jp905931j	Cyclopentadienyl radical
+W2623870228-b	10.1021/jp905931j	C10H10 intermediates of the cyclopentadienyl recombination
+W2623870228-c	10.1021/jp905931j	C10H9 radical products
+W2623870228-d	10.1021/jp905931j	Naphthalene
+W2664148539-b	10.1021/acs.jpclett.7b01158	O-to-Ti charge-transfer states in CaTiO3
+W2664148539-d	10.1021/acs.jpclett.7b01158	O-to-Zr charge-transfer states in CaZrO3
+W2741433142-a	10.1021/acs.organomet.7b00384	Hydride-bridged bis(pentamethylcyclopentadienyl)ytterbium dimer, [Cp*2
+W2741433142-b	10.1021/acs.organomet.7b00384	Methyl-bridged bis(pentamethylcyclopentadienyl)ytterbium dimer, [Cp*2Y
+W2763709501-a	10.1021/acsami.7b12045	Cu2-tetrabenzoate paddle-wheel, single Cu(II) centre treated locally
+W2763709501-b	10.1021/acsami.7b12045	Cu2-tetrabenzoate paddle-wheel, Cu(II)/Cu(II) dimer
+W2763709501-c	10.1021/acsami.7b12045	Cu2-tribenzoate defect paddle-wheel, symmetric Cu(II)/Cu(I)
+W2763709501-d	10.1021/acsami.7b12045	Cu2-tribenzoate defect paddle-wheel, distorted with localized Cu(II)/C
+W2766436633-a	10.1021/acs.jpcb.7b09046	d5SICS unnatural nucleobase chromophore, isolated
+W2766436633-b	10.1021/acs.jpcb.7b09046	dNaM unnatural nucleobase chromophore, isolated
+W2766436633-c	10.1021/acs.jpcb.7b09046	d5SICS:dNaM unnatural base pair embedded in DNA
+W2789816319-a	10.1103/PhysRevB.67.115112	Co2+-doped KZnF3
+W2793318929-a	10.1021/acs.jpca.8b00773	All-trans-retinal protonated Schiff base, native
+W2793318929-b	10.1021/acs.jpca.8b00773	10-Methyl all-trans-retinal protonated Schiff base
+W2794154550-a	10.1021/acs.jpca.7b11003	1-Nitronaphthalene
+W2794154550-b	10.1021/acs.jpca.7b11003	Nitrite isomer of 1-nitronaphthalene, the aryl nitrous acid ester
+W2807338464-a	10.1021/acs.jpca.8b03731	Oxo-cerium sulfide, OCeS
+W2807338464-b	10.1021/acs.jpca.8b03731	Oxo-thorium sulfide, OThS
+W2807338464-c	10.1021/acs.jpca.8b03731	Side-on sulfur monoxide adduct of cerium oxide, OCe(eta2-SO)
+W2807338464-d	10.1021/acs.jpca.8b03731	Side-on sulfur monoxide adduct of thorium oxide, OTh(eta2-SO)
+W2904332468-a	10.1021/acs.inorgchem.8b02300	Tetrachloridodioxidouranate(VI) ion, [UO2Cl4]2-, the complex anion of 
+W2904335186-c	10.1021/jacs.8b11739	Vanadium carbide cation, VC+
+W2912167918-a	10.1021/acs.jpca.8b11530	Chlorobenzene
+W2912167918-b	10.1021/acs.jpca.8b11530	Chlorine atom
+W2914603038-a	10.1021/jacs.8b10251	Tris(dioxophenoxazine)cerium(III), Ce(DOPOq)3
+W2944610374-d	10.1021/acs.jpcc.9b02377	Blatter's radical coupled to an iminonitroxide radical (Bl-IN)
+W2959324981-a	10.1021/acs.jctc.9b00549	s-trans-1,3-Butadiene: 1(1)Bu and 2(1)Ag excited states
+W2982499397-b	10.1021/acs.jpcc.9b08245	Mn4+-doped K2SiF6
+W2984769262-a	10.1021/acs.inorgchem.9b02135	tetracyanonickelate(II)
+W2991329123-a	10.1021/acs.inorgchem.9b02432	thiolate-ligated ferric nonheme cyanide adducts (1ox-CN, 2ox-CN) - syn
+W3003925803-a	10.1021/acs.jctc.9b01216	QUEST#3 benchmark set: conjugated organic molecules with 4 to 6 non-hy
+W3014999256-a	10.1021/jacs.0c02487	Cp2Ti(kappa2-tBuNCNtBu) (complex 3), a strained four-membered titanacy
+W3015350660-a	10.1021/acs.inorgchem.0c00355	Compound 1, the iron(II) coordination polymer [Fe(benzNHCOCOK)2]n
+W3015350660-b	10.1021/acs.inorgchem.0c00355	Compound 3, the iron(III) complex [K(18-crown-6)(THF)2][Fe(benzNHCOCO)
+W3015350660-c	10.1021/acs.inorgchem.0c00355	Compound 4, the charge-neutral iron(IV) complex [Fe(benzNHCOCO)2]
+W3015350660-d	10.1021/acs.inorgchem.0c00355	Compound 5, the cationic complex [Fe(benzNHCOCO)2]PF6, formally iron(V
+W3017647488-a	10.1021/acs.jpca.0c02521	FeGe anion, the iron-germanium diatomic anion
+W3017647488-b	10.1021/acs.jpca.0c02521	FeGe, the neutral iron-germanium diatomic
+W3017647488-c	10.1021/acs.jpca.0c02521	FeGe2 anion, cyclic isomer
+W3017647488-d	10.1021/acs.jpca.0c02521	FeGe2, neutral cyclic isomer
+W3017647488-e	10.1021/acs.jpca.0c02521	FeGe3 anion, cyclic isomer
+W3017647488-f	10.1021/acs.jpca.0c02521	FeGe3, neutral tetrahedral isomer
+W3037977165-a	10.1021/acs.inorgchem.0c00632	The unborylated parent tetracyanido complex [Ru(bpy)(CN)4]2-
+W3037977165-b	10.1021/acs.inorgchem.0c00632	[Ru(bpy)(CN-BH3)4]2-, the borylated complex as modelled
+W3037977165-c	10.1021/acs.inorgchem.0c00632	[Ru(flpy)(CN-BH3)4]2-
+W3044012415-a	10.1021/acs.jpca.0c05719	The a-a isomer of the di-Blatter diradical
+W3044012415-b	10.1021/acs.jpca.0c05719	The a-b isomer of the di-Blatter diradical
+W3044012415-c	10.1021/acs.jpca.0c05719	The a-c isomer of the di-Blatter diradical
+W3044012415-d	10.1021/acs.jpca.0c05719	The a-d isomer of the di-Blatter diradical
+W3044012415-e	10.1021/acs.jpca.0c05719	The b-b isomer of the di-Blatter diradical
+W3044012415-f	10.1021/acs.jpca.0c05719	The b-c isomer of the di-Blatter diradical
+W3044012415-g	10.1021/acs.jpca.0c05719	The c-c isomer of the di-Blatter diradical
+W3044012415-h	10.1021/acs.jpca.0c05719	The b-d isomer of the di-Blatter diradical
+W3044012415-i	10.1021/acs.jpca.0c05719	The c-d isomer of the di-Blatter diradical
+W3044012415-j	10.1021/acs.jpca.0c05719	The d-d isomer of the di-Blatter diradical
+W3080535524-a	10.1103/PhysRevB.103.014115	negatively charged nitrogen-vacancy center in diamond
+W3081621137-a	10.1021/acs.jctc.0c00681	He...He van der Waals dimer ground state (with He...H2 excited-state a
+W3131246583-a	10.1021/acs.jpca.1c00022	1HS-PF, trigonal-bipyramidal Fe(III): two trimethylphosphine axial, fl
+W3131246583-b	10.1021/acs.jpca.1c00022	2IS-PCl, trigonal-bipyramidal Fe(III): two trimethylphosphine axial, c
+W3131246583-c	10.1021/acs.jpca.1c00022	3IS-PBr, trigonal-bipyramidal Fe(III): two trimethylphosphine axial, b
+W3131246583-d	10.1021/acs.jpca.1c00022	4IS-PI, trigonal-bipyramidal Fe(III): two trimethylphosphine axial, io
+W3131246583-e	10.1021/acs.jpca.1c00022	5HS-NF, trigonal-bipyramidal Fe(III): two trimethylamine axial, fluori
+W3131246583-f	10.1021/acs.jpca.1c00022	6HS-NCl, trigonal-bipyramidal Fe(III): two trimethylamine axial, chlor
+W3131246583-g	10.1021/acs.jpca.1c00022	7HS-NBr, trigonal-bipyramidal Fe(III): two trimethylamine axial, bromi
+W3131246583-h	10.1021/acs.jpca.1c00022	Complex 8 (8HS-NI), a trigonal-bipyramidal iron(III) complex with two 
+W3131246583-i	10.1021/acs.jpca.1c00022	9HS-AsF, trigonal-bipyramidal Fe(III): two trimethylarsine axial, fluo
+W3131246583-j	10.1021/acs.jpca.1c00022	10IS-AsCl, trigonal-bipyramidal Fe(III): two trimethylarsine axial, ch
+W3131246583-k	10.1021/acs.jpca.1c00022	11IS-AsBr, trigonal-bipyramidal Fe(III): two trimethylarsine axial, br
+W3131246583-l	10.1021/acs.jpca.1c00022	12IS-AsI, trigonal-bipyramidal Fe(III): two trimethylarsine axial, iod
+W3131246583-m	10.1021/acs.jpca.1c00022	13IS-NPBr, trigonal-bipyramidal Fe(III): trimethylamine and trimethylp
+W3131246583-n	10.1021/acs.jpca.1c00022	14IS-AsPBr, trigonal-bipyramidal Fe(III): trimethylarsine and trimethy
+W3131246583-o	10.1021/acs.jpca.1c00022	15IS-NAsBr, trigonal-bipyramidal Fe(III): trimethylamine and trimethyl
+W3133927610-a	10.1021/acs.joc.0c02976	BOPHY, bis(difluoroboron)-1,2-bis(pyrrol-2-yl)methylenehydrazine, the 
+W3133927610-b	10.1021/acs.joc.0c02976	BODIPY, 4,4-difluoro-4-bora-3a,4a-diaza-s-indacene, the paper's compou
+W3134307404-a	10.1021/acs.jpca.0c10589	Methyl salicylate, in its keto and enol tautomeric forms across the S0
+W3172993499-a	10.1002/ejic.202100465	tetrahedral cobalt(II) single-molecule magnets with colossal anisotrop
+W3215360477-a	10.1021/acs.jctc.1c01197	benchmark of 265 excited states of small and medium organic molecules 
+W4200014026-a	10.1016/j.jlumin.2021.118700	Bi3+-doped LiLuGeO4
+W4200014026-b	10.1016/j.jlumin.2021.118700	Bi3+-doped NaLuGeO4
+W4205549733-b	10.1039/d1cp04335h	SO2 adsorbed on rutile TiO2(110)
+W4205549733-c	10.1039/d1cp04335h	SO2 and CH4 coadsorbed on rutile TiO2(110)
+W4254030311-h	10.1002/9781119126171.ch13	chloroiron corrole
+W4323530934-a	10.1002/chem.202300446	CaB−
+W4323530934-b	10.1002/chem.202300446	SrB−
+W4323530934-c	10.1002/chem.202300446	BaB−
+W4323530934-d	10.1002/chem.202300446	CaC
+W4323530934-e	10.1002/chem.202300446	SrC
+W4323530934-f	10.1002/chem.202300446	BaC
+W4324049352-b	10.3390/chemistry5010044	[n]-cyclacene series, [n]-CCs with n = 6-12 (cyclic analogues of the a
+W4361254469-j	10.1021/acs.jpca.3c00599	Complex 3c, [Fe(cyclam)(N3)]+, the iron-substituted analogue built on 
+W4383711329-a	10.1021/acs.inorgchem.3c01068	heteroleptic tris-ylide diiron complex 3 - metal-metal bond polarizati
+W4383711329-b	10.1021/acs.inorgchem.3c01068	heteroleptic tris-ylide diiron complex (second member) - metal-metal b
+W4386845898-b	10.1063/5.0159246	Ce3+-doped YVO4
+W4386947659-a	10.1021/acs.jpclett.3c02134	sinapate ester (ES), photodynamics of the unsubstituted parent
+W4387325820-a	10.1021/acs.jctc.3c01080	eleven fourth-row transition metal diatomics with singlet or doublet g
+W4387974050-a	10.1002/qua.27257	dicarbon monoxide, C2O - ground state bonding and possible three-elect
+W4387974050-b	10.1002/qua.27257	dinitrogen carbide, N2C - ground state bonding and possible three-elec
+W4388035599-a	10.1021/acs.jctc.3c00792	ethylene, C2H4
+W4389490184-a	10.1021/jacsau.3c00670	Fe-porphyrin-nitrene complex (Fe(por)=NR; axial-coordination-regulated
+W4390274422-a	10.1063/5.0177278	molecular organic crystals of benzene, naphthalene and triazine (plus 
+W4390968481-a	10.1039/d3cp06039j	Eu2+-doped RbNa[Li3SiO4]2
+W4390968481-b	10.1039/d3cp06039j	Eu2+-doped RbNa3[Li3SiO4]4
+W4390968481-c	10.1039/d3cp06039j	Eu2+-doped CaBa[LiAl3N4]2
+W4390968481-d	10.1039/d3cp06039j	Eu2+-doped Ca3Ba[LiAl3N4]4
+W4391166041-a	10.1039/d3nr05811e	nitrogen interstitial defect in multilayer hBN
+W4392355941-a	10.1021/acs.jpca.4c00406	1,3-cyclohexadiene (CHD), the parent system, together with its ring-op
+W4392355941-b	10.1021/acs.jpca.4c00406	2,3-dimethylcyclohexadiene (CHD-Me2-1) with its ring-opened product HT
+W4392355941-c	10.1021/acs.jpca.4c00406	1,4-dimethylcyclohexadiene (CHD-Me2-2) with its ring-opened product HT
+W4392355941-d	10.1021/acs.jpca.4c00406	1,2,3,4-tetramethylcyclohexadiene (CHD-Me4), methylated at all four sp
+W4396585580-a	10.1021/jacs.3c14298	N-TMB, N-heterocyclic-carbene-derived 1,3,5-trimethylenebenzene trirad
+W4399584759-k	10.1021/acs.jpca.4c00427	4c, 3,6-dicarbazolyl thioxanthen-9-one-10,10-dioxide (TXO)
+W4401049133-a	10.1021/acs.inorgchem.4c02882	complex 3-, anionic side-on mesityl nitrile complex of an iron(I) bis(
+W4401049133-b	10.1021/acs.inorgchem.4c02882	complex 8-, anionic end-on xylyl isocyanide complex of an iron(I) bis(
+W4401049133-c	10.1021/acs.inorgchem.4c02882	[Fe(CNtBu)(hmds)2]-, hypothetical end-on tert-butyl isocyanide complex
+W4401626049-b	10.1038/s41524-024-01361-z	neutral VB2 defect center in monolayer hBN
+W4402412731-a	10.1021/acs.jpca.4c02091	benzophenone (Bph), the triplet-energy donor
+W4402412731-b	10.1021/acs.jpca.4c02091	ethyl(aqua)cobaloxime, [EtCo(III)(dmgH)2H2O], a vitamin B12 model and 
+W4402412731-c	10.1021/acs.jpca.4c02091	[EtCo(dmgH)2Bph], the bonded donor-acceptor complex
+W4402888084-a	10.1021/acs.jpcc.4c04992	Fe2Ni node, 25-atom cluster cut from MIL-127 (Ni active, Fe spectator 
+W4402888084-b	10.1021/acs.jpcc.4c04992	Fe3 node, 25-atom cluster cut from MIL-127 (Fe active, Fe spectator me
+W4402888084-c	10.1021/acs.jpcc.4c04992	Fe2Cu node, 25-atom cluster cut from MIL-127 (Cu active, Fe spectator 
+W4402888084-d	10.1021/acs.jpcc.4c04992	Cr2Ni node, 25-atom cluster cut from MIL-127 (Ni active, Cr spectator 
+W4402953348-a	10.48550/arxiv.2409.00302	allyl radical C3H5
+W4402953348-b	10.48550/arxiv.2409.00302	BH2 radical
+W4402953348-c	10.48550/arxiv.2409.00302	methyl radical CH3
+W4402953348-d	10.48550/arxiv.2409.00302	CNO radical
+W4402953348-e	10.48550/arxiv.2409.00302	CON radical (the CNO isomer with the reversed connectivity)
+W4402953348-f	10.48550/arxiv.2409.00302	F2BO radical
+W4402953348-g	10.48550/arxiv.2409.00302	F2BS radical
+W4402953348-h	10.48550/arxiv.2409.00302	H2BO radical
+W4402953348-i	10.48550/arxiv.2409.00302	formyl radical HCO
+W4402953348-j	10.48550/arxiv.2409.00302	isoformyl radical HOC
+W4402953348-k	10.48550/arxiv.2409.00302	H2PO radical
+W4402953348-l	10.48550/arxiv.2409.00302	H2PS radical
+W4402953348-m	10.48550/arxiv.2409.00302	NCO radical
+W4402953348-n	10.48550/arxiv.2409.00302	amino radical NH2
+W4402953348-o	10.48550/arxiv.2409.00302	nitromethyl radical CH2NO2
+W4402953348-p	10.48550/arxiv.2409.00302	PH2 radical
+W4402953348-q	10.48550/arxiv.2409.00302	vinyl radical C2H3
+W4405200252-a	10.26434/chemrxiv-2024-5m8m7	heterometallic CuCd complex 1 with o-vanillin Schiff-base derivative (
+W4406385640-a	10.1002/chem.202404546	tolane-based phosphino/arsino-ruthenium complex - spin delocalization 
+W4406385640-b	10.1002/chem.202404546	tolane-based phosphino/arsino-ruthenium complex 9 - ligand-field analy
+W4407808071-a	10.1002/smll.202412283	triangular {Dy3} single-molecule toroic, free molecule (reference, no 
+W4407808071-b	10.1002/smll.202412283	triangular {Dy3} single-molecule toroic, adsorbed on Au(111)
+W4407808071-c	10.1002/smll.202412283	triangular {Dy3} single-molecule toroic, adsorbed on MgO
+W4407808071-d	10.1002/smll.202412283	triangular {Dy3} single-molecule toroic, adsorbed on graphene
+W4408109230-a	10.1103/PhysRevB.111.115103	229Th:CaF2 with two neighboring F vacancies
+W4408109230-b	10.1103/PhysRevB.111.115103	229Th:CaF2 with one neighboring F vacancy
+W4408109230-c	10.1103/PhysRevB.111.115103	229Th:CaF2 with a neighboring Ca vacancy
+W4408109230-d	10.1103/PhysRevB.111.115103	eight-coordinate substitutional 229Th4+ in CaF2
+W4408109230-e	10.1103/PhysRevB.111.115103	ten-coordinate substitutional 229Th4+ in CaF2
+W4411476421-a	10.1021/acs.jctc.5c00596	CO - one of the nine bond dissociation energy benchmark systems
+W4411476421-b	10.1021/acs.jctc.5c00596	ClO - one of the nine bond dissociation energy benchmark systems
+W4411476421-c	10.1021/acs.jctc.5c00596	C2 - one of the nine bond dissociation energy benchmark systems
+W4411476421-d	10.1021/acs.jctc.5c00596	NH - one of the nine bond dissociation energy benchmark systems
+W4411476421-e	10.1021/acs.jctc.5c00596	H2 - one of the nine bond dissociation energy benchmark systems
+W4411476421-f	10.1021/acs.jctc.5c00596	NaO - one of the nine bond dissociation energy benchmark systems
+W4411476421-g	10.1021/acs.jctc.5c00596	ZnCl - one of the nine bond dissociation energy benchmark systems
+W4411476421-h	10.1021/acs.jctc.5c00596	CrH - one of the nine bond dissociation energy benchmark systems
+W4411476421-i	10.1021/acs.jctc.5c00596	MnH - one of the nine bond dissociation energy benchmark systems
+W4411476421-j	10.1021/acs.jctc.5c00596	H + HCl -> H2 + Cl, barrier-height benchmark reaction
+W4411476421-k	10.1021/acs.jctc.5c00596	OH + CH4 -> H2O + CH3, barrier-height benchmark reaction
+W4411476421-l	10.1021/acs.jctc.5c00596	C2H5 + NH2 -> C2H6 + NH, barrier-height benchmark reaction
+W4411476421-m	10.1021/acs.jctc.5c00596	H + FH -> HF + H, barrier-height benchmark reaction
+W4411476421-n	10.1021/acs.jctc.5c00596	H + ClH -> HCl + H, barrier-height benchmark reaction
+W4411476421-o	10.1021/acs.jctc.5c00596	HF + CH3 -> H + FCH3, barrier-height benchmark reaction
+W4411476421-p	10.1021/acs.jctc.5c00596	H + F2 -> HF + F, barrier-height benchmark reaction
+W4411476421-q	10.1021/acs.jctc.5c00596	acetaldehyde - one of the EXCITATION ENERGY benchmark systems, all of 
+W4411476421-r	10.1021/acs.jctc.5c00596	acetone - one of the EXCITATION ENERGY benchmark systems, all of which
+W4411476421-s	10.1021/acs.jctc.5c00596	formaldehyde - one of the EXCITATION ENERGY benchmark systems, all of 
+W4411476421-t	10.1021/acs.jctc.5c00596	pyridine - one of the EXCITATION ENERGY benchmark systems, all of whic
+W4411476421-u	10.1021/acs.jctc.5c00596	ethylene - one of the EXCITATION ENERGY benchmark systems, all of whic
+W4411476421-v	10.1021/acs.jctc.5c00596	butadiene - one of the EXCITATION ENERGY benchmark systems, all of whi
+W4411476421-w	10.1021/acs.jctc.5c00596	benzene - one of the EXCITATION ENERGY benchmark systems, all of which
+W4411476421-x	10.1021/acs.jctc.5c00596	furan - one of the EXCITATION ENERGY benchmark systems, all of which h
+W4414770833-a	10.1038/s41524-026-01987-1	negatively charged nitrogen-vacancy center in diamond, capped DFET emb
+W4416413010-a	10.1038/s41524-025-01813-0	negatively charged nitrogen-vacancy center in diamond (MODEL-4 cluster
+W7128057212-a	10.48550/arxiv.2602.04420	ethene
+W7128057212-aa	10.48550/arxiv.2602.04420	pyridine
+W7128057212-ab	10.48550/arxiv.2602.04420	pyrazine
+W7128057212-ac	10.48550/arxiv.2602.04420	pyrimidine
+W7128057212-ad	10.48550/arxiv.2602.04420	pyridazine
+W7128057212-ae	10.48550/arxiv.2602.04420	s-triazine
+W7128057212-af	10.48550/arxiv.2602.04420	s-tetrazine
+W7128057212-ag	10.48550/arxiv.2602.04420	imidazole
+W7128057212-ah	10.48550/arxiv.2602.04420	thiophene
+W7128057212-ai	10.48550/arxiv.2602.04420	naphthalene
+W7128057212-aj	10.48550/arxiv.2602.04420	formamide
+W7128057212-ak	10.48550/arxiv.2602.04420	acetamide
+W7128057212-al	10.48550/arxiv.2602.04420	propanamide
+W7128057212-am	10.48550/arxiv.2602.04420	nitrosomethane
+W7128057212-an	10.48550/arxiv.2602.04420	diazomethane
+W7128057212-ao	10.48550/arxiv.2602.04420	cyanogen
+W7128057212-ap	10.48550/arxiv.2602.04420	streptocyanine C1
+W7128057212-aq	10.48550/arxiv.2602.04420	cyanoacetylene
+W7128057212-ar	10.48550/arxiv.2602.04420	cyanoformaldehyde
+W7128057212-as	10.48550/arxiv.2602.04420	adenine
+W7128057212-at	10.48550/arxiv.2602.04420	cytosine
+W7128057212-au	10.48550/arxiv.2602.04420	thymine
+W7128057212-av	10.48550/arxiv.2602.04420	uracil
+W7128057212-aw	10.48550/arxiv.2602.04420	benzene–tetracyanoethylene complex (B–TCNE)
+W7128057212-ax	10.48550/arxiv.2602.04420	DAN charge-transfer system
+W7128057212-ay	10.48550/arxiv.2602.04420	4-(dimethylamino)benzonitrile
+W7128057212-az	10.48550/arxiv.2602.04420	p-nitroaniline
+W7128057212-b	10.48550/arxiv.2602.04420	E-1,3-butadiene
+W7128057212-ba	10.48550/arxiv.2602.04420	hydrogen chloride
+W7128057212-bb	10.48550/arxiv.2602.04420	water
+W7128057212-bc	10.48550/arxiv.2602.04420	hydrogen sulfide
+W7128057212-bd	10.48550/arxiv.2602.04420	ammonia
+W7128057212-bf	10.48550/arxiv.2602.04420	isobutene
+W7128057212-bh	10.48550/arxiv.2602.04420	carbon monoxide
+W7128057212-c	10.48550/arxiv.2602.04420	all-E-1,3,5-hexatriene
+W7128057212-d	10.48550/arxiv.2602.04420	all-E-1,3,5,7-octatetraene
+W7128057212-e	10.48550/arxiv.2602.04420	cyclopropene
+W7128057212-f	10.48550/arxiv.2602.04420	cyclopentadiene
+W7128057212-g	10.48550/arxiv.2602.04420	norbornadiene
+W7128057212-h	10.48550/arxiv.2602.04420	acetylene
+W7128057212-i	10.48550/arxiv.2602.04420	diacetylene
+W7128057212-j	10.48550/arxiv.2602.04420	methylenecyclopropene
+W7128057212-k	10.48550/arxiv.2602.04420	formaldehyde
+W7128057212-l	10.48550/arxiv.2602.04420	acetaldehyde
+W7128057212-m	10.48550/arxiv.2602.04420	acetone
+W7128057212-n	10.48550/arxiv.2602.04420	cyclopropenone
+W7128057212-o	10.48550/arxiv.2602.04420	ketene
+W7128057212-p	10.48550/arxiv.2602.04420	acrolein
+W7128057212-q	10.48550/arxiv.2602.04420	glyoxal
+W7128057212-r	10.48550/arxiv.2602.04420	propynal
+W7128057212-s	10.48550/arxiv.2602.04420	p-benzoquinone
+W7128057212-t	10.48550/arxiv.2602.04420	thioformaldehyde
+W7128057212-u	10.48550/arxiv.2602.04420	thioacetone
+W7128057212-v	10.48550/arxiv.2602.04420	thiopropynal
+W7128057212-w	10.48550/arxiv.2602.04420	cyclopropenethione
+W7128057212-x	10.48550/arxiv.2602.04420	benzene
+W7128057212-y	10.48550/arxiv.2602.04420	furan
+W7128057212-z	10.48550/arxiv.2602.04420	pyrrole
+W7138943561-c	10.1021/acs.jctc.5c01951	NH3 - ammonia - a three-bond test of whether truncating the cluster ex
+W7154939700-b	10.1021/acs.cgd.6c00077	complex 2, the nickel coordination polymer [Ni3(L)2(4,4'-bpy)2(H2O)2]n
+W7160562793-a	10.1038/s41535-026-00888-2	positively charged chlorine-vacancy center in 4H-SiC (kk configuration
+W2903558328-a	10.1021/acs.jctc.8b01205	Beryllium atom
+W2903558328-b	10.1021/acs.jctc.8b01205	Carbon dimer (C2)
+W2903558328-c	10.1021/acs.jctc.8b01205	Carbon trimer (C3, tricarbon), linear geometry
+W2903558328-d	10.1021/acs.jctc.8b01205	Nitroxyl (HNO)
+W2903558328-e	10.1021/acs.jctc.8b01205	Nitrosomethane (CH3-N=O)
+W2903558328-f	10.1021/acs.jctc.8b01205	Ethylene
+W2903558328-g	10.1021/acs.jctc.8b01205	Formaldehyde
+W2903558328-h	10.1021/acs.jctc.8b01205	trans-Butadiene
+W2903558328-i	10.1021/acs.jctc.8b01205	Glyoxal
+W2903558328-j	10.1021/acs.jctc.8b01205	Acrolein
+W2903558328-k	10.1021/acs.jctc.8b01205	Benzene
+W2903558328-l	10.1021/acs.jctc.8b01205	Hexatriene
+W2903558328-m	10.1021/acs.jctc.8b01205	Pyrazine
+W2903558328-n	10.1021/acs.jctc.8b01205	s-Tetrazine
+W4223510623-a	10.1021/acs.jpca.2c02480	Cyclobutadiene (CBD): automerization (D4h square TS) and ver
+W2769860797-a	10.1021/acs.jctc.7b00921	reference database of ground- and excited-state geometries f

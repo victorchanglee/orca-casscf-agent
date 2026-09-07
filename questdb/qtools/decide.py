@@ -30,8 +30,10 @@ Usage:
 """
 from __future__ import annotations
 
+import contextlib
 import csv
 import datetime
+import fcntl
 import glob
 import os
 import sys
@@ -39,6 +41,24 @@ import textwrap
 
 QDBM = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DECISIONS = os.path.join(QDBM, "logs", "decisions.csv")
+
+
+@contextlib.contextmanager
+def _exclusive(path):
+    """Serialise appends to `path` across processes.
+
+    A single `writerow` in append mode is atomic only while the row stays under
+    PIPE_BUF (4096 bytes). Reasoning fields here routinely run to several
+    kilobytes -- the largest row on record is 9791 bytes -- so two agents
+    logging at once can interleave mid-row and corrupt the CSV. Mirrors the
+    same guard in `score.py`.
+    """
+    fd = os.open(path + ".lock", os.O_CREAT | os.O_RDWR, 0o644)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)          # releases the lock
 COLS = ["timestamp", "mol_id", "spec", "attempt", "job_id",
         "diagnosis", "action", "reasoning"]
 
@@ -90,9 +110,10 @@ def log(mol_id, diagnosis, action, reasoning, attempt="", space="", job_id="",
     row = {"timestamp": ts, "mol_id": mol_id, "spec": space, "attempt": attempt,
            "job_id": job_id, "diagnosis": diagnosis, "action": action,
            "reasoning": reasoning}
-    with open(DECISIONS, "a", newline="") as f:
-        csv.writer(f, lineterminator="\n").writerow(
-            [str(row.get(c, "")) for c in hdr])
+    with _exclusive(DECISIONS):
+        with open(DECISIONS, "a", newline="") as f:
+            csv.writer(f, lineterminator="\n").writerow(
+                [str(row.get(c, "")) for c in hdr])
     return ts
 
 

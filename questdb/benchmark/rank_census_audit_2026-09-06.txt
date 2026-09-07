@@ -1,0 +1,25 @@
+   acrolein__s02              1A'(pi2,pi*2)_PD               max rank-2 weight 0.381
+   borole__s00                1A1(π,π-π*,π*)                 max rank-2 weight 0.911
+   butadiene__s02             1Ag(pi2_pi*2)_double           max rank-2 weight 0.428
+   c2__s02                    3Sigma-g(pi_pi-sigma*_sigma*)_ max rank-2 weight 0.948
+   c3__s01                    1Delta_g(n2_pi*2)              max rank-2 weight 0.833
+   cyclobutadiene__s00        1Ag_DOUBLE                     max rank-2 weight 0.890
+   cyclopentadienethione__s00 1B1(n_pi-pi*_pi*)_double       max rank-2 weight 0.754
+   cyclopentadienethione__s02 1A1(n_n-pi*_pi*)_double        max rank-2 weight 0.973
+   cyclopentadienethione__s03 3B1(n_pi-pi*_pi*)_double       max rank-2 weight 0.976
+   cyclopentadienone__s01     1A1(pi_pi-pi*_pi*)_double      max rank-2 weight 0.041   <-- NO rank-2 root in window
+   diazete__s00               1Ag(pi,pi->pi*,pi*)_DOUBLE     max rank-2 weight 0.741
+   ethylene__s00              1Ag(pi_pi->pi*_pi*)_DOUBLE     max rank-2 weight 0.971
+   formaldehyde__s00          1A1(n_n->pi*_pi*)_DOUBLE       max rank-2 weight 0.965
+   glyoxal__s02               1Ag(n->pi*2)_DOUBLE            max rank-2 weight 0.929
+   nitrosomethane__s01        1A'(n2_pi*2)_double            max rank-2 weight 0.975
+   nitrosomethane__s02        1A'(n2,π*2)                    max rank-2 weight 0.962
+   nitrous_acid__s00          1A'(n,n->pi*,pi*)_DOUBLE       max rank-2 weight 0.925
+   nitrous_acid__s01          1A'(n_n-pi*_pi*)_double        max rank-2 weight 0.918
+   nitroxyl__s00              1A'(n,n->pi*,pi*)_DOUBLE       max rank-2 weight 0.960
+   oxalyl_fluoride__s00       1Ag(n_n-pi*_pi*)_double        max rank-2 weight 0.933
+   pyrazine__s10              1Ag(n2_π*2)                    max rank-2 weight 0.909
+   tetrazine__s02             1Ag(n2_π*2)                    max rank-2 weight 0.984
+   tetrazine__s07             1B3g(n2_π*2)                   max rank-2 weight 0.850
+   tetrazine__s17             3B3g(n2_π*2)                   max rank-2 weight 0.935
+   403 scored specs examined, 24 with a doubly-excited reference; 1 have NO rank-2 root

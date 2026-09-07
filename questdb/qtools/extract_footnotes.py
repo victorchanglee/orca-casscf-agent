@@ -109,7 +109,7 @@ def row_markers(text: str, cas_values):
 def main() -> None:
     check = "--check" in sys.argv
     rows = []
-    for path in sorted(glob.glob(os.path.join(QDBM, "questdb", "cas_docx",
+    for path in sorted(glob.glob(os.path.join(QDBM, "questdb", "cas",
                                               "docx", "*_mrpt.docx"))):
         name = os.path.basename(path)[:-len("_mrpt.docx")]
         try:
@@ -128,10 +128,10 @@ def main() -> None:
     # per-row reference space: which footnote each table row actually cites
     import json
     refrows = []
-    for path in sorted(glob.glob(os.path.join(QDBM, "questdb", "cas_docx",
+    for path in sorted(glob.glob(os.path.join(QDBM, "questdb", "cas",
                                               "json", "*_mrpt.json"))):
         name = os.path.basename(path)[:-len("_mrpt.json")]
-        dpath = os.path.join(QDBM, "questdb", "cas_docx", "docx",
+        dpath = os.path.join(QDBM, "questdb", "cas", "docx",
                              name + "_mrpt.docx")
         if not os.path.exists(dpath):
             continue

@@ -122,7 +122,7 @@ def resolve(mol_id):
         if got:
             return got, why
 
-    path = os.path.join(QDBM, "questdb", "cas_docx", "json", name + "_mrpt.json")
+    path = os.path.join(QDBM, "questdb", "cas", "json", name + "_mrpt.json")
     if not os.path.exists(path):
         return {}, "no docx json"
     d = json.load(open(path))

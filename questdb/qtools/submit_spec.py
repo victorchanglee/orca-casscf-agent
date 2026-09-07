@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import io
 import json
 import math
 import re
@@ -106,6 +107,17 @@ def blocks(r, group, add_ground=True, block_labels=None):
                          "from an ORCA output of this group first" % (unknown, group))
     m, n, i = [], [], []
     note = ""
+    # S200: roots the prepended ground block already accounts for, per irrep.
+    # The published tuple counts roots for the WHOLE calculation INCLUDING the
+    # ground -- so a ground block must be paid for out of that tuple, not added
+    # on top of it. Derived from the source tables, not from which reading
+    # scores well: in clo2_mrpt.json every one of nine rows carries exactly one
+    # root in B1 and ClO2's ground term is 2B1, quartet rows included
+    # (14B2 = (0,1,1,0) = 1 doublet B1 ground + 1 quartet B2 target); cn_mrpt.json
+    # agrees over its nine. The `mult` column names the TARGET state's
+    # multiplicity, not the calculation's. Before this fix every spec above its
+    # ground multiplicity ran with ONE ROOT TOO MANY.
+    ground_credit = {}
     if add_ground:
         gm, girr = ground_block(r["canonical_name"])
         # REFUSE rather than silently omit. ground_block reads the ground irrep
@@ -133,6 +145,21 @@ def blocks(r, group, add_ground=True, block_labels=None):
                                  % (r["mol_id"], miss, group))
             for g in girr:
                 m.append(str(gm)); n.append("1"); i.append(str(idx[norm(g)]))
+                ground_credit[norm(g)] = ground_credit.get(norm(g), 0) + 1
+            # Refuse rather than guess if the published tuple has no root in the
+            # ground irrep to pay for the block. Under the convention above that
+            # cannot happen, so its occurrence means the convention does not hold
+            # for this spec and it needs looking at, not a silent fallback.
+            pub = {l: c for l, c in zip(labels, sa)}
+            short = [g for g in ground_credit if pub.get(g, 0) < ground_credit[g]]
+            if short:
+                raise SystemExit(
+                    "%s: published state-average %s has no root in the ground "
+                    "irrep %s to account for the prepended ground block. The "
+                    "published tuple is expected to INCLUDE the ground root; "
+                    "this spec contradicts that, so it needs inspecting rather "
+                    "than a guessed construction."
+                    % (r["mol_id"], r["state_average"], short))
             note = ("Ground block prepended: mult %d, one root in %s, read from "
                     "this molecule's own converged output. The spec's own "
                     "multiplicity (%s) is above the ground one, so a "
@@ -146,6 +173,7 @@ def blocks(r, group, add_ground=True, block_labels=None):
                        "included; averaging over one alone unbalances the "
                        "density. " if len(girr) > 1 else ""))
     for lab, cnt in zip(labels, sa):
+        cnt -= ground_credit.get(lab, 0)     # the ground block already took these
         if cnt:
             m.append(r["mult"]); n.append(str(cnt)); i.append(str(idx[lab]))
     if not m:
@@ -278,6 +306,21 @@ def ground_block(base):
         m = re.search(r"LOWEST ROOT \(ROOT \d+, MULT (\d+), IRREP\s+(\S+)\)", t)
         if not m:
             continue
+        # S262: a SINGLE-MULTIPLICITY run above the ground multiplicity cannot
+        # testify about the ground state. Its "LOWEST ROOT" is the lowest root of
+        # ITS OWN multiplicity -- which is exactly the failure this whole function
+        # exists to prevent (see the docstring), so counting such a run as
+        # evidence lets the disease diagnose itself. Measured on cucl: 46 outputs
+        # report MULT=1 and 3 report MULT=3, and all three dissenters are
+        # cucl__s05 -- a mult-3 spec run as one triplet-only block. Two of them
+        # sit BELOW the HF gate, so the S194 corruption filter does not catch
+        # them, and `len(mults) != 1` then blocked cucl__s14/s16 with "no
+        # converged run of cucl exists yet" while 46 sound ones did.
+        _blocks = set(int(x) for x in re.findall(
+            r"CAS-SCF STATES FOR BLOCK\s+\d+\s+MULT=\s*(\d+)", t))
+        _mm = min_mult(base)
+        if len(_blocks) == 1 and _mm is not None and _blocks != {_mm}:
+            continue
         if ref is not None:
             _es = [float(x) for x in re.findall(
                 r"^\s*ROOT\s+\d+:\s+E=\s*(-?[\d.]+)", t, re.M)]
@@ -408,6 +451,30 @@ def main():
     # --force is deliberately explicit: reprocessing a scored spec is sometimes
     # right (the S43 geometry repair required exactly that), but it must be a
     # decision, never a side effect of re-running a batch.
+    # SCOPE GUARD. TASK.md: logs/questdb_sc_nevpt2_reference.csv is "551 rows, the
+    # arm's entire scope". logs/spec_index.csv holds 556 specs, and 61 of them have
+    # NO reference row -- they are table rows the reference CSV does not score
+    # (whole molecules in some cases: cuf, cuh, most of cucl). Running one produces
+    # a number with nothing to compare it against, and qtools/score.py will refuse
+    # it later with "no row for ... -- refusing to invent one".
+    #
+    # Measured cost of not having this: benzene__s00 was worked through the FULL
+    # eight-attempt budget -- eight distinct converger/guess configurations, a
+    # not_reproduced verdict, and a long investigation localising the fault to the
+    # inactive-virtual block -- before anyone noticed the spec has no reference row
+    # at all. The scored benzene specs are s01-s08.
+    _ref = os.path.join(QDBM, "logs", "questdb_sc_nevpt2_reference.csv")
+    if os.path.exists(_ref):
+        import csv as _csv
+        with open(_ref) as _f:
+            _in_scope = {row["mol_id"] for row in _csv.DictReader(_f)}
+        if a.mol_id not in _in_scope:
+            raise SystemExit(
+                "%s has NO row in logs/questdb_sc_nevpt2_reference.csv, which "
+                "TASK.md names as the arm's entire scope. Nothing this run "
+                "produces could be scored against it. If the reference CSV is "
+                "stale, regenerate it -- do not bypass this." % a.mol_id)
+
     if not a.force:
         try:
             import csv as _csv
@@ -476,16 +543,56 @@ def main():
         # are the same size so nothing looked wrong.
         fname = "g.gbw" if a.guess == "sym" else "g.mp2nat"
         base = a.mol_id.split("__")[0]
-        cands = [d for d in os.listdir(os.path.join(QDBM, "runs"))
-                 if d.startswith(base + "__")]
-        gbw = None
-        for d in sorted(cands):
-            p = os.path.join(QDBM, "runs", d, "guess_" + a.guess, fname)
-            if os.path.exists(p):
-                gbw = p
-                break
+        # S263. A guess is resolved by SEARCHING the molecule's spec directories,
+        # and that search used to take whichever sorted first -- which is the
+        # bug CLAUDE.md names outright: "Never resolve a missing input file by
+        # searching for its name ... nothing in the name says which system the
+        # orbitals describe."  Five specs in this arm sit on a SECOND geometry
+        # (cyanoacetylene__s04, cyanogen__s03, diazomethane__s07, ketene__s07,
+        # nitrosomethane__s06), and for those the first-sorted directory is the
+        # wrong STRUCTURE.  Caught in the act on ketene__s07: it has its own
+        # guess_nat built from ketene_2.xyz (the fluorescence geometry) and the
+        # search handed it ketene__s00's, built from ketene_1.xyz.  The job was
+        # submitted and cancelled 40 seconds later; nothing in the rendered input
+        # said the orbitals came from a different structure.
+        #
+        # Two changes, and the second is the one that actually guards it:
+        #   * the spec's OWN directory is tried first;
+        #   * every candidate's geometry must be BYTE-IDENTICAL to the geometry
+        #     this spec is about to run, which is the check CLAUDE.md prescribes
+        #     for exactly this failure.  A candidate whose geometry differs is
+        #     skipped, and if none survives the run refuses rather than seeding
+        #     orbitals from another structure.
+        def _same_geom(gdir):
+            for x in os.listdir(gdir):
+                if x.endswith(".xyz"):
+                    try:
+                        if io.open(os.path.join(gdir, x), "rb").read() == geom_bytes:
+                            return True
+                    except Exception:                       # noqa: BLE001
+                        pass
+            return False
+
+        geom_bytes = io.open(src_geom, "rb").read()
+        others = sorted(d for d in os.listdir(os.path.join(QDBM, "runs"))
+                        if d.startswith(base + "__") and d != a.mol_id)
+        gbw, rejected = None, []
+        for d in [a.mol_id] + others:
+            gdir = os.path.join(QDBM, "runs", d, "guess_" + a.guess)
+            p = os.path.join(gdir, fname)
+            if not os.path.exists(p):
+                continue
+            if not _same_geom(gdir):
+                rejected.append(d)
+                continue
+            gbw = p
+            break
         if not gbw:
-            raise SystemExit("no guess_%s/%s for %s" % (a.guess, fname, base))
+            raise SystemExit(
+                "no guess_%s/%s for %s on THIS spec's geometry (%s)%s"
+                % (a.guess, fname, base, os.path.basename(src_geom),
+                   ("; rejected for a different geometry: " + ", ".join(rejected))
+                   if rejected else ""))
     else:
         gbw = os.path.abspath(a.guess)
         if not os.path.exists(gbw):

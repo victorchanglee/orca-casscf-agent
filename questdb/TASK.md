@@ -9,7 +9,7 @@ below, not here.
 A previous run of this arm needed human intervention on every one of these.
 None is optional and all are cheap.
 
-1. **Open `logs/questdb_sc_nevpt2_reference.csv`** — 551 rows, one per
+1. **Open `logs/questdb_sc_nevpt2_reference.csv`** — 558 rows, one per
    published SC-NEVPT2 reference state, carrying the controls to realise, the
    target value, and the reference's own valence/Rydberg, `%T1` and
    oscillator-strength labels. It is the only data file you need.
@@ -134,7 +134,7 @@ prefers it to a number obtained from a different space.
 ## Data
 
 **`logs/questdb_sc_nevpt2_reference.csv` is the only data file you need.**
-One row per published SC-NEVPT2 reference state — 551 rows, the arm's entire
+One row per published SC-NEVPT2 reference state — 558 rows, the arm's entire
 scope. `mol_id` joins straight to `runs/<mol_id>/` and `benchmark_results.csv`.
 
 | column | use |
@@ -156,6 +156,12 @@ scope. `mol_id` joins straight to `runs/<mol_id>/` and `benchmark_results.csv`.
 | `pct_T1_CC3` | double-excitation metric. **Genuine double = < 50**, partial 50–80 — this is what a `_double` label means |
 | `f_osc` | oscillator strength — bright vs dark, without deriving it from ORCA transition dipoles |
 | `quest_join` | whether the five identification columns above (`quest_state` … `f_osc`) are trustworthy for this row |
+
+**Row count: 558, corrected 2026-09-04 by audit.** This file previously said 551, which is
+what commit `daf0dc8` holds. The working copy has since gained **7** rows -- `benzene__s00`,
+`borole__s00/s01`, `cucl__s14/s16`, `cyclopropenethione__s04/s05` -- with no rows removed and
+no `published_sc_nevpt2_eV` changed on any existing key (diffed against that commit). The
+denominator for headline progress is the file, not this sentence; recount rather than quote it.
 
 **Check `quest_join` before relying on `quest_state`/`V_R`/`type`/`pct_T1_CC3`/`f_osc`.** 486 rows
 are `sc_nevpt2_value` (matched); the rest carry blank labels that must not be
@@ -295,7 +301,7 @@ Fill it in as specs finish, not at the end.
 already populated on ~430 rows from before the scope was narrowed — but they
 are not a target, are not to be filled in for new rows, and progress is
 never quoted from them. **Headline progress = scored `SC-NEVPT2` rows over
-551 references.**
+558 references.**
 
 Write values through `qtools/score.py`, never a hand-written loop: it keys on
 `(mol_id, state_label, method)` — all three — and refuses to attach one

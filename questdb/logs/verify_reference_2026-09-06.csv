@@ -1,0 +1,2 @@
+mol_id,state_label,level,problem
+acetone__s04,"3A1(pi,pi*)",pair,CASSCF 6.218 / SC-NEVPT2 6.28 on no mult-3 row of acetone

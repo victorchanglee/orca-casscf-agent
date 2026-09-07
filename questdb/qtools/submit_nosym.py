@@ -66,6 +66,106 @@ def ground_mult(name):
     return min(ms) if ms else None
 
 
+# --------------------------------------------------------------------------
+# Selection equivalence -- a SECOND condition, independent of weight equivalence.
+#
+# Measured on allyl__s03 (2026-09-03). That spec passed the weight-equivalence
+# check above -- published SA (0,0,1,1) is two irrep blocks at 0.5 with one root
+# each, which really does flatten to two equally-weighted roots -- and the nosym
+# run came back sound in every other respect: converged, -0.0126 Eh BELOW the HF
+# gate (deeper than any symmetric attempt), CI weight 0.92264, and the diffuse
+# 3py acceptor finally IN the space at occupation 0.0000, which no symmetric run
+# had ever managed. And the target state was still absent: position 3 is zero in
+# every configuration of both computed roots, because the lowest B2 state sits
+# ABOVE a valence state of another irrep.
+#
+# The weights were equivalent. The SELECTION was not. Under symmetry "one root in
+# B2" takes the lowest B2 state wherever it sits in the overall spectrum; without
+# symmetry "nroots 2" takes the two lowest roots full stop. The docstring's
+# standing caveat -- identify the target by CHARACTER -- assumes the target is in
+# the window to be identified, and identification cannot recover a state that was
+# never computed. Adding roots to reach it would resize a control.
+#
+# The check: rank the spec's target among the SAME-MULTIPLICITY published states
+# of its molecule. That rank must fit inside the root count the nosym run
+# actually asks for. Necessary, NOT sufficient -- the rank is computed over
+# published states only, so an unpublished state sitting below the target would
+# push the true rank higher. So a pass here means "not ruled out", and the
+# character check on the finished run is still what decides.
+#
+# Validated against one known-fail and two known-pass cases before use, per
+# TASK.md ("never use a classifier before running it against one known-pass and
+# one known-fail case"):
+#     allyl__s03                  excited-rank 3, 2 roots requested  -> REFUSE (measured absent)
+#     cyanoacetylene__s00         excited-rank 1, 2 roots requested  -> allow  (pilot, 6.5380 vs 6.538)
+#     methylenecyclopropene__s00  excited-rank 0, 2 roots requested  -> allow  (pilot, 4.4713 vs 4.471)
+REFERENCE_CSV = os.path.join(QDBM, "logs", "questdb_sc_nevpt2_reference.csv")
+
+
+def target_excited_rank(mol_id):
+    """(worst rank among this spec's targets, n_comparable_refs) or (None, 0).
+
+    Rank 0 means the lowest published excited state of that multiplicity in the
+    SAME STRUCTURE; rank k means k comparable states lie below it.
+
+    The comparison pool is restricted to rows sharing this spec's
+    `point_group_labels`, not merely its molecule name. Measured why on
+    2026-09-03: cyanoacetylene__s00 (labels "sg,pu,..."-style 4-irrep, linear)
+    was ranked 1 because cyanoacetylene__s04 publishes a 3.547 eV state -- but
+    s04's state_average is a 2-irrep Cs tuple, i.e. a different structure whose
+    states are not in s00's spectrum at all. Pooling them made a known-PASS pilot
+    look unreachable. A molecule name is not a spectrum.
+    """
+    try:
+        rows = list(csv.DictReader(open(REFERENCE_CSV)))
+    except OSError:
+        return None, 0
+    mine = [r for r in rows if r["mol_id"] == mol_id]
+    if not mine:
+        return None, 0
+    mol, mult = mine[0]["molecule"], mine[0]["mult"]
+    pg = mine[0].get("point_group_labels", "")
+    same = [float(r["published_sc_nevpt2_eV"]) for r in rows
+            if r["molecule"] == mol and r["mult"] == mult
+            and r.get("point_group_labels", "") == pg
+            and r["published_sc_nevpt2_eV"]]
+    worst = None
+    for r in mine:
+        if not r["published_sc_nevpt2_eV"]:
+            continue
+        v = float(r["published_sc_nevpt2_eV"])
+        rank = sum(1 for x in same if x < v - 1e-9)
+        worst = rank if worst is None else max(worst, rank)
+    return worst, len(same)
+
+
+def check_selection_equivalent(mol_id, n_excited_roots):
+    """Raise SystemExit unless the target fits inside `n_excited_roots` EXCITED roots.
+
+    `n_excited_roots` is the count of roots ABOVE the ground state that the
+    flattened window will compute -- not the raw root count. Measured why on
+    2026-09-03: benzoquinone__s01's published SA (1,0,...,1,0,0) is two irrep
+    blocks of one root each, and one of those blocks HOLDS THE GROUND STATE, so
+    `nroots 2` buys exactly one excited root and reaches excited-rank 0 only. Its
+    target is rank 1. The run came back sound -- converged, -0.1166 Eh below a
+    gate its symmetric attempts had missed by +3.86 Eh -- and computed the wrong
+    state. Counting the ground root as if it could carry a target is an
+    off-by-one that costs a job and produces a plausible number.
+    """
+    rank, n_refs = target_excited_rank(mol_id)
+    if rank is None:
+        return
+    if rank >= n_excited_roots:
+        raise SystemExit(
+            "%s: WEIGHT-equivalent but not SELECTION-equivalent. Its target ranks %d among the %d "
+            "published states of the same molecule, multiplicity AND point group, so it is the #%d "
+            "excited state -- but the flattened window computes only %d excited root(s), reaching "
+            "ranks 0..%d. Under symmetry the irrep block picks that state wherever it sits; without "
+            "symmetry the lowest roots are taken and the target is not computed. Measured on "
+            "allyl__s03 and benzoquinone__s01. Adding roots would resize a control."
+            % (mol_id, rank, n_refs, rank + 1, n_excited_roots, n_excited_roots - 1))
+
+
 def plan(mol_id):
     """-> (mults, nroots, note, extra_casscf_line) or raises SystemExit."""
     r = spec(mol_id)
@@ -113,11 +213,13 @@ def plan(mol_id):
                 "block -> mult %d,%d with %d,%d roots and bweight 1,%d to keep every "
                 "root at 1/%d as under symmetry"
                 % (r["state_average"], len(nz), nz[0], gm, mult, 1, total, total, total + 1))
+        check_selection_equivalent(mol_id, total)  # ground is a separate block
         return "%d,%d" % (gm, mult), "1,%d" % total, note, "bweight 1,%d" % total
 
     note = ("published SA %s = %d irrep blocks with %d root each -> %d equally-weighted "
             "roots without symmetry (weight-equivalent)"
             % (r["state_average"], len(nz), nz[0], total))
+    check_selection_equivalent(mol_id, total - 1)  # one of these roots IS the ground
     return str(mult), str(total), note, None
 
 

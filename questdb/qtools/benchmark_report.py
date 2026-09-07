@@ -46,6 +46,7 @@ import reference_states as rs
 QDBM = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESULTS = os.path.join(QDBM, "logs", "benchmark_results.csv")
 SPEC_STATES = os.path.join(QDBM, "logs", "spec_states.csv")
+REFERENCE = os.path.join(QDBM, "logs", "questdb_sc_nevpt2_reference.csv")
 
 MAX_PLAUSIBLE_EXCITATION_EV = 30.0
 
@@ -187,6 +188,185 @@ def doubles_breakdown(rows):
     return per
 
 
+# --------------------------------------------------- reproduction completeness
+#
+# "Fully" vs "partially reproduced" is a statement about the SPEC, not the row.
+# A spec is one published calculation -- a stated active space, state-average
+# and multiplicity -- and reproducing it means realising those controls and
+# returning its state(s) AT THE PUBLISHED VALUE.
+#
+# THREE CONDITIONS, and an earlier version of this function had only two.  It
+# keyed FULL on coverage and control flags alone, so "fully reproduced" really
+# meant "fully attempted with matched controls" -- and 11 specs whose only
+# outcome was `not_reproduced` or `computed_not_reproduced` were counted as
+# fully reproduced, `pyridine__s01` and `pyrazine__s06` among them.  That is
+# not a stricter reading of a defensible definition; it is the word not
+# meaning what it says.  Agreement is now part of the test:
+#
+#   full     every reference state has a value the arm grades as AGREEING,
+#            and no published control went unmatched
+#   partial  at least one state agrees, but not all -- uncovered, graded a
+#            failure, or a control unmatched
+#   none     no state agrees (which includes specs that computed values and
+#            did not reproduce them, so this class is not "unattempted")
+#
+# The consequence worth knowing: the full class now contains only agreeing
+# states, so it has ONE MAE rather than two, and the "all states" figure that
+# used to sit beside it -- averaging successes with acknowledged failures under
+# a heading that reads as success -- no longer exists.
+#
+# SC-NEVPT2 is the test because TASK.md makes it the metric ("a spec succeeds
+# or fails on whether it reproduces that number"); SA-CASSCF is the
+# intermediate and is reported beside it.  Testing on both methods would
+# misfile specs whose SA-CASSCF was deliberately left unscored after a
+# character-based pairing -- a judgement, not a shortfall.
+
+FULL, NONE, UNRECORDED = "full", "not_reproduced", "unrecorded"
+
+# NO "PARTIAL" CLASS. A spec either reproduced every reference state it owns,
+# under every published control, or it did not -- and the benchmark reports the
+# two. A middle category invited exactly the misreading this file has already
+# had to correct twice: it was quoted as though it were a second accuracy
+# result, when its states divide cleanly into ones that reproduced (which
+# belong with the reproduced count) and ones that did not.
+#
+# Dropping the class does NOT hide the states. Every reproduced state is still
+# counted -- `n_states_reproduced` is the sweep-wide total and is reported
+# beside the per-spec figure, so the gap between "states reproduced" and
+# "states in fully reproduced specs" stays visible without a class for it.
+
+# A FOURTH CLASS, because a banked grade with no decision behind it is not
+# evidence of anything. TASK.md's resume step 3 says an outcome must be
+# "earned" before it is accepted, and CLAUDE.md is blunter: "A number without a
+# recorded judgement behind it cannot be checked by anyone later, including
+# you." So a spec whose results-file grade appears nowhere in
+# logs/decisions.csv is dropped from the reproduced count.
+#
+# It gets its own class rather than being folded into NONE, because the two say
+# different things: NONE means the arm computed a value and judged that it did
+# not reproduce; UNRECORDED means nobody judged. `bh2__s05` is the case that
+# forced this -- closed at attempt 1 of 8 with no readback record, no residual
+# and no grade written anywhere, while a +0.653 eV value sat in the headline
+# class marked `reproduced`. It was the largest residual in that class, and it
+# was there because of an omission, not a measurement.
+
+# Outcomes that count as agreeing with the published value.
+#
+# `reproduced_marginal` is deliberately NOT here: it runs to MAE 0.49 eV with a
+# 2.9 eV maximum, which is not a reproduction in any useful sense.
+#
+# `matched` IS here, with a caveat worth stating rather than burying: it is
+# qtools/score.py's DEFAULT outcome, i.e. a value banked without an explicit
+# grade, so counting it as agreement is an assumption.  Measured, it changes
+# nothing -- the full class is MAE 0.0303 over `reproduced` alone and 0.0300
+# with `matched` added -- and excluding 37 states whose median residual is
+# 3 meV would be the more arbitrary choice.  Revisit if that gap ever widens.
+AGREEING_OUTCOMES = ("reproduced", "matched")
+
+
+def agrees(outcome):
+    return base_outcome(outcome) in AGREEING_OUTCOMES
+
+
+def recorded_specs(path=None):
+    """Specs whose outcome is recorded in logs/decisions.csv.
+
+    Delegated to qtools/verify_outcomes, which owns the cue set and its
+    known-pass cases, so the definition of "recorded" lives in one place.
+    """
+    import verify_outcomes as VO
+    p = path or os.path.join(QDBM, "logs", "decisions.csv")
+    by_spec = collections.defaultdict(list)
+    with open(p) as fh:
+        for d in csv.DictReader(fh):
+            by_spec[d["mol_id"]].append(d)
+    return {m for m, ds in by_spec.items() if VO.recorded_grades(ds)}
+
+
+def classify_specs(rows, recorded=None):
+    """mol_id -> FULL / PARTIAL / NONE / UNRECORDED, plus per-spec evidence.
+
+    `recorded` is the set of specs with a decision on record; None reads it
+    from logs/decisions.csv. Pass an explicit set in tests, and pass ALL spec
+    ids to switch the requirement off.
+    """
+    spec = collections.defaultdict(
+        lambda: {"states": set(), "cov": collections.defaultdict(set),
+                 "agree": set(), "flags": set()})
+    for r in rows:
+        d = spec[r["mol_id"]]
+        d["states"].add(r["state_label"])
+        c = _num(r["computed_eV"])
+        if c is None or abs(c) > MAX_PLAUSIBLE_EXCITATION_EV:
+            continue
+        d["cov"][r["method"]].add(r["state_label"])
+        if r["method"] == "SC-NEVPT2":
+            d["flags"].update(flags(r["outcome"]))
+            if agrees(r["outcome"]):
+                d["agree"].add(r["state_label"])
+
+    if recorded is None:
+        recorded = recorded_specs()
+
+    out = {}
+    for mol_id, d in spec.items():
+        if d["agree"] and mol_id not in recorded:
+            # a grade nobody wrote down does not promote a spec
+            out[mol_id] = UNRECORDED
+        elif d["agree"] >= d["states"] and d["agree"] and not d["flags"]:
+            out[mol_id] = FULL
+        else:
+            out[mol_id] = NONE
+    return out, spec
+
+
+def completeness(rows, recorded=None):
+    """Coverage and MAE within each reproduction class."""
+    cls, spec = classify_specs(rows, recorded=recorded)
+    out = {}
+    for k in (FULL, UNRECORDED, NONE):
+        ids = {m for m, v in cls.items() if v == k}
+        states = sum(len(spec[m]["states"]) for m in ids)
+        block = {"specs": len(ids), "states": states,
+                 "molecules": len({m.split("__")[0] for m in ids}),
+                 "agreed": sum(len(spec[m]["agree"]) for m in ids),
+                 "covered": {}, "mae": {}}
+        for meth in sorted(PUBLISHED_COLUMN):
+            block["covered"][meth] = sum(len(spec[m]["cov"][meth]) for m in ids)
+            vals = [_num(r["residual_vs_questdb"]) for r in rows
+                    if r["mol_id"] in ids and r["method"] == meth
+                    and _num(r["computed_eV"]) is not None
+                    and abs(_num(r["computed_eV"])) <= MAX_PLAUSIBLE_EXCITATION_EV
+                    and _num(r["residual_vs_questdb"]) is not None]
+            n, v, mx = mae(vals)
+            med = sorted(abs(x) for x in vals)[n // 2] if n else None
+            within50 = sum(1 for x in vals if abs(x) <= 0.05)
+            block["mae"][meth] = (n, v, med, mx, within50)
+        out[k] = block
+    return out
+
+
+def load_reference_denominator(path=REFERENCE):
+    """(states, specs, molecules) in logs/questdb_sc_nevpt2_reference.csv.
+
+    THE headline denominator. TASK.md: "Headline progress = scored SC-NEVPT2
+    rows over 558 references", and that file is "the arm's entire scope".
+
+    It is not the same as spec_states.csv, and the gap is not an error in
+    either. spec_states carries every state of every docx row in the queue --
+    625 states over 556 specs -- while the reference carries only the states
+    with a published SC-NEVPT2 value to reproduce: 54 queue specs (cuh 18,
+    znh 10, cuf 8, scs 7, zno 7, tin 3, zns 1) publish no SC-NEVPT2 column at
+    all, so no run of them can score against this arm's metric. Quoting
+    coverage against the wider file understates it by counting states that
+    have no target.
+    """
+    with open(path) as fh:
+        rows = list(csv.DictReader(fh))
+    return (len(rows), len({r["mol_id"] for r in rows}),
+            len({r["molecule"] for r in rows}))
+
+
 def load_denominator(path=SPEC_STATES):
     c = collections.Counter()
     with open(path) as fh:
@@ -211,7 +391,27 @@ def report(rows, denom, by_molecule=False, out=sys.stdout):
     w("QUESTDB replication arm -- benchmark, %s\n" % os.path.basename(RESULTS))
     w("=" * 66 + "\n\n")
 
-    w("COVERAGE (denominator = every reference state in spec_states.csv)\n")
+    rs, rsp, rmol = load_reference_denominator()
+    ref_cov = len({(r["mol_id"], r["state_label"]) for r in rows
+                   if r["method"] == "SC-NEVPT2"
+                   and _num(r["computed_eV"]) is not None
+                   and abs(_num(r["computed_eV"])) <= MAX_PLAUSIBLE_EXCITATION_EV})
+    w("COVERAGE\n")
+    w("  HEADLINE (TASK.md): scored SC-NEVPT2 rows over the reference file\n")
+    ref_rep = len({(r["mol_id"], r["state_label"]) for r in rows
+                   if r["method"] == "SC-NEVPT2"
+                   and _num(r["computed_eV"]) is not None
+                   and abs(_num(r["computed_eV"])) <= MAX_PLAUSIBLE_EXCITATION_EV
+                   and agrees(r["outcome"])})
+    w("  scored SC-NEVPT2          %4d / %d   (%.1f%%)  in %d specs / %d molecules\n"
+      % (ref_cov, rs, 100.0 * ref_cov / rs, rsp, rmol))
+    w("  REPRODUCED               %4d / %d   (%.1f%%)\n"
+      % (ref_rep, rs, 100.0 * ref_rep / rs))
+    w("    of which in fully reproduced specs: see the per-spec table below.\n"
+      "    The difference is states that reproduced inside a spec which did not\n"
+      "    reproduce every state it owns -- counted here, not in that class.\n")
+    w("\n  WIDER QUEUE (spec_states.csv) -- includes states with no published\n")
+    w("  SC-NEVPT2 value to reproduce, so it understates progress on the metric\n")
     w("  reference states          %4d   in %d specs / %d molecules\n"
       % (a["n_states_total"], a["n_specs_total"], mols_total))
     w("  states with a number      %4d   (%.1f%%)\n"
@@ -241,6 +441,14 @@ def report(rows, denom, by_molecule=False, out=sys.stdout):
     w("  MAE 0.49 eV against its own TBEs. Ours is only readable beside theirs.\n")
     for m, (buckets, unknown) in sorted(tbe_context(rows).items()):
         w("  %s\n" % m)
+        if not any(buckets[t][0] for t in buckets):
+            # Say so out loud. An empty section under a printed header reads
+            # like a quiet run rather than like no data, and this one IS
+            # empty by design: TASK.md narrowed the scope to the published
+            # SC-NEVPT2 value and stopped populating tbe_eV on new rows.
+            w("    no tbe_eV on any scored row -- not a failure: TASK.md keeps\n"
+              "    these columns for provenance only and forbids new rows\n"
+              "    filling them, so this section is empty by design.\n")
         for tag in ("paper convention (safe, no GD)", "genuine doubles",
                     "unsafe TBE", "unrated TBE"):
             ours, theirs = buckets.get(tag, ([], []))
@@ -257,6 +465,10 @@ def report(rows, denom, by_molecule=False, out=sys.stdout):
 
     dbl = doubles_breakdown(rows)
     w("DOUBLE-EXCITATION CHARACTER (QUESTDB %T1: GD <50%, PD 50-80%)\n")
+    if not dbl:
+        w("    empty for the same reason: this split joins to QUESTDB by tbe_eV,\n"
+          "    which new rows no longer carry. The reference CSV's own\n"
+          "    pct_T1_CC3 column is the route TASK.md points at instead.\n")
     for k in ("GD", "PD", "single", "unclassified (%T1 not reported)"):
         if k not in dbl:
             continue
@@ -264,6 +476,38 @@ def report(rows, denom, by_molecule=False, out=sys.stdout):
         n, v, _ = mae(d["resid"])
         mstr = "SC-NEVPT2 vs published MAE %.3f (n=%d)" % (v, n) if n else ""
         w("  %-32s %3d states scored   %s\n" % (k, len(d["states"]), mstr))
+    w("\n")
+
+    ref_states, ref_specs, ref_mols = load_reference_denominator()
+    comp = completeness(rows)
+    w("REPRODUCTION, per SPEC\n")
+    w("  full           = every reference state REPRODUCED (outcome %s),\n"
+      % "/".join(AGREEING_OUTCOMES))
+    w("                   no published control unmatched, grade on record\n")
+    w("  not_reproduced = anything else. NOT the same as unattempted: it holds\n")
+    w("                   computed values that did not reproduce, and specs\n")
+    w("                   that reproduced some of their states but not all.\n")
+    w("  unrecorded     = a grade nobody wrote down; never counts as reproduced\n")
+    w("  scope   = %d reference states in %d specs / %d molecules\n\n"
+      % (ref_states, ref_specs, ref_mols))
+    w("  %-8s %6s %7s %10s %10s %10s\n"
+      % ("class", "specs", "states", "scored", "reproduced", "SA-CASSCF"))
+    for k in (FULL, UNRECORDED, NONE):
+        b = comp[k]
+        w("  %-8s %6d %7d %10s %10s %10s\n"
+          % (k, b["specs"], b["states"],
+             "%d/%d" % (b["covered"]["SC-NEVPT2"], b["states"]),
+             "%d/%d" % (b["agreed"], b["states"]),
+             "%d/%d" % (b["covered"]["SA-CASSCF"], b["states"])))
+    w("\n  %-8s %-11s %5s %8s %8s %8s %8s\n"
+      % ("class", "method", "n", "MAE", "median", "max|e|", "<=50meV"))
+    for k in (FULL, UNRECORDED, NONE):
+        for meth in sorted(PUBLISHED_COLUMN):
+            n, v, med, mx, w50 = comp[k]["mae"][meth]
+            if not n:
+                continue
+            w("  %-8s %-11s %5d %8.4f %8.4f %8.4f %8s\n"
+              % (k, meth, n, v, med, mx, "%d (%.0f%%)" % (w50, 100.0 * w50 / n)))
     w("\n")
 
     w("OUTCOMES (rows)\n")
@@ -375,6 +619,109 @@ def self_test():
     assert rs.double_class({"%T1 [CC3/AVTZ]": 50.0}) == "PD"
     assert rs.double_class({"%T1 [CC3/AVTZ]": 80.0}) == "PD"
     assert rs.double_class({"%T1 [CC3/AVTZ]": 85.1}) == "single"
+
+    # ------------------------------------------- reproduction completeness
+    def srow(mol, lab, meth, val, outcome="reproduced", resid="0.010"):
+        return row(mol_id=mol, state_label=lab, method=meth, computed_eV=val,
+                   questdb_published_eV="5.000",
+                   residual_vs_questdb=(resid if val else ""), outcome=outcome)
+
+    # KNOWN-CORRECT: both states covered at SC-NEVPT2, no flags -> FULL.
+    full_rows = [srow("a__s00", "A", "SC-NEVPT2", "5.010"),
+                 srow("a__s00", "A", "SA-CASSCF", "5.010"),
+                 srow("a__s00", "B", "SC-NEVPT2", "5.010"),
+                 srow("a__s00", "B", "SA-CASSCF", "5.010")]
+    cls, _ = classify_specs(full_rows, recorded={'a__s00'})
+    assert cls == {"a__s00": FULL}, cls
+
+    # KNOWN-WRONG 6: one state of two uncovered must NOT read as full. There
+    # is no middle class -- a spec that did not reproduce everything it owns
+    # is not reproduced, and its reproduced states are still counted in
+    # n_states_reproduced.
+    part = full_rows[:2] + [srow("a__s00", "B", "SC-NEVPT2", "",
+                                 outcome="not_computed"),
+                            srow("a__s00", "B", "SA-CASSCF", "",
+                                 outcome="not_computed")]
+    cls, _ = classify_specs(part, recorded={'a__s00'})
+    assert cls == {"a__s00": NONE}, cls
+
+    # KNOWN-WRONG 7: full COVERAGE but an unmatched control is still partial --
+    # the flag says the number came from a calculation that was not the
+    # published one, which is exactly what "partially reproduced" names.
+    flagged = [srow("a__s00", "A", "SC-NEVPT2", "5.010",
+                    outcome="reproduced|symmetry_dropped_S51"),
+               srow("a__s00", "A", "SA-CASSCF", "5.010",
+                    outcome="reproduced|symmetry_dropped_S51")]
+    cls, _ = classify_specs(flagged, recorded={'a__s00'})
+    assert cls == {"a__s00": NONE}, cls
+
+    # KNOWN-CORRECT: SA-CASSCF deliberately unscored does NOT demote a spec
+    # whose SC-NEVPT2 -- the metric -- is complete. pyrrole__s03 is the real
+    # case: its CASSCF pairing was declined on character grounds.
+    metric_only = [srow("a__s00", "A", "SC-NEVPT2", "5.010"),
+                   srow("a__s00", "A", "SA-CASSCF", "", outcome="not_computed")]
+    cls, _ = classify_specs(metric_only, recorded={'a__s00'})
+    assert cls == {"a__s00": FULL}, cls
+
+    # KNOWN-WRONG (the bug this definition was corrected for): a spec whose
+    # only state the arm grades `not_reproduced` must NEVER read as fully
+    # reproduced. 11 specs did -- pyridine__s01, pyrazine__s06,
+    # benzoquinone__s03 among them -- because the old test asked only whether
+    # a value existed and the controls matched.
+    for grade in ("not_reproduced", "computed_not_reproduced",
+                  "reproduced_marginal"):
+        one = [srow("a__s00", "A", "SC-NEVPT2", "5.900", outcome=grade,
+                    resid="0.900")]
+        cls, _ = classify_specs(one, recorded={'a__s00'})
+        assert cls == {"a__s00": NONE}, (grade, cls)
+
+    # KNOWN-CORRECT: one state agreeing and one not is PARTIAL, not FULL.
+    mixed = [srow("a__s00", "A", "SC-NEVPT2", "5.010"),
+             srow("a__s00", "B", "SC-NEVPT2", "5.900",
+                  outcome="not_reproduced", resid="0.900")]
+    cls, _ = classify_specs(mixed, recorded={'a__s00'})
+    assert cls == {"a__s00": NONE}, cls
+
+    # KNOWN-CORRECT: the full class holds ONLY agreeing states, so its "all
+    # states" MAE and its "agreeing" MAE are the same number by construction.
+    # A gap between them would mean the classification had drifted back.
+    comp2 = completeness(full_rows, recorded={'a__s00'})
+    n_all = comp2[FULL]["mae"]["SC-NEVPT2"][0]
+    assert n_all == len([r for r in full_rows
+                         if r["method"] == "SC-NEVPT2" and agrees(r["outcome"])]), n_all
+
+    # KNOWN-WRONG: a banked grade with NO decision on record must not promote a
+    # spec into the reproduced count. bh2__s05 is the real case -- closed at
+    # attempt 1 of 8 with nothing written, a +0.653 eV value sitting in the
+    # headline class as `reproduced`, and it was that class's largest residual.
+    cls, _ = classify_specs(full_rows, recorded=set())
+    assert cls == {"a__s00": UNRECORDED}, cls
+    # ...and UNRECORDED is NOT the same as NONE: nobody judged, which is a
+    # different statement from "it was judged and it failed".
+    cls, _ = classify_specs(
+        [srow("a__s00", "A", "SC-NEVPT2", "5.900", outcome="not_reproduced",
+              resid="0.900")], recorded=set())
+    assert cls == {"a__s00": NONE}, cls
+
+    # KNOWN-WRONG 8: nothing computed is NONE, never partial.
+    cls, _ = classify_specs([srow("a__s00", "A", "SC-NEVPT2", "",
+                                  outcome="not_computed")])
+    assert cls == {"a__s00": NONE}, cls
+
+    # KNOWN-WRONG 9: an implausible value is not coverage. Counting it would
+    # promote a spec to FULL on a number the scoring rules already discard.
+    absurd = [srow("a__s00", "A", "SC-NEVPT2", "412.0", resid="407.0")]
+    cls, _ = classify_specs(absurd, recorded={'a__s00'})
+    assert cls == {"a__s00": NONE}, cls
+
+    # KNOWN-CORRECT: the MAE inside a class is the class's own rows only.
+    comp = completeness(full_rows + [
+        srow("b__s00", "A", "SC-NEVPT2", "5.500", resid="0.500"),
+        srow("b__s00", "B", "SC-NEVPT2", "", outcome="not_computed")],
+        recorded={"a__s00", "b__s00"})
+    assert comp[FULL]["specs"] == 1 and comp[NONE]["specs"] == 1, comp
+    assert comp[FULL]["mae"]["SC-NEVPT2"][0] == 2, comp[FULL]["mae"]
+    assert abs(comp[NONE]["mae"]["SC-NEVPT2"][1] - 0.5) < 1e-9, comp[NONE]["mae"]
 
     print("self-test: all checks pass")
 

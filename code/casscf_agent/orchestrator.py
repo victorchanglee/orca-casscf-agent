@@ -75,6 +75,22 @@ def _build_input_context(mol_id: str, st: MoleculeState, xyz_filename: str) -> d
                 "aborts in GUESS, and locating a replacement by filename risks reading a "
                 "DIFFERENT molecule's orbitals (CLAUDE.md). Point last_gbw/moinp_override at "
                 "the run the orbitals actually came from." % moinp)
+    # S241. `rotate_pairs` entries MUST be mappings with orb1/orb2. The template
+    # writes `{{ pair.orb1 }},{{ pair.orb2 }},...` and the Jinja environment uses
+    # non-strict Undefined on purpose (see rendering._env), so a list-of-lists --
+    # the obvious shape to hand-write, and the one decision.py does NOT produce --
+    # renders as `rotate {,,90} end` with the indices SILENTLY MISSING. That is a
+    # no-op rotation inside an input that otherwise looks correct, and it would
+    # spend an attempt from an 8-attempt budget proving nothing. Caught once on
+    # sco__s00 attempt 3 by diffing the rendered input before the job started;
+    # this raises instead of relying on that diff being done every time.
+    for i, pair in enumerate(st.rotate_pairs or []):
+        if not isinstance(pair, dict) or pair.get("orb1") is None or pair.get("orb2") is None:
+            raise ValueError(
+                "rotate_pairs[%d] = %r is not a {'orb1': i, 'orb2': j, 'angle': a} mapping. "
+                "The template renders missing keys as empty strings, so this would have been "
+                "submitted as a rotation with no orbital indices." % (i, pair))
+
     ctx = {
         "rel_method": st.rel_method,
         "basis": st.basis,

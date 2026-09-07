@@ -39,7 +39,9 @@ Usage:
 """
 from __future__ import annotations
 
+import contextlib
 import csv
+import fcntl
 import os
 import shutil
 import sys
@@ -47,6 +49,31 @@ import time
 
 QDBM = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESULTS = os.path.join(QDBM, "logs", "benchmark_results.csv")
+
+
+@contextlib.contextmanager
+def _exclusive(path=None):
+    """Hold an exclusive lock across a read-modify-write of the results file.
+
+    `record`/`retract` read the WHOLE file, mutate one row, and rewrite the
+    whole file. With two agents working the sweep from opposite ends of the
+    mol_id list that is a lost-update race: both read, both rewrite, and the
+    slower writer's rows vanish with no error anywhere. The failure is silent
+    and only shows up as a scored count that stopped matching.
+
+    Locking the shared file is the fix rather than giving each agent its own
+    results CSV, because `_duplicate_owner` can only refuse the S251
+    double-count against rows it can SEE -- split files would defeat the
+    guard that exists to stop one computed value being paired with two
+    references.
+    """
+    p = (path or RESULTS) + ".lock"
+    fd = os.open(p, os.O_CREAT | os.O_RDWR, 0o644)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)          # releases the lock
 
 # Values equal to within this are "the same computed state" for the duplicate
 # check. Not an accuracy threshold -- purely a float-identity tolerance, since
@@ -109,7 +136,17 @@ def record(mol_id, state_label, method, value, outcome="matched",
     Refuses (ScoringRefused) if the row does not exist, if the value is already
     scored against a different state of the same molecule and method, or if a
     value is already present and `replace` was not requested.
+
+    The read-modify-write is serialised (see `_exclusive`) so two agents
+    scoring at once cannot lose each other's rows.
     """
+    with _exclusive(path):
+        return _record_locked(mol_id, state_label, method, value, outcome,
+                              replace, path, backup)
+
+
+def _record_locked(mol_id, state_label, method, value, outcome="matched",
+                   replace=False, path=None, backup=True):
     hdr, rows = _rows(path)
     row = find(rows, mol_id, state_label, method)
     if row is None:
@@ -156,6 +193,11 @@ def record(mol_id, state_label, method, value, outcome="matched",
 
 def retract(mol_id, state_label, method, path=None, backup=True):
     """Clear a value written in error. -> the value that was removed."""
+    with _exclusive(path):
+        return _retract_locked(mol_id, state_label, method, path, backup)
+
+
+def _retract_locked(mol_id, state_label, method, path=None, backup=True):
     hdr, rows = _rows(path)
     row = find(rows, mol_id, state_label, method)
     if row is None:

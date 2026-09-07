@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 
 QDBM = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -59,6 +60,22 @@ def _orca_ok(attempt_path):
     return False
 
 
+
+def _latest_attempts(names):
+    """Bare `attempt_NN` directories only, in numeric order.
+
+    Factored out of `status` so the known-answer case can be run on a SYNTHETIC
+    listing. S251: the previous fixture pointed at a live spec (vinyl__s04) and
+    died twice over -- first the pinned attempt number went stale as the sweep
+    advanced, then the listing itself stopped exercising the bug, because once
+    `attempt_03` existed it sorted AFTER `attempt_02_stale_...` and a prefix
+    match happened to pick the right directory again. A fixture that depends on
+    sweep state stops testing without ever failing, which is the worst outcome
+    available. This list is fixed and cannot drift.
+    """
+    return sorted((x for x in names if re.match(r"^attempt_[0-9]+$", x)),
+                  key=lambda x: int(x.split("_")[1]))
+
 def status(mol_id):
     """-> (finished, attempt_number_or_None, detail)."""
     d = os.path.join(QDBM, "runs", mol_id)
@@ -71,7 +88,12 @@ def status(mol_id):
             cur = json.load(open(sp)).get("current_job_id")
         except Exception:                                  # noqa: BLE001
             cur = None
-    atts = sorted(x for x in os.listdir(d) if x.startswith("attempt_"))
+    # Only bare `attempt_NN` directories are attempts. A preserved
+    # `attempt_02_stale_<epoch>` sorts AFTER `attempt_02`, so a prefix match
+    # picked the stale copy and read ITS (absent) sentinel -- reporting
+    # vinyl__s04 attempt 2 as unfinished while the live directory held a
+    # matching sentinel and ORCA TERMINATED NORMALLY. Match the exact shape.
+    atts = _latest_attempts(os.listdir(d))
     if not atts:
         return False, None, "no attempts"
     last = atts[-1]
@@ -135,6 +157,25 @@ def self_test():
     fin2, n2, why2 = status("bo2__s00")
     if not fin2:
         print("FAIL bo2__s00: expected finished, got %r" % why2); fails += 1
+    # KNOWN-PASS and KNOWN-FAIL for the stale-directory bug, on a SYNTHETIC
+    # listing so neither can drift with the sweep. The bug was a prefix match:
+    # `attempt_02_stale_<epoch>` sorts after `attempt_02`, so the preserved copy
+    # was read as the latest attempt and its absent sentinel reported the
+    # finished attempt as unfinished.
+    listing = ["attempt_01", "attempt_02", "attempt_02_stale_1788414231"]
+    got = _latest_attempts(listing)
+    if got != ["attempt_01", "attempt_02"]:
+        print("FAIL stale-dir selection: %r (a preserved copy was kept)" % got); fails += 1
+    if got and got[-1] != "attempt_02":
+        print("FAIL stale-dir selection picked %r as latest" % got[-1]); fails += 1
+    # KNOWN-FAIL: the ORIGINAL buggy selection must not pass the same assertion,
+    # or the case is testing nothing.
+    buggy = sorted(x for x in listing if x.startswith("attempt_"))
+    if buggy[-1] == "attempt_02":
+        print("FAIL the known-fail case no longer reproduces the bug it guards"); fails += 1
+    # numeric, not lexical, ordering past nine attempts
+    if _latest_attempts(["attempt_09", "attempt_10"])[-1] != "attempt_10":
+        print("FAIL attempt ordering is lexical, not numeric"); fails += 1
     # a nonexistent molecule must not claim finished
     fin3, _, _ = status("does_not_exist__s99")
     if fin3:

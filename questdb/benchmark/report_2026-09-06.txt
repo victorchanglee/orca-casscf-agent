@@ -1,0 +1,78 @@
+self-test: all checks pass
+==================================================================
+QUESTDB replication arm -- benchmark, benchmark_results.csv
+==================================================================
+
+COVERAGE
+  HEADLINE (TASK.md): scored SC-NEVPT2 rows over the reference file
+  scored SC-NEVPT2           429 / 558   (76.9%)  in 502 specs / 83 molecules
+  REPRODUCED                378 / 558   (67.7%)
+    of which in fully reproduced specs: see the per-spec table below.
+    The difference is states that reproduced inside a spec which did not
+    reproduce every state it owns -- counted here, not in that class.
+
+  WIDER QUEUE (spec_states.csv) -- includes states with no published
+  SC-NEVPT2 value to reproduce, so it understates progress on the metric
+  reference states           625   in 556 specs / 86 molecules
+  states with a number       430   (68.8%)
+  states reached but not computed  128
+  states not yet reached      67
+  molecules with >=1 number   81 / 86
+
+REPRODUCTION -- vs QUESTDB's own published value, same method
+  This is the sweep's actual measure: identical method, space, state-
+  average and geometry, so the residual is ours.
+  method           n      MAE   median   max|e|   rows
+  SA-CASSCF      412    0.173    0.015    5.452   clean
+  SA-CASSCF       16    0.146    0.011    1.156   flagged
+  SC-NEVPT2      413    0.097    0.008    3.724   clean
+  SC-NEVPT2       16    0.063    0.004    0.608   flagged
+
+  clean   = run matched every published control
+  flagged = number produced with a control unmatched (see outcome flags)
+
+METHOD ERROR -- vs TBE.  NOT a reproduction measure.
+  Dominated by the method itself: the paper (S3.4.1) puts SA-CASSCF at
+  MAE 0.49 eV against its own TBEs. Ours is only readable beside theirs.
+  SA-CASSCF
+    no tbe_eV on any scored row -- not a failure: TASK.md keeps
+    these columns for provenance only and forbids new rows
+    filling them, so this section is empty by design.
+  SC-NEVPT2
+    no tbe_eV on any scored row -- not a failure: TASK.md keeps
+    these columns for provenance only and forbids new rows
+    filling them, so this section is empty by design.
+
+DOUBLE-EXCITATION CHARACTER (QUESTDB %T1: GD <50%, PD 50-80%)
+    empty for the same reason: this split joins to QUESTDB by tbe_eV,
+    which new rows no longer carry. The reference CSV's own
+    pct_T1_CC3 column is the route TASK.md points at instead.
+
+REPRODUCTION, per SPEC
+  full           = every reference state REPRODUCED (outcome reproduced/matched),
+                   no published control unmatched, grade on record
+  not_reproduced = anything else. NOT the same as unattempted: it holds
+                   computed values that did not reproduce, and specs
+                   that reproduced some of their states but not all.
+  unrecorded     = a grade nobody wrote down; never counts as reproduced
+  scope   = 558 reference states in 502 specs / 83 molecules
+
+  class     specs  states     scored reproduced  SA-CASSCF
+  full        333     352    352/352    352/352    350/352
+  unrecorded      0       0        0/0        0/0        0/0
+  not_reproduced    169     206     77/206     26/206     78/206
+
+  class    method          n      MAE   median   max|e|  <=50meV
+  full     SA-CASSCF     350   0.0818   0.0030   1.4352 231 (66%)
+  full     SC-NEVPT2     352   0.0231   0.0040   0.2070 290 (82%)
+  not_reproduced SA-CASSCF      78   0.5788   0.3200   5.4520 21 (27%)
+  not_reproduced SC-NEVPT2      77   0.4304   0.1290   3.7240 24 (31%)
+
+OUTCOMES (rows)
+  reproduced              673
+  not_computed            259
+  reproduced_marginal      70
+  matched                  68
+  computed_not_reproduced   30
+  not_reproduced           14
+  reproduced_nroots4_deviation    2

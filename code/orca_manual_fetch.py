@@ -61,6 +61,11 @@ CHAPTERS = {
     # Essential elements -- the machinery every input needs regardless of
     # method. This is what grounds the keywords on the `!` simple-input line.
     "Input format": "essentialelements/input.html",
+    # Section 2.21. Added because NEVPT2 3.16 points here for "a complete
+    # description of the frozen core options" and the option list was NOT in
+    # the fetched set -- so a "the nine-core column is unreachable" finding on
+    # ScH would have rested on an incomplete search rather than on the manual.
+    "Frozen core": "essentialelements/frozencore.html",
     "Coordinates": "essentialelements/coordinates.html",
     "Basics": "essentialelements/basics.html",
     "Parallel": "essentialelements/parallel.html",
