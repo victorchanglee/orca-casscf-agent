@@ -1,5 +1,0 @@
-mol_id,state_label,method,computed_eV,verdict,evidence
-con__s03,4Pi(pi_pi*),SA-CASSCF,3.9648,cross_job_dE,casscf_abs [ground from con__s00]
-con__s03,4Pi(pi_pi*),SC-NEVPT2,2.7712,cross_job_dE,nevpt2_abs [ground from con__s00]
-n2+__s05,4Sigma_u-(pi_pi*),SA-CASSCF,9.309,own_probe,/anvil/projects/x-phy250069/Claude/questdb/runs/n2+__s05/probe_sigma_weighted/p.out [casscf]
-n2+__s05,4Sigma_u-(pi_pi*),SC-NEVPT2,9.082,own_probe,/anvil/projects/x-phy250069/Claude/questdb/runs/n2+__s05/probe_sigma_weighted/p.out [nevpt2]
