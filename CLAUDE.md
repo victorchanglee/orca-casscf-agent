@@ -30,16 +30,13 @@ that works everywhere. No such procedure exists, and looking for it is the
 single most expensive mistake available here — expensive because it always
 half-works, so it keeps looking like it needs one more patch.
 
-The failure has a recognisable shape. A route is found that succeeds on some
-molecules; it is generalised into a pipeline; the molecules it does not suit come
-back wrong; and the wrongness is read as "the pipeline needs fixing" rather than
-as *those molecules are telling you they need a different treatment*. Every
-sweep in this repo that was run as one method over many molecules failed this
-way, each on a different subset — a frontier-filled space that silently got the
-wrong orbitals, an AO-targeted space that was too small for one class of system
-and too large for another, an occupation-ordered space that suited some molecules
-and scattered on others. In each case the method was fine; applying it
-universally was not.
+The failure has a recognisable shape: a route that succeeds on some molecules
+is generalised into a pipeline, and the molecules it does not suit come back
+wrong — and the wrongness is read as "the pipeline needs fixing" rather than as
+*those molecules are telling you they need a different treatment*. Every sweep
+in this repo that was run as one method over many molecules failed this way,
+each on a different subset. In each case the method was fine; applying it
+universally was not. [evidence: EVIDENCE.md#one-method-over-many]
 
 The second-order version is just as wrong and harder to spot: writing a **rule
 that selects the rule** ("if the space is contiguous use method A, else method
@@ -70,7 +67,7 @@ grounding. Use them. They are not a recipe to be automated over a list.
 ```
 molecules/<mol_id>.xyz         input geometry, one file per molecule
 molecules/<mol_id>.json        initial active space etc., written from
-                               literature.csv (see "Starting a new molecule")
+                               literature.csv (see SIDECAR.md)
 runs/<mol_id>/attempt_NN/      one folder per submission attempt
 runs/<mol_id>/state.json       status + full history for this molecule
 runs/<mol_id>/verdict.md       append-only per-molecule decision log, one
@@ -78,185 +75,71 @@ runs/<mol_id>/verdict.md       append-only per-molecule decision log, one
 templates/orca_casscf.inp.j2   input template
 templates/job.sbatch.j2        SLURM template
 manual/orca/text/              ORCA 6.1 manual chapters, greppable, marked by
-                               section (see "ORCA manual" below)
+                               section (see ORCA-KEYWORDS.md)
 manual/anvil/                  cluster job-submission notes
 database/literature.csv        reference database (see schema at top of file)
-code/                           Python implementation of this policy (casscf_agent package)
+code/                          Python implementation of this policy (casscf_agent package)
 ```
 
-## state.json schema
+**Four support files sit beside this one**, none loaded into context
+automatically. Each says at its head when it must be read, and this file points
+at each from the place the need arises: **`SIDECAR.md`** for writing a sidecar
+at attempt 0, **`ORCA-KEYWORDS.md`** for any option the template lacks and
+before building any mechanism, **`SCORING.md`** for pairing against a reference
+at the end of a sweep — never mid-run, and never by a blind arm — and
+**`EVIDENCE.md`** for why a rule says what it says, reached through the
+`[evidence: …]` pointers below.
 
-```json
-{
-  "mol_id": "<mol_id>",
-  "status": "running | converged | needs_review | abandoned",
-  "attempt": 2,
-  "max_attempts": 8,
-  "current_job_id": "1234567",
-  "active_space": {"nel": 10, "norb": 15},
-  "mults": "3,1",
-  "nroots": "7,9",
-  "actions_tried": ["initial", "rotate_130_128", "slowconv+soscf"],
-  "last_gbw": "runs/<mol_id>/attempt_01/<mol_id>.gbw",
-  "notes": "free text, append don't overwrite"
-}
-```
+## state.json
 
-Read this file at the start of every cycle. If it doesn't exist, this is
-attempt 0 — create it.
+One per molecule at `runs/<mol_id>/state.json`. **Read it at the start of every
+cycle; if it does not exist, this is attempt 0 — create it.**
+
+**No schema is reproduced here.** It runs to dozens of keys and grows as the
+ladder does, so any example would be read as authoritative and be wrong.
+`code/casscf_agent/state.py` and any converged run's own file are the schema;
+`code/casscf_agent/config.py` is the authority for every threshold this file
+quotes, and each is named beside its value so the two can be checked. If they
+disagree, the code is what runs. Fields that carry a decision are defined where
+that decision is made.
 
 ## Starting a new molecule: the sidecar
 
 A geometry alone is not enough to start. `molecules/<mol_id>.xyz` needs a
-`molecules/<mol_id>.json` sidecar giving at minimum `nel`, `norb`, `mults`
-and `nroots`; `molecule_setup` refuses to run without it rather than invent
-an active space. Everything else falls back to a default (`charge` 0,
-`basis`, `rel_method`, `nprocs`, `maxcore_mb`, `max_attempts`, `partition`,
-`walltime`, `do_nevpt2` on, `do_soc`/`do_ssc` off).
+`molecules/<mol_id>.json` sidecar giving at minimum `nel`, `norb`, `mults`,
+`nroots` and `expected_active_elements`; `molecule_setup` and `init_state()`
+refuse to run without them rather than invent an active space.
 
-**Check the geometry file's own charge, and the target multiplicity's
-parity, before the first submission** — both free, both catching a failure
-unrelated to the active space. A geometry file's header/comment often
-states the charge explicitly; defaulting to the sidecar's `charge 0` without
-reading it computes a different species. Independently, multiplicity is a
-hard constraint on electron-count parity (odd-electron ↔ even-multiplicity
-is impossible either way) — an inconsistency between assumed charge and
-stated multiplicity is settled by arithmetic before any orbital is built. An
-initialization or CI-dimension error on the very first attempt, with
-nothing about convergence or guess quality, is this — not a ladder problem.
+**Read `SIDECAR.md` in full before writing that file.** Nothing in it is
+optional. It carries: the charge and multiplicity-parity check that comes before
+the first submission (both free, both catching a failure unrelated to the active
+space); `python -m casscf_agent propose` and what it does and does not settle;
+what counts as **analogous** (same chemistry, not same atoms — chromophore for
+anything without a metal); the `grounded_in` citation requirement and what it
+does for rule F; `expected_active_elements`; building a described space with
+AVAS rather than trusting the frontier; the **chemical-intuition fallback** and
+its `grounding_type` flag; and sizing `nroots`.
 
-**You write that sidecar, from `database/literature.csv`.** Start with:
-```
-python -m casscf_agent propose --mol-id <mol_id> [--d-count d6] [--ligands porphyrin,imidazole]
-```
-which prints candidate entries — `active_space_nel`/`norb`,
-`active_space_orbital_description`, `active_space_protocol`,
-multiplicities, method, citation — and deliberately stops there: reading a
-number off the nearest row isn't the same as judging it analogous. It
-searches two ways: **a transition/f-block metal in the geometry** → by
-`metal_center` → `d_electron_count` → `ligand_set`; **anything else** (most
-of the workload) → `compound_name`/`formula` by name (an organic has none
-of the metal keys) — add `--name TERM` (repeatable) for names the `mol_id`
-doesn't match, including a **parent chromophore** (`--name formaldehyde`
-grounds a substituted carbonyl). A name match is **not** analogy, and the
-tool says so — just a way to find candidate rows.
+The sidecar is read **once**, at attempt 0; from then on `state.json` carries
+the run and the ladder mutates it. So the sidecar stays a record of what was
+originally chosen, and is worth keeping accurate.
 
-That judgement is yours, bound by:
-
-- Analogous means the same **chemistry**, not the same atoms. Metal complex:
-  **same metal, same oxidation state, same coordination environment**.
-  Main-group/organic (no such schema key): the criterion is the
-  **chromophore** — same functional group and conjugation (carbonyl n→π\*,
-  conjugated π, amide). Formaldehyde grounds acetaldehyde because both are
-  carbonyls, not both carbon-containing; cyclobutadiene does not ground
-  butadiene despite matching by name. An exact-structure entry
-  (`structure_file` match) outranks any analogue.
-- Prefer what `active_space_protocol` reasons about over a bare orbital
-  count — the good entries record *which* orbitals and *why*, including
-  smaller spaces tried and failed.
-- **Cite the `entry_id`s you relied on** in the sidecar's `grounded_in`
-  list (a real field, not prose) and in the first `runs/<mol_id>/verdict.md`
-  entry — an uncited space is indistinguishable from a guess.
-  `grounded_in` is also what makes rule F's cross-check work for anything
-  without a metal: `find_comparable()` selects by `metal_center` →
-  `d_electron_count` → `ligand_set`, and an organic has none of those, so
-  the query matches everything and discriminates nothing — the cited rows
-  become the comparison set instead, taking precedence over the metal query
-  even when a metal IS present (a generic same-metal match is mostly
-  noise). Keep the prose too: `grounded_in` records *which* rows, notes
-  record *why* they're analogous.
-- **Set `expected_active_elements`** — **required**, same standing as
-  `nel`/`norb`/`mults`/`nroots`; `init_state()` refuses without it. A list
-  of atomic symbols naming the atoms the active-space orbitals are claimed
-  to be built from — every sizing decision already states this in prose,
-  the field just makes it checkable (what rule D's composition check
-  compares each converged orbital against). Empty is refused at read time —
-  silently disabling the check is indistinguishable from inventing a space.
-- **When the cited row says WHICH orbitals, build them with AVAS rather
-  than trusting the frontier.** `active_space_orbital_description` is
-  filled on most rows, typically already in AVAS's own terms — taking only
-  `nel`/`norb` and letting ORCA fill from the frontier discards that
-  description and is not the same space (a conjugated π system requested by
-  count alone comes back as one orbital from each of several irreps, not
-  the π set). See rule D for syntax. Three things this does NOT change:
-  **AVAS realises a space, it does not ground one** (naming the orbitals
-  yourself is still a judgement, `grounding_type: chemical_intuition` with
-  empty `grounded_in` — the *preferred* way to express an uncited space, but
-  an AVAS-derived count must never be written down as though a source
-  stated it); **it overwrites `nel`/`norb`**, so a cited `(n,o)` becomes a
-  **check**, not an input — resolve a disagreement at attempt 0, not six
-  attempts later; **it cannot reach diffuse orbitals** (minimal-basis target
-  AOs — a cited space with Rydberg components is rule G's problem). Size
-  before submitting (`2|A|` bound for `|A|` targets), and name what the
-  citation names, no more — targeting both in-plane p orbitals for a
-  heteroatom lone pair drags in the sigma-framework partner too.
-- If nothing is genuinely analogous, that's a `needs_review` — not a guess,
-  not the nearest row used anyway. Add a properly cited row to
-  `literature.csv` instead.
-- **Chemical-intuition fallback:** when `propose()` finds
-  nothing analogous and no independent citation gets added to
-  `literature.csv`, size the active space from general quantum-chemistry
-  knowledge (chromophore/electron-counting reasoning, standard textbook
-  treatment for the bonding pattern) rather than defaulting to
-  `needs_review`. Not the same as citing a row, never dressed up as one:
-  `grounded_in` stays `[]`; set `"grounding_type": "chemical_intuition"`
-  (omit the key entirely — never `"literature"` — for normal cited spaces,
-  so its absence is itself the signal for the common case); the sidecar's
-  `notes`/first `verdict.md` entry spells out the actual chemical reasoning
-  at the same rigor a citation summary would get, minus the citation; rule
-  F's cross-check is skipped (nothing to check against) — say so explicitly
-  rather than letting it silently pass; the flag must propagate to any
-  results export so a reader can tell citation-grounded from
-  judgment-grounded results.
-
-  **State the intuition as target ORBITALS and let AVAS derive the count —
-  do not pick `nel`/`norb` directly.** Both are ungrounded, but not equally
-  auditable: "CAS(8,7) looked right" is a bare number, while "the π system
-  spans these six atoms, so the target AOs are their perpendicular p
-  orbitals" is a chemical claim that *produces* a number, checkable three
-  ways a bare count isn't (another run naming the same orbitals gets the
-  same space; the derived `(n,o)` checks against ordinary electron counting
-  at attempt 0; the claim is recorded as the AO list, so
-  `expected_active_elements` and rule D's checks follow directly). So for a
-  molecule with no analogue, the honest starting space is the smallest one
-  carrying chemistry you can actually name — usually the valence π system,
-  or a bond's σ/σ\* pair for a dissociation. Record the target AO list,
-  derived `(n,o)`, and `tol` in the sidecar notes. Stays `grounding_type:
-  chemical_intuition` — deriving rigorously doesn't make it cited — but is
-  intuition another chemist can audit.
-- **Sizing `nroots`**: read `nroots_per_mult` *and* `low_lying_states_eV`
-  for `grounded_in` rows — state count matters as much as space size, and
-  `propose()` prints both — then pad 1-2 roots per multiplicity beyond what
-  the entry used. State-averaging that truncates mid-way through a
-  near-degenerate group biases every state in it, not just the ones left
-  out, so margin here beats the extra CI cost. Rule E checks this directly
-  once converged and will expand `nroots` further if the window's top is
-  still crowded — catching it at sizing time saves that attempt.
-
-The sidecar is read **once**, at attempt 0; from then on `state.json`
-carries the run and the ladder mutates it. So the sidecar stays a record of
-what was originally chosen, and is worth keeping accurate.
 
 ## Claude-driven only — autonomous mode is disabled
 
 The programmatic ladder in `code/casscf_agent/decision.py` does **not** decide
-what happens next. It exists as an executable statement of the policy and is
-run for its *opinion*, but the call is the session's, grounded per molecule in
+what happens next. It exists as an executable statement of the policy and is run
+for its *opinion*, but the call is the session's, grounded per molecule in
 `literature.csv` and the ORCA manual as this document requires.
 
-This is enforced, not merely advised:
-
-- `run_cycle`, `run_all_once`, `run_until_done` and
-  `run_until_done_concurrent` raise `orchestrator.AutoModeDisabled`.
-- The `run`, `run-all` and `loop` CLI subcommands no longer exist.
-- `orchestrator.record_attempt()` defaults to `apply_ladder=False`: it records
-  **facts only** — the parsed result, `last_gbw`/`last_converged_gbw`, the
-  energy and active-space history, scratch cleanup — leaves `status` at
-  `running`, changes nothing about the active space, roots or keywords, and
-  writes **no** `verdict.md` entry. The ladder's verdict is preserved in
-  `state.json.notes` prefixed `Ladder ADVICE (not applied)`, and
-  `diagnosis_history` records it as `observed:<diagnosis>` so it is never
-  mistaken for a decision that was taken.
+This is enforced in code, not merely advised: the auto-run entry points raise
+`orchestrator.AutoModeDisabled`, their CLI subcommands no longer exist, and
+`record_attempt()` records **facts only** — parsed result, orbital pointers,
+energy and active-space history, scratch cleanup. It leaves `status` at
+`running`, changes nothing about the space, roots or keywords, and writes **no**
+`verdict.md` entry. The ladder's opinion is kept in `state.json.notes` prefixed
+`Ladder ADVICE (not applied)` and in `diagnosis_history` as
+`observed:<diagnosis>`, so it can never be mistaken for a decision taken.
 
 The cycle is:
 
@@ -270,9 +153,6 @@ python -m casscf_agent wait --mol-id <mol_id>    # block until the job finishes
 The `verdict.md` entry belongs to whoever made the call and must carry their
 reasoning — an entry written by `decide()` would be an audit trail of the code,
 not of the decision.
-
-`record_attempt(..., apply_ladder=True)` still restores the old behaviour for a
-deliberate, supervised comparison, but is unreachable from the CLI.
 
 ## The loop, one cycle at a time
 
@@ -334,20 +214,15 @@ deliberate, supervised comparison, but is unreachable from the CLI.
      means the parse is wrong, not the run.
 
      The TRAH form is not exotic — rule C's escalation switches `orbstep` to
-     TRAH, so the agent reaches that output style *by following this policy*,
-     and the failure is quiet: a run that converged and ran NEVPT2 to completion
-     parses as failed, and the ladder then proposes escalating `orbstep` again
-     rather than reading the result it already has.
+     TRAH, so this policy reaches that output style by being followed, and the
+     mis-parse is quiet. [evidence: EVIDENCE.md#trah-output-parsing]
    - Natural occupations when the `N(occ)` line is absent. TRAH prints **no**
-     `N(occ)=` line at all, which silently disables *every* occupation-based
-     check in the ladder — a converged run would be judged on no occupation
-     evidence whatsoever. The occupations are not missing, only that summary
-     line: `parsing` falls back to the `Determined orbital ranges:` block, which
-     every orbstep prints, and slices those MOs out of the LOEWDIN populations
-     already parsed. That range is the right anchor precisely because it is
-     **declared, not inferred** — filtering for occupations that merely *look*
-     fractional would drop an active orbital pinned at exactly 2.0000 or 0.0000,
-     which is the rule-D spectator case, and misalign the whole window.
+     `N(occ)=` line, which would silently disable *every* occupation-based check
+     in the ladder. The occupations are not missing, only that summary line:
+     `parsing` falls back to the `Determined orbital ranges:` block, which every
+     orbstep prints, and slices those MOs out of the LOEWDIN populations already
+     parsed. Use that **declared** range, never a filter for occupations that
+     merely *look* fractional. [evidence: EVIDENCE.md#trah-output-parsing]
    - Final state energies (one per root/mult)
    - Natural orbital occupation numbers for the active space orbitals
      (the `N(Occ)` block under the CASSCF orbital section)
@@ -468,6 +343,109 @@ Two smaller traps that look like readbacks and are not:
   `ORCA TERMINATED NORMALLY` plus converged `CAS-SCF STATES FOR BLOCK` sections —
   and, where a workaround was applied, for the line confirming it engaged.
 
+## Identifying a computed state from its own output
+
+This reads **our** output only — no reference, no key. It is needed while a
+molecule is still running, because rule E's rank census and rule D's
+mis-identification check both depend on it, and because a state you cannot name
+is one you cannot judge. Pairing a named state against a reference is a
+different job and lives in `SCORING.md`, which is read at the end of a sweep.
+
+**Never infer a state's identity from its position in the window.** Energy order
+is not identity: where a state the window should hold is missing, everything
+above it shifts by one and every subsequent reading is wrong, with nothing
+announcing it. Name states by character.
+
+Four independent identification routes, roughly strongest first:
+
+1. **Degeneracy** — strongest with no symmetry label. A state degenerate in
+   the true point group must return at the same energy in the subgroup
+   blocks the reduction names (linear-in-C2v: Pi = B1+B2, Delta = A1+A2,
+   Sigma non-degenerate). It **confirms** a state with no other label, and
+   **refuses** one that would otherwise be banked — a state that must be
+   non-degenerate cannot be a computed *pair*, however close the energy. Make
+   it the acceptance condition, written down before the job runs.
+   [evidence: EVIDENCE.md#degeneracy-identification]
+2. **Irrep from the CI configuration** — in an abelian group the irrep of a
+   configuration is the product of the irreps of the orbitals that differ
+   from the reference determinant, computable from the CI string alone with
+   symmetry off. Earns its keep where several near-degenerate states share one
+   donor with different acceptors (or vice versa), a family that energy order
+   cross-matches with every residual still small and plausible. Script it once
+   and reuse it — done by hand it is not applied consistently.
+   [evidence: EVIDENCE.md#ci-derived-irrep]
+3. **Transition-dipole polarisation** — each dipole component spans a known
+   irrep in an abelian group, so from a totally symmetric ground state
+   polarisation names the excited state's symmetry directly (ORCA prints
+   DX/DY/DZ per root even with `! UseSym` off, free). Degrades with the
+   point group: in C2v only one irrep is dark (nearly everything gets
+   labelled); in D2h five of eight irreps are dark, mutually
+   indistinguishable. Decide *before* dropping symmetry whether the target
+   states are reachable by polarisation in this group.
+4. **CI configuration borrowed from a sibling run** — weakest, since two
+   runs order active orbitals independently, so a configuration string
+   means something only inside one run (readback 4). Free test: a triplet
+   cannot lie above the singlet of the same orbital excitation — if the
+   borrowed mapping implies it does, the mapping is wrong.
+
+**The totally-symmetric block is the least reliable place to read a degenerate
+term's energy** — every other state of that overall symmetry lives there too.
+Read the degeneracy check and the reported energy from the non-totally-symmetric
+components, exclusive to the term.
+
+**Symmetry and multiplicity together are still not an identity.** A molecule
+routinely carries several states of one symmetry and multiplicity — a valence
+n→π\* and a Rydberg n→3p can both be the second A2 singlet. Add the
+donor/acceptor character the configuration itself shows before treating a
+symmetry label as a name. **Where nothing disambiguates, say so** and record the
+state unidentified: an honest blank is cheap, and a state named wrongly is
+carried into every judgement that follows.
+
+**Read the LEADING CONFIGURATIONS, not only the dominant one.** ORCA prints the
+expansion for every root — governed by `TPrint` (default 1e-3) and `PrintWF`
+(`0` for CFGs, `csf`/`det` for the full expansion, manual **3.13.3.5**) — so
+this costs nothing and every finished run already has it. Taking only the
+largest entry throws away the evidence that says whether the largest entry means
+anything.
+
+What the expansion tells you that the dominant configuration alone does not:
+
+- **How well the state is described at all.** Weight concentrated in one
+  configuration is a state the space represents cleanly; weight spread across
+  several with nothing clearly ahead is a state the space is failing to
+  represent, whatever the energy looks like.
+- **Whether the state is genuinely mixed.** Two leading configurations of
+  comparable weight and *different character* — say an n→π\* and a π→π\* — is a
+  physically mixed state, not a defect. It cannot be labelled with one arrow,
+  and forcing one is how a mixed state gets mis-assigned. Record it as the
+  mixture it is.
+- **Whether the window is the constraint.** If the leading configurations
+  promote into the topmost active orbital, or out of the bottommost, the state
+  is pressed against the edge of the window and the description is limited by
+  where the window stops, not by the chemistry.
+
+**Excitation rank, from the CI configuration.** The dominant configuration
+against the **global** ground root gives rank directly — one orbital occupation
+changed is a single, two is a double. Rule E's census depends on this. **A root
+with no dominant configuration cannot be classified by rank at all**: where
+weight is spread thin with nothing clearly ahead, the active space is poorly
+defined, and that is fixed before the state is named rather than after. Related
+symptom: two adjacent roots sharing the *same* dominant configuration at
+comparable weight are one physical state split across two roots, which no
+energy-based check sees.
+
+**Parsing the energies, whatever they are later compared against.**
+
+- **Parse NEVPT2 energies by the ROOT column, never by position** — NEVPT2
+  reorders states relative to CASSCF. Successive attempts at this were wrong in
+  different ways, each producing plausible output. **Check the ground state
+  comes out lowest** before trusting any set of them — one line, catches nearly
+  everything. [evidence: EVIDENCE.md#nevpt2-parsing]
+- **Reference every block to the ground multiplicity.** A single-multiplicity
+  run reports transitions against its own lowest root (a triplet-only block
+  reports T→T gaps); combine blocks through absolute energies,
+  `dE(m,k) = E(m,k) − E(ground_mult, 0)`.
+
 ## Escalation ladder (apply top to bottom, first match wins)
 
 **A. SLURM-level failure** (OOM, timeout, node failure)
@@ -511,29 +489,23 @@ which ORCA prints as `Orbital gradient convergence`. A run at dE ≈ 1e-11 with
 **The two convergers fail in opposite directions, so neither is a global
 default.**
 
-- **TRAH will not stop when it is already converged.** It imposes its *own*
-  gradient-norm threshold of **1.00e-05** (printed in its `TRAH setting`
-  block), 25x tighter than CASSCF's 2.50e-04. A block that plateaus between
-  the two iterates toward its 500-macro ceiling on converged orbitals and
-  never reaches NEVPT2 — burning the entire walltime and producing no
-  excitation energies from a wavefunction that was already good. Expect this on
-  a noticeable minority of blocks, not as a rarity. Manual 3.13.3.2
-  documents **no settable CASSCF-TRAH tolerance** ("no need to play with any
-  input parameters"), so do not invent a keyword for it.
-- **SuperCI_PT (the default) converges too slowly on hard cases** and
-  exhausts `casscf_maxiter`, reaching `MACRO-ITERATION 500` with dE still an
-  order of magnitude above `etol`, at which point ORCA aborts with "This
-  wavefunction IS NOT FULLY CONVERGED". This is the opposite diagnosis and
-  takes the opposite fix.
+- **TRAH will not stop when it is already converged.** Its own gradient-norm
+  threshold is **1.00e-05** (printed in its `TRAH setting` block), 25x tighter
+  than CASSCF's 2.50e-04; a block plateauing between the two iterates to its
+  macro ceiling on converged orbitals and never reaches NEVPT2. Expect this on a
+  noticeable minority of blocks, not as a rarity. Manual 3.13.3.2 documents **no
+  settable CASSCF-TRAH tolerance** ("no need to play with any input
+  parameters") — do not invent a keyword for it.
+- **SuperCI_PT (the default) converges too slowly on hard cases**, exhausting
+  `casscf_maxiter` with dE an order of magnitude above `etol` and aborting with
+  "This wavefunction IS NOT FULLY CONVERGED". Opposite diagnosis, opposite fix.
 
 → **TRAH to converge, SuperCI_PT to finish.** If the diagnosis is *not
-  converged* (large gradient), escalate to `orbstep TRAH`. If the diagnosis is
-  *converged but not stopping* (gradient below 2.5e-04 under TRAH), drop
-  `orbstep` and restart from **TRAH's own orbitals** — not the original guess —
-  under the default SuperCI_PT. Restarting this way turns a full-walltime
-  timeout into a job of tens of minutes to a couple of hours, changing nothing
-  else — an order-of-magnitude saving, and the difference between a result and
-  no result.
+  converged* (large gradient), escalate to `orbstep TRAH`. If it is *converged
+  but not stopping* (gradient below 2.5e-04 under TRAH), drop `orbstep` and
+  restart from **TRAH's own orbitals** — not the original guess — under the
+  default SuperCI_PT, which turns a full-walltime timeout into a job of tens of
+  minutes. [evidence: EVIDENCE.md#converger-failure-directions]
 
   Note also that SuperCI_PT is the *documented* choice wherever active
   occupations sit at exactly 2.0 or 0.0 (manual 3.13.3.1: it "is robust with
@@ -552,48 +524,63 @@ doesn't fit the expected d-electron count)
   `.gbw` that itself converged (even to the wrong space) — never rotate from
   a non-converged wavefunction, the indices aren't trustworthy.
 
+D holds every lever on *which orbitals fill the window* — rotation (D.1), guess
+ordering (D.2), AVAS (D.3) — plus how to read one attempt against another (D.4)
+and the checks that police the result (D.5). One lever per attempt.
+
+### D.1 Rotation
+
 **Rotation needs `MOREAD` — ORCA runs no separate SCF for a CASSCF job.** The
 output goes `INITIAL GUESS: MOREAD` straight into CASSCF with zero
 `SCF CONVERGED AFTER` lines, so `%scf rotate` acts on whatever `MOREAD`
 supplied with nothing re-converging it in between. Without `MOREAD` from a
 `.gbw` you've actually inspected, `i`/`j` refer to orbitals nobody looked at.
 
-**Manual 2.20.7** documents Rotate as "a subblock of the SCF block that
-allows you to linearly transform pairs of MOs," motivated by wanting to
-converge to a different state "using the orbitals of a previous calculation"
-— a documented use, not a workaround. Details: **MOs count from 0**;
-`{MO1,MO2}` = 90° swap; 45° = 50:50 mix; 180° = phase change;
-`Operator1`/`Operator2` select spin for UHF (0=up, 1=down), single set for
-RHF/ROHF. Rotating a *converged* set is the manual's own recommended
-two-step construction (3.13): optimize valence active orbitals by SA-CASSCF,
-then rotate core/virtual orbitals in via `! NoIter` + `%scf rotate`.
+**Manual 2.20.7** documents Rotate as "a subblock of the SCF block that allows
+you to linearly transform pairs of MOs," for converging to a different state
+"using the orbitals of a previous calculation" — a documented use, not a
+workaround. **MOs count from 0**; `{MO1,MO2}` = 90° swap; 45° = 50:50 mix;
+180° = phase change; `Operator1`/`Operator2` select spin for UHF (0=up, 1=down),
+single set for RHF/ROHF. Rotating a *converged* set is the manual's own two-step
+construction (3.13): optimize valence active orbitals by SA-CASSCF, then rotate
+core/virtual orbitals in via `! NoIter` + `%scf rotate`.
 
 **Under `! UseSym`, a rotation MUST stay within one irrep.** Orbitals are
 symmetry-adapted and stored per-irrep; a cross-irrep swap corrupts the
 assignment silently, converging normally with the total energy hartrees ABOVE
-HF — variationally impossible, and the only symptom. The per-irrep
-active-space counts can come out exactly matching the target *because*
-orbitals moved between blocks, so **a per-irrep count is not evidence a
-symmetry rotation worked; only an energy is.** It follows a rotation can never
-change the per-irrep distribution (fixed by which irreps the frontier
-occupies); if the wanted space needs a different distribution, rotation is the
-wrong tool. [evidence: EVIDENCE.md#rotation-mechanics]
+HF — variationally impossible, and the only symptom. The per-irrep active-space
+counts can come out exactly matching the target *because* orbitals moved between
+blocks, so **a per-irrep count is not evidence a symmetry rotation worked; only
+an energy is.** It follows that rotation can never change the per-irrep
+distribution (fixed by which irreps the frontier occupies); if the wanted space
+needs a different distribution, rotation is the wrong tool — go to D.2.
+[evidence: EVIDENCE.md#rotation-mechanics]
 
-**Before reaching for index permutation, ask why the wanted space isn't at
-the frontier.** Usually the guess is HF orbitals, whose virtuals are
-energy-ordered, so a high-lying correlating orbital (e.g. the last member of
-a conjugated π\* set) sits above uninvolved orbitals. Manual 3.13 poses
-exactly this on benzene and answers it with natural orbitals from a
-correlated calculation, not rotation — try that first.
+**Which converged `.gbw` to rotate from: best, not just latest.** A molecule can
+converge to genuinely different electronic states across attempts (state-average
+or intruder-state lock-on, not numerical failure), so chaining off whatever
+finished most recently propagates whatever state it landed in. `state.json`
+tracks `best_converged_gbw`/`best_converged_energy` (lowest ground energy among
+converged attempts **at the current active-space size**) separately from
+`last_converged_gbw` — prefer best when both exist. Scoped to fixed size and
+reset on resize, since a larger space is essentially always lower.
 
-**Natural orbitals: let the correlated density order the space** (manual
-3.13). MP2 natural orbitals are occupation-ordered, so orbitals that
-actually correlate land at the HOMO-LUMO gap and the wanted space becomes
-contiguous — no permutation needed, and the space is read off the printed
-occupations (clearly off 2.0/0.0 at the gap) rather than guessed. Occupation
-ordering also tends to keep a symmetry-degenerate pair adjacent at the
-frontier, where energy ordering can split one component in from its partner
-with nothing announcing it.
+### D.2 The guess ordering
+
+**Before reaching for index permutation, ask why the wanted space isn't at the
+frontier.** Usually the guess is HF orbitals, whose virtuals are energy-ordered,
+so a high-lying correlating orbital (e.g. the last member of a conjugated π\*
+set) sits above uninvolved orbitals. Manual 3.13 poses exactly this question
+and answers it with natural orbitals from a correlated calculation, not
+rotation — try that first.
+
+**Natural orbitals: let the correlated density order the space** (manual 3.13).
+MP2 natural orbitals are occupation-ordered, so orbitals that actually correlate
+land at the HOMO-LUMO gap and the wanted space becomes contiguous — no
+permutation needed, and the space is read off the printed occupations (clearly
+off 2.0/0.0 at the gap) rather than guessed. Occupation ordering also tends to
+keep a symmetry-degenerate pair adjacent, where energy ordering can split one
+component in from its partner with nothing announcing it.
 
 ```
 ! RHF <basis> <basis>/C RI-MP2 [UseSym]
@@ -603,24 +590,70 @@ with nothing announcing it.
 end
 ```
 then `! moread` with `%moinp "<basename>.mp2nat"` into CASSCF. Manual's index
-rule: the first active orbital sits at `(nel_total - nel_active)/2` — check
-the window landed where intended.
+rule: the first active orbital sits at `(nel_total - nel_active)/2` — check the
+window landed where intended.
 
-Two reasons to prefer this first: it needs no claim about *which*
-atoms/orbital types build the space (works where AVAS has nothing to name —
-sigma spaces, mixed spaces), and unlike AVAS it **combines with symmetry**,
-which is what makes a per-irrep active space reachable at all — resolving
-what otherwise looks like an unavoidable trade-off between "the space needs
-an orbital from a different irrep" and "the state-average needs symmetry."
-When two requirements look mutually exclusive because every tool on hand
-violates one, check whether that's a property of the goal or just of the
-tool reached for first.
+Two reasons to prefer this over AVAS: it needs no claim about *which*
+atoms/orbital types build the space (so it works where AVAS has nothing to name
+— sigma spaces, mixed spaces), and it **combines with symmetry**, which is what
+makes a per-irrep active space reachable at all.
 
-**AVAS: construct the space from atomic orbitals instead of permuting
-indices** (manual 3.13.7). When the *nature* of the wanted space is known
-("p orbitals perpendicular to a conjugated plane", "five metal d"), `%scf
-avas` takes target AOs and builds active orbitals by SVD for maximum
-overlap:
+**The guess is a lever, and a PER-CALCULATION fact** — no separate SCF
+intervenes (see `MOREAD` above), so a bad guess never self-repairs. Switching
+**energy-ordered** (HF `.gbw`) ↔ **occupation-ordered** (MP2 natural orbitals)
+has repaired wrong per-irrep distributions, grounds above HF, CI weight 1.00
+non-correlating spaces, and states that couldn't form. **But measure the base
+rate before defaulting to it**: across a batch of same-type deviations the swap
+moved the per-irrep distribution only rarely, so confirm the readback moved
+before crediting the guess.
+[evidence: EVIDENCE.md#guess-swap-base-rate]
+
+Three rules bound every ordering, this one and the two below:
+
+- **Not a molecule-level preference** — two calculations differing only in which
+  states they average can want *opposite* guesses, so re-derive per calculation
+  from its own readback.
+- **Acceptance is the realised space, never the energy** — no ordering
+  guarantees both a sound energy and the wanted space, and judging on energy
+  alone has recorded a cure that destroyed the space.
+- **Under `! UseSym` the guess is the ONLY lever on per-irrep distribution** —
+  within-irrep rotation can't change counts, cross-irrep corrupts. If the swap
+  doesn't move the distribution, the space must be built by naming orbitals.
+
+**A THIRD ORDERING EXISTS, and it is not a third swap: high-spin UHF natural
+orbitals.** Both orderings above are built from a **ground-spin-state**
+calculation, so "both orderings are spent" means both *ground-state* orderings;
+a set from a different spin state is a different object. The motivation is this
+project's recurring failure — orbitals a low-spin excited state needs are
+unoccupied in the ground state, so nothing optimises them — and a high-spin UHF
+promotes electrons into exactly those orbitals (Rydberg acceptors included), so
+its natural orbitals carry them. [evidence: EVIDENCE.md#high-spin-uno-ordering]
+
+`! UNO` (or `%scf UHFNO true end`) writes `<basename>.uno`, which manual
+**3.1.2** says "is a normal gbw file that contains the geometry, basis set and
+the UNO orbitals" — so `%moinp` reads it exactly like a `.mp2nat`. Adding
+`! UCO` on the same `!` line prints the UCO overlap table, where a value below
+~0.85 marks a spin-coupled pair (manual 3.1.3) — an independent read on
+open-shell character from the same job. Record the guess job's own multiplicity:
+promoting *A* electrons gives M = 2A+1, and the default A = 2 makes it a
+**quintet** from a closed-shell ground state, which looks wrong at a glance and
+is not.
+
+**When both ground-state orderings are spent and the space is still wrong, stop
+swapping** — two failures is evidence the guess isn't the variable; move to the
+high-spin ordering, AVAS, or natural orbitals. Where neither ordering alone
+gives both the right space and a sound energy, **combine rather than swap a
+third time**: apply a D.1 rotation on top of whichever guess converged to the
+sound energy. The space and the energy were never in conflict, only misassigned
+to different starting points.
+
+### D.3 AVAS — build the space from atomic orbitals
+
+**AVAS constructs the space from target AOs instead of permuting indices**
+(manual 3.13.7). Where the *nature* of the wanted space is known ("p orbitals
+perpendicular to a conjugated plane", "five metal d"), `%scf avas` builds the
+active orbitals by SVD for maximum overlap with those AOs. Nothing is swapped,
+so no irrep-boundary hazard:
 ```
 %scf
  avas
@@ -633,14 +666,13 @@ overlap:
  end
 end
 ```
-Nothing is swapped, so no irrep-boundary hazard.
 
-**For a π space use `type pz`, never hand-written `m_l`** — `m_l` is defined
-in the frame, not the molecule, so it's only correct if the perpendicular
-direction happens to lie along the named axis. `type pz` takes all three p
-AOs per centre and weights them by the molecule's own principal axis of
-inertia (manual 3.13.7), deriving the π direction from geometry — no
-bookkeeping, and it works for non-planar/curved π systems:
+**For a π space use `type pz`, never hand-written `m_l`** — `m_l` is defined in
+the frame, not the molecule, so it is right only if the perpendicular direction
+happens to lie along the named axis. `type pz` takes all three p AOs per centre
+and weights them by the molecule's own principal axis of inertia (manual
+3.13.7), deriving the π direction from geometry — no bookkeeping, and it works
+for non-planar/curved π systems:
 ```
 %scf
  avas
@@ -653,45 +685,114 @@ bookkeeping, and it works for non-planar/curved π systems:
 end
 ```
 
-**`tol`** (default 0.4; method authors recommend 0.05–0.1) sets the overlap
-threshold and is part of the space definition — quote it when reporting a
-derived space. Rarely the actual lever: for a well-defined space the SVD
-eigenvalues separate by two orders of magnitude, so any threshold in between
-gives the same answer. **A space too small is almost always too few targets,
-not too high a `tol`** — check the printed eigenvalues before touching the
-threshold. [evidence: EVIDENCE.md#avas-construction]
+**Three things travel with AVAS.**
 
-**Size before submitting:** `|A|` target AOs bound the space at `2|A|` (at
-most `|A|` occupied + `|A|` virtual carry weight) — a hard ceiling, not a
-convenience. A ring contributes at most one minimal-basis p-AO per centre,
-so naming every conjugated atom still caps the derivable π space at one pair
-per atom; where the chemistry wants more π orbitals than the ring has atoms,
-AVAS **shrinks** to fit rather than erroring — a distinct failure from
-"can't reach diffuse orbitals," this is a hard cap on orbital *count* for
-any character, valence included. Where a space genuinely needs more than
-the minimal basis provides, `orca_loc` localization reaches past the `2|A|`
-ceiling (composition read by hand instead of size read off automatically):
-HF guess → identify the target block's orbitals by composition (not an
-assumed axis/irrep shortcut — a core orbital can share an irrep block with
-the valence orbitals targeted) → bring them adjacent with `! moread noiter`
-+ `%scf rotate` → `orca_loc` on the occupied and virtual portions separately
-→ feed the localized `.gbw` into CASSCF.
+1. **It overwrites `nel`/`norb`.** They become *outputs*: a cited `(n,o)` is a
+   **check** on the derived space, never an input that survives as requested.
+   Read the derived `CAS(n,o)` back — independent agreement on "which atoms,
+   which orbital type" is real corroboration, disagreement localises the problem
+   to one molecule. Naming atoms and orbital type is also the standard repair
+   for "right space, hartrees above HF": where a small window realises the exact
+   per-irrep counts and still sits Eh above HF, the fault is in **inactive**
+   occupations, unreachable by any active-space keyword — and it has repaired
+   that every time tried.
+2. **The selection threshold is part of the space definition.** `tol` (default
+   0.4, i.e. SV > 0.4; method authors recommend 0.05–0.1) — a different
+   threshold is a different space, so quote it when reporting a derived one. It
+   is rarely the actual lever: for a well-defined space the SVD eigenvalues
+   separate by two orders of magnitude, so any threshold in between gives the
+   same answer. **A space too small is almost always too few targets, not too
+   high a `tol`** — check the printed eigenvalues before touching it.
+3. **AVAS cannot combine with symmetry.** ORCA refuses outright ("Sorry!"), and
+   chaining doesn't rescue it: AVAS orbitals fed into a later `UseSym` run are
+   discarded and re-derived from the frontier (`GuessMode=FMatrix` diagonalises
+   in the symmetry-adapted basis), and `GuessMode=CMatrix` was tested as the one
+   config that could have rescued it — **the route is closed**. The real
+   requirement is that orbitals fed in must themselves have been generated under
+   symmetry: natural orbitals qualify, AVAS doesn't, which is why D.2's
+   two-stage route is how a per-irrep space actually gets built. Giving up
+   symmetry also makes state selection identification by character (see
+   "Identifying a computed state from its own output").
 
-**AVAS drift: the space is built correctly and then lost during
-optimisation** — the dominant AVAS failure in practice, invisible to every
-energy-based check (drifted wavefunctions are healthy: below HF, plausible
-CI weight). The optimiser rotates one active orbital out and pulls a
-different one in; what changes is *which state you compute*.
+[evidence: EVIDENCE.md#avas-construction, EVIDENCE.md#avas-symmetry-chain]
+
+**Size before submitting:** `|A|` target AOs bound the space at `2|A|` (at most
+`|A|` occupied + `|A|` virtual carry weight) — a hard ceiling. A ring
+contributes at most one minimal-basis p-AO per centre, so naming every
+conjugated atom still caps the derivable π space at one pair per atom, and where
+the chemistry wants more π orbitals than the ring has atoms AVAS **shrinks** to
+fit rather than erroring. That caps orbital *count* for any character, valence
+included — distinct from "can't reach diffuse orbitals". Where a space genuinely
+needs more than the minimal basis provides, `orca_loc` localization reaches past
+the `2|A|` ceiling, at the cost of reading composition by hand instead of size
+automatically: HF guess → identify the target block's orbitals by composition
+(not an assumed axis/irrep shortcut — a core orbital can share an irrep block
+with the valence orbitals targeted) → bring them adjacent with
+`! moread noiter` + `%scf rotate` → `orca_loc` on the occupied and virtual
+portions separately → feed the localized `.gbw` into CASSCF.
+
+**Name only the centres that carry the space; don't add lone pairs by brute
+force.** `center` is explicit — a conjugated π space is exactly the conjugated
+atoms. Targeting *both* in-plane p orbitals on a heteroatom to reach its lone
+pair adds a surplus pair every time (only one is the lone pair, the other is the
+sigma framework), and a few nitrogens can push the space through the
+CI-dimension cap. The manual's own π example includes N/O as π centres and never
+targets their lone pairs.
+
+**Whether a lone pair belongs is chemistry, not a default.** A five-membered
+aromatic's heteroatom in-plane lone pair sits in the sigma framework, outside
+the chromophore — π alone is correct. An azine's ring-N lone pairs carry n→π\*
+states and must be included, or the state can't be described at all (energies
+come out systematically high). Decide from the states being computed.
+
+**When it belongs, target ONE in-plane p per heteroatom, direction set by
+coordination:**
+- **≥2 bonded neighbours** (ring N): n orbital along the in-plane bisector,
+  pointing away from the neighbours.
+- **Exactly 1 bonded neighbour** (carbonyl O, thione S): n orbital
+  **perpendicular to the bond**, in-plane. The along-axis orbital is the sigma
+  lone pair and doesn't participate in n→π\*; a bisector degenerates to the bond
+  axis here and picks the wrong one.
+
+Check every heteroatom's coordination before naming a direction — expect a few
+eV of error on this choice, not hundredths, since the wrong orbital substitutes
+one the target states don't use. Three mechanical constraints follow:
+
+- **Build the frame to suit the `m_l`** (a lone pair needs `m_l`; `type pz`
+  can't express it). Rotate so the plane normal is z (π → `m_l 0`) and the
+  lone-pair axis is x (n → `m_l +1`), then target `m_l 0` on every π centre and
+  `m_l +1` on heteroatoms only. One lone pair per heteroatom added to a π system
+  of `p` orbitals/`2q` electrons gives exactly `(2q+2h, p+h)` for `h`
+  heteroatoms — predictable before submitting, checkable against the derived
+  space after.
+- **A lone pair can't have its own AVAS `system`.** Doubly-occupied and
+  non-bonding, it offers the SVD only occupied orbitals, no virtuals — ORCA
+  refuses (`NO VIRTUAL ORBITAL selected by AVAS!`) and the run dies. Put lone
+  pairs in the SAME system as the π orbitals, whose virtuals balance the space;
+  a π set of 3+3 plus two occupied n orbitals is valid, the two n orbitals alone
+  are not. Per-system `norb`/`nel` doesn't rescue it.
+- **The method only reaches collinear lone pairs** — one `m_l` is one axis, so
+  it works when every targeted lone pair shares a direction (single heteroatom
+  always; two on opposite ring sides often) and fails for 3-/4-N rings and
+  1,2-/1,3-substituted ones, whose lone pairs point along different in-plane
+  directions no single `m_l` captures. Check directions before assuming; where
+  they disagree, define the space some other way.
+
+**AVAS drift: the space is built correctly and then lost during optimisation** —
+the dominant AVAS failure in practice, invisible to every energy-based check
+(drifted wavefunctions are healthy: below HF, plausible CI weight). The
+optimiser rotates one active orbital out and pulls a different one in; what
+changes is *which state you compute*.
 → Read `LOEWDIN REDUCED ACTIVE MOs` on every AVAS run; check each active
   orbital still carries the built character. A displaced orbital shows up in
   the **inactive** block (distinguishes exchange from mere contamination).
+→ Run the space-survival SVD on **every** AVAS-seeded convergence
+  unconditionally, before trusting energy or CI weight — checking only when
+  something already looks wrong misses drift by construction.
 → Cure: `orbstep SuperCI` + `switchstep DIIS` + `ShiftUp 2.0` + `ShiftDn 2.0`
   (manual 3.13's own level-shift pairing). The cured ground also comes out
   substantially deeper — not an accuracy trade. The shift alone is
   insufficient; the converger change does the real work.
-→ Run the space-survival SVD on **every** AVAS-seeded convergence
-  unconditionally, before trusting energy or CI weight — checking only when
-  something already looks wrong misses drift by construction.
 → Judge the cure per molecule (active orbitals still carry declared
   character, ground stays below HF, target state still identifiable), never
   sweep it — a cured space can still put the wanted state outside the
@@ -700,296 +801,167 @@ different one in; what changes is *which state you compute*.
   correlate, refuted repeatedly as the fix. Use the remedy, not the
   explanation. [evidence: EVIDENCE.md#avas-drift]
 
-**Run both multiplicities in ONE job when a triplet is the target.** A
-triplet-only block reports gaps from its own lowest triplet, not from the
-singlet ground, and its lowest root sits above closed-shell HF by
-construction — the HF gate becomes inapplicable, not failed. Joining blocks
-restores both gates and puts singlet+triplet in **one orbital set**, the
-precondition for comparing their configurations at all: matching a triplet
-against a *sibling run's* CI string has picked a different root than
-matching within its own job (NOON ordering exchanged two orbitals) — a
-textbook readback-4 case.
-
 **Two keyword traps.** `ShiftUp`/`ShiftDn` are discouraged under the default
-SuperCI_PT (manual 3.13: "not needed and highly discouraged") — setting a
-shift without changing the converger tests nothing. And
-`Note: SuperCI(PT) will ignore FreezeIE, FreezeAct and FreezeGrad` — the
-whole `Freeze*` family is inert under the default converger.
+SuperCI_PT (manual 3.13: "not needed and highly discouraged") — setting a shift
+without changing the converger tests nothing, which is why the drift cure
+changes both. And `Note: SuperCI(PT) will ignore FreezeIE, FreezeAct and
+FreezeGrad` — the whole `Freeze*` family is inert under the default converger.
 
 **`ActConstraints`** (manual 3.13) answers "did the space drift?" yes/no and
 returns no repaired number — its abort *is* the yes. Set to `1` it maximises
-overlap with the starting active orbitals and aborts (rather than quietly
-drifting) if composition changes anyway; default is `2` (natural orbitals)
-under SuperCI. It does **not** validate a starting rotation, only what
-happens after — no protection against the irrep error above. Set on a drifted
-space it aborts rather than returning a number, which is documented behaviour,
-not malfunction. Treat it as a diagnostic only; the guess and orbital-naming
-(below) are what return usable numbers.
-[evidence: EVIDENCE.md#actconstraints]
+overlap with the starting active orbitals and aborts rather than drifting
+quietly; default is `2` (natural orbitals) under SuperCI. It validates only what
+happens *after* the guess, so it is no protection against the D.1 irrep error.
+Treat it as a diagnostic only. [evidence: EVIDENCE.md#actconstraints]
 
-**Name only the centres that carry the space; don't add lone pairs by
-brute force.** `center` is explicit — a conjugated π space is exactly the
-conjugated atoms. Avoid targeting *both* in-plane p orbitals on a heteroatom
-to reach its lone pair: only one is the lone pair, the other is the sigma
-framework, so every heteroatom adds a surplus pair — a few nitrogens can
-push the space through the CI-dimension cap. The manual's own π example
-includes N/O as π centres and never targets their lone pairs.
+### D.4 Reading one attempt against another
 
-**Whether a lone pair belongs is chemistry, not a default.** A
-five-membered aromatic's heteroatom in-plane lone pair sits in the sigma
-framework, outside the chromophore — π alone is correct. An azine's ring-N
-lone pairs carry n→π\* states and must be included, or the state can't be
-described at all (energies come out systematically high). Decide from the
-states being computed.
+**Compare like with like: CASSCF against CASSCF, never against NEVPT2.** Reading
+a CASSCF energy from one attempt against a NEVPT2 energy from another
+manufactures an apparent state-switch out of the dynamic-correlation correction
+(~1 Ha for an ordinary organic) — far larger than any real state-switch (tens of
+mEh at the same active space) and easily mistaken for it. `parse_orca_output`
+keeps `state_energies` and `nevpt2_state_energies` separate for this reason.
 
-**When it belongs, target ONE in-plane p per heteroatom, direction set by
-coordination:**
-- **≥2 bonded neighbours** (ring N): n orbital along the in-plane bisector,
-  pointing away from the neighbours.
-- **Exactly 1 bonded neighbour** (carbonyl O, thione S): n orbital
-  **perpendicular to the bond**, in-plane. The along-axis orbital is the
-  sigma lone pair and doesn't participate in n→π\*; a bisector degenerates
-  to the bond axis here and picks the wrong one.
-Expect a few eV of error on this choice, not hundredths — the wrong orbital
-substitutes one the target states don't use. Check every heteroatom's
-coordination before naming a direction.
+**Diagnose a state-switch by internal contradiction, not a remembered number:** a
+smaller active space converging *below* a larger one that contains it is
+variationally impossible — one of the two found a worse minimum. Needs no
+history, just the two runs in hand.
 
-**A negative error means something other than the space is wrong.**
-Under-correlating raises excitation energies, so an undersized space shows
-values too high. A value *below* reference, or one that worsens as the
-space improves, is not a sizing problem — check state pairing first (a
-negative whole-eV error is far more often a mis-paired state, cheaper to
-test via the dominant CI configuration of both). Diagnose separately;
-folding it into a class average cancels it against positive errors and
-hides both.
+**A reseed's recovered energy is itself a measurement.** Reseeding two same-size
+attempts from each other's converged orbitals and checking how much of their
+energy gap transfers distinguishes "same solution, different quality" (gap
+closes — genuine repair) from "different minima, each locked in" (little closes
+— the better energy isn't reachable from the worse attempt at all). Judge by
+*fraction of gap recovered*, not whether the reseed completed.
 
-Since `m_l` names a frame axis, build the frame to suit: rotate so the plane
-normal is z (π → `m_l 0`) and the lone-pair axis is x (n → `m_l +1`), then
-target `m_l 0` on every π centre and `m_l +1` on heteroatoms only. One lone
-pair per heteroatom added to a π system of `p` orbitals/`2q` electrons gives
-exactly `(2q+2h, p+h)` for `h` heteroatoms — predictable before submitting,
-checkable against the derived space after.
+**Fix for a heterogeneous cited space that state-switches** (e.g. "valence π +
+lone pair + two σ + four sp Rydberg"): two-stage buildup, not a fresh guess —
+converge the π core, then grow to the cited size via `MOREAD`. A fresh guess at
+full size has no way to place diffuse Rydberg orbitals sensibly and the
+optimizer settles worse. This deliberately inverts rule E's fresh-guess default,
+and only there.
 
-**A lone pair can't have its own AVAS `system`.** Doubly-occupied and
-non-bonding, it offers the SVD only occupied orbitals, no virtuals — ORCA
-refuses (`NO VIRTUAL ORBITAL selected by AVAS!`) and the run dies. Put lone
-pairs in the SAME system as the π orbitals, whose virtuals balance the
-space; a π set of 3+3 plus two occupied n orbitals is valid, the two n
-orbitals alone are not. Per-system `norb`/`nel` doesn't rescue it.
+**A negative error is not a sizing problem.** Under-correlating raises
+excitation energies, so an undersized space shows values too *high*. A value
+below reference, or one that worsens as the space improves, points elsewhere —
+check the state's identity first — the dominant CI configuration, per
+"Identifying a computed state from its own output" — and its pairing at scoring
+time. Diagnose it separately: folded
+into a class average it cancels against positive errors and hides both.
 
-**The method only reaches collinear lone pairs** — one `m_l` is one axis,
-so it works when every targeted lone pair shares a direction (single
-heteroatom always; two on opposite ring sides often) and fails for 3-/4-N
-rings and 1,2-/1,3-substituted ones, whose lone pairs point along different
-in-plane directions no single `m_l` captures. Check directions before
-assuming; where they disagree, leave those molecules to a space defined
-some other way.
+**A residual of several eV is almost never an accuracy problem, and the two
+levels of theory tell you which it is.** Where the residual is large at *both*
+CASSCF and NEVPT2, with the same sign and similar size, the wavefunction is
+describing a **different state** — a pairing or coverage failure, and no
+correlation treatment or space change will close it. Where CASSCF is close and
+only NEVPT2 is far out, that is a PT2 breakdown on a sound reference, which is
+rule H's gate and rule E's fix. Measured on the character-matched results, the
+multi-eV residuals are overwhelmingly the first kind, negative, and on ordinary
+valence single excitations — so reading them as "the space needs work" sends
+active-space effort at a mis-identification. Make this check before any
+resizing decision driven by a large residual.
+[evidence: EVIDENCE.md#coarse-key-pairing]
 
-**Read back the space AVAS chose** — because it overwrites `nel`/`norb`,
-the derived `CAS(n,o)` is a *result*, and the cheapest available check on a
-cited space: independent agreement on "which atoms, which orbital type" is
-real corroboration; disagreement localises the problem to one molecule. It's
-also the standard repair for "right space, hartrees above HF" corruption:
-where a small window realises the exact per-irrep counts and still sits Eh
-above HF, the fault is in **inactive** occupations, unreachable by any
-active-space keyword. Naming atoms and orbital type instead of taking a window
-has repaired this every time tried, deriving the intended `(n,o)` unaided — at
-the cost of giving up symmetry, so state selection has to become
-identification instead. [evidence: EVIDENCE.md#avas-construction]
+### D.5 Composition check — on every clean convergence
 
-Three things travel with AVAS: (1) **it overwrites `nel`/`norb`** — they
-become outputs, useful as a check but never assumed to survive as
-requested; (2) the selection threshold (SV > 0.4 default) decides what's
-taken — a different threshold is a different space; (3) **AVAS cannot
-combine with symmetry** — ORCA refuses outright ("Sorry!"), and chaining
-doesn't rescue it: AVAS orbitals fed into a later `UseSym` run are discarded
-and re-derived from the frontier (`GuessMode=FMatrix` diagonalises in the
-symmetry-adapted basis). `GuessMode=CMatrix` was tested as the one config
-that could have rescued this — **the route is closed**.
-[evidence: EVIDENCE.md#avas-symmetry-chain] So the real requirement is
-"orbitals fed in must themselves have been generated under symmetry" —
-natural orbitals qualify, AVAS doesn't, which is why the two-stage
-natural-orbital route is how a per-irrep space actually gets built.
+Runs whether or not something looks wrong. Every occupation-based test elsewhere
+only looks at orbitals already suspicious by NOON, missing an orbital at
+ordinary mid-window occupation that is nonetheless built from an atom with no
+business in the space. The tell: unremarkable occupation, most Löwdin weight on
+hydrogens, inside a space whose rationale is heavy-atom σ/π/n. Only composition
+catches it.
 
-**The initial guess is itself a lever, and a PER-CALCULATION fact** (no
-separate SCF intervenes — see `MOREAD` above — so a bad guess never
-self-repairs). Switching **energy-ordered** (HF `.gbw`) ↔
-**occupation-ordered** (MP2 natural orbitals) has repaired wrong per-irrep
-distributions, grounds above HF, CI weight 1.00 non-correlating spaces, and
-states that couldn't form.
-
-**But measure the base rate before defaulting to this.** Across a batch of
-same-type deviations the swap moved the per-irrep distribution in roughly
-**1 case in 9**; most showed no movement (guess wasn't the variable) and
-some aborted outright. One spectacular repair doesn't make it the general
-answer — confirm the readback moved before crediting the guess.
-[evidence: EVIDENCE.md#guess-swap-base-rate]
-
-Three bounding rules: **not a molecule-level preference** — two
-calculations differing only in which states they average can want
-*opposite* guesses, so re-derive per calculation from its own readback.
-**Acceptance is the realised space, not the energy** — neither ordering
-guarantees both a sound energy and the wanted space; judging on energy
-alone has recorded a cure that destroyed the space. **Under `! UseSym` it is
-the ONLY lever on per-irrep distribution** — within-irrep rotation can't
-change counts, cross-irrep corrupts; if the swap doesn't move the
-distribution, the space must be built by naming orbitals instead.
-
-When both orderings are spent and the space is still wrong, **stop
-swapping** — two failures is evidence the guess isn't the variable; move to
-AVAS or natural orbitals. Where neither ordering alone gives both the right
-space and a sound energy, **combine rather than swap a third time**: apply
-a rotation on top of whichever guess converged to the sound energy
-(ordinary rule-D rotation, just aimed at a guess already known sound) — the
-space and the energy were never in conflict, only misassigned to different
-starting points.
-
-**Which converged `.gbw` to rotate from: best, not just latest.** A
-molecule can converge to genuinely different electronic states across
-attempts (state-average or intruder-state lock-on, not numerical failure);
-chaining off whatever finished most recently propagates whatever state it
-landed in. `state.json` tracks `best_converged_gbw`/`best_converged_energy`
-(lowest ground energy among converged attempts **at the current
-active-space size**) separately from `last_converged_gbw` — prefer best
-when both exist. Scoped to fixed size and reset on resize, because a larger
-space is essentially always lower variationally.
-
-**A reseed's recovered energy is itself a measurement.** Reseeding two
-same-size attempts from each other's converged orbitals and checking how
-much of their energy gap transfers distinguishes "same solution, different
-quality" (gap closes — genuine repair) from "different minima, each locked
-in" (little closes — the better energy isn't reachable from the worse
-attempt at all). Judge by *fraction of gap recovered*, not whether the
-reseed completed.
-
-**Compare like with like: CASSCF against CASSCF, never against NEVPT2.**
-Reading a CASSCF energy from one attempt against a NEVPT2 energy from
-another manufactures an apparent state-switch out of the dynamic-correlation
-correction (~1 Ha for an ordinary organic) — far larger than any real
-state-switch (tens of mEh at the same active space) and easily mistaken for
-it. `parse_orca_output` keeps `state_energies` and `nevpt2_state_energies`
-separate for exactly this reason.
-
-**Diagnose a state-switch by internal contradiction, not a remembered
-number:** a smaller active space converging *below* a larger one that
-contains it is variationally impossible — one of the two found a worse
-minimum. Needs no history, just the two runs in hand.
-
-Fix for a heterogeneous cited space (e.g. "valence π + lone pair + two σ +
-four sp Rydberg") that state-switches: two-stage buildup, not a fresh guess
-— converge the π core, then grow to the cited size via `MOREAD`. A fresh
-guess at full size has no way to place diffuse Rydberg orbitals sensibly
-and the optimizer settles worse. This deliberately inverts rule E's
-fresh-guess default, and only there.
-
-**Systematic composition check — runs on every clean convergence, not just
-when something looks wrong.** Every occupation-based test elsewhere only
-looks at orbitals already suspicious by NOON, missing an orbital at ordinary
-mid-window occupation (genuine multireference weight) that is nonetheless
-built from an atom that has no business in the space — a spurious orbital
-pulled in by the guess or a `MOREAD`. The tell: unremarkable occupation,
-most Löwdin weight on hydrogens, inside a space whose rationale is
-heavy-atom σ/π/n. Only reading composition catches it.
+**All three checks skip any orbital in `state.diffuse_active_orbitals`** — rule
+G places diffuse orbitals deliberately, and every check here would evict them
+correctly for a valence space and wrongly for one that declared it wants them.
+Exemption is by explicit MO index only; unset/empty changes nothing.
 
 → **Element check**: for every active orbital, sum total Löwdin weight on
 `state.expected_active_elements`. Below `MIN_EXPECTED_ELEMENT_WEIGHT_PCT`
-(**50%**, `find_weight_mismatch`) it's built more from undeclared than
-declared atoms — rotate it out for a same-side candidate (occupied-like for
-over-occupied mismatch, virtual-like for under-occupied) carrying an
-expected element from just outside the window, same rotation mechanics,
-restarting from the last converged `.gbw`. One swap per attempt, checked
-*after* E's boundary/root-count sub-checks (size before identity).
-**Element, not shell; summed, not dominant-row** — a real H-contaminated
-carbonyl orbital has `H s` as its largest single row but sums to only ~32%
-declared (flagged); a delocalized aromatic π orbital has its "dominant
-atom" decided by noise but sums to overwhelmingly declared character
-(clean). 50% is deliberately permissive — majority declared character
-passes. Never inferred by majority vote over the space's own orbitals (a
-small deliberate space can legitimately have its true chromophore atom as a
-minority by count) — `expected_active_elements` records what was
-*claimed*, checking result against stated intent. **Skip any orbital in
-`state.diffuse_active_orbitals`** — rule G puts diffuse orbitals in
-deliberately and every check here would evict them correctly for a valence
-space, wrongly for one that declared it wants them; exemption is by
-explicit MO index only, unset/empty changes nothing. Set
-`expected_active_elements` in every new sidecar (costs nothing extra); left
+(**50%**, `find_weight_mismatch`) it's built more from undeclared than declared
+atoms — rotate it out for a same-side candidate (occupied-like for
+over-occupied mismatch, virtual-like for under-occupied) carrying an expected
+element from just outside the window, same rotation mechanics, restarting from
+the last converged `.gbw`. One swap per attempt, checked *after* E's
+boundary/root-count sub-checks (size before identity). **Element, not shell;
+summed, not dominant-row**, and 50% is deliberately permissive — majority
+declared character passes. Never inferred by majority vote over the space's own
+orbitals; `expected_active_elements` records what was *claimed*, checking result
+against stated intent. Set it in every new sidecar (costs nothing extra); left
 empty the check is silently skipped, not guessed at.
+[evidence: EVIDENCE.md#composition-check-calibration]
 
 → **Shell check** (derived, not declared — element weight can't see wrong
-angular character on the right element, e.g. a σ-type C 2s in a pure-π
-carbon space): the **space** must be ≥`SPACE_SHELL_DOMINANCE_PCT` (**70%**)
-one shell letter by total weight before any orbital is judged (a mixed
-σ/π/n carbonyl space never qualifies, check stays silent); an orbital below
-`MIN_ORBITAL_SHELL_WEIGHT_PCT` (**30%**) of that character is flagged. 30%,
-not 50%, because sp hybridization splits ~50/50 s:p — a 50% floor would put
-every sp σ orbital exactly on the threshold; 30% sits ~20 points clear of
-both the sp hybrid (~50% p) and the s-dominated contaminant (~12% p) the
-check targets. [evidence: EVIDENCE.md#shell-floor] **Prefer the irrep when
-symmetry is available** — Cs/C2v/D2h state σ-vs-π directly via the `Irrep`
-column, no threshold or hybridisation ambiguity; use the weight floor only
-for C1 or deliberately mixed-irrep spaces. Known limitation: a genuine
-s-type lone pair in a p-dominant space is flagged too and is legitimate —
-treat a shell flag on a lone-pair-like orbital as a hypothesis to check,
-revert if the rotation makes things worse; symmetry removes this failure
-mode outright.
+angular character on the right element, e.g. a σ-type C 2s in a pure-π carbon
+space): the **space** must be ≥`SPACE_SHELL_DOMINANCE_PCT` (**70%**) one shell
+letter by total weight before any orbital is judged (a mixed σ/π/n carbonyl
+space never qualifies, check stays silent); an orbital below
+`MIN_ORBITAL_SHELL_WEIGHT_PCT` (**30%**) of that character is flagged — 30%, not
+50%, because sp hybridization splits ~50/50 s:p.
+[evidence: EVIDENCE.md#shell-floor] **Prefer the irrep when symmetry is
+available** — Cs/C2v/D2h state σ-vs-π directly via the `Irrep` column, no
+threshold or hybridisation ambiguity; use the weight floor only for C1 or
+deliberately mixed-irrep spaces. Known limitation: a genuine s-type lone pair in
+a p-dominant space is flagged too and is legitimate — treat a shell flag on a
+lone-pair-like orbital as a hypothesis to check, revert if the rotation makes
+things worse; symmetry removes this failure mode outright.
 
-→ **Atom check** (geometry-derived, leave-one-out — atoms can't be settled
-by majority vote since a spectator-contaminated space includes the
-spectator in its own majority): coordinates parsed from the `.out` (matches
-ORCA's Löwdin numbering). For each active orbital, recompute the **active
-core** from the *other* orbitals only — atoms carrying ≥
-`ACTIVE_CORE_WEIGHT_PCT` (**20%**) of the *largest single contributor*
-(scale-free, not share-of-total, since an even split means something
-different for a diatomic vs naphthalene). Allowed = core + everything
-covalently bonded to it, per-element-pair from Cordero covalent radii ×
-`COVALENT_BOND_TOLERANCE` (**1.2**) — a single global cutoff fails ordinary
-heavier-element bonds (Cu–Cl, Zn–S, Al–C all sit near/above 1.9 Å,
-collapsing a diatomic's core to one atom). An orbital drawing under half
-its weight from that neighbourhood is a spectator; replace with the nearest
-genuine participant. **Leave-one-out is what makes this work** — pooled
-over the whole space, a real spectator clears the core threshold on its own
-weight and renders everything trivially allowed; excluding the orbital
-under test drops that atom to zero and the check fires correctly.
-[evidence: EVIDENCE.md#leave-one-out]
+→ **Atom check** (geometry-derived, leave-one-out — atoms can't be settled by
+majority vote since a spectator-contaminated space includes the spectator in its
+own majority): coordinates parsed from the `.out` (matches ORCA's Löwdin
+numbering). For each active orbital, recompute the **active core** from the
+*other* orbitals only — atoms carrying ≥ `ACTIVE_CORE_WEIGHT_PCT` (**20%**) of
+the *largest single contributor* (scale-free, not share-of-total, since an even
+split means something different for a diatomic than for a large fused-ring
+system). Allowed = core +
+everything covalently bonded to it, per-element-pair from Cordero covalent radii
+× `COVALENT_BOND_TOLERANCE` (**1.2**) — a single global cutoff fails ordinary
+heavier-element bonds (Cu–Cl, Zn–S, Al–C all sit near/above 1.9 Å, collapsing a
+diatomic's core to one atom). An orbital drawing under half its weight from that
+neighbourhood is a spectator; replace with the nearest genuine participant.
+**Leave-one-out is what makes this work** — pooled over the whole space a real
+spectator clears the core threshold on its own weight and renders everything
+trivially allowed. [evidence: EVIDENCE.md#leave-one-out]
 
-  **ORCA already prints a bond list, and it is worth knowing that before
-  extending the radius table**. Every run
-  here writes `LOEWDIN BOND ORDERS (THRESH 0.050000)` — the Wiberg index in
-  the Löwdin basis, manual **5.1.2** — and `Mayer bond orders larger than
-  0.100000`, manual **5.1.4**; both are on by default, both print only pairs
-  above their threshold (`LOEWDIN_BONDORDERTHRESH` / `MAYER_BONDORDERTHRESH`
-  in `%method`, manual 5.1.12 Table 5.3), so each is already a thresholded
-  "what is bonded to what" list of exactly the shape this check builds by
-  hand. **This is not a swap to make silently.** The radius test is
-  geometry-derived and therefore independent of the wavefunction under
-  examination, while a bond order comes from that run's own density — which
-  is weaker evidence for policing that run's own orbitals, even though bond
-  order reads the total density and this check reads single orbitals. The
-  reason to record it is the failure mode named above: a per-element-pair
-  Cordero table with a hand-set 1.2 tolerance is a hand-rolled mechanism, and
-  the next time it fails on a heavy-element pair the right first move is to
-  compare it against the printed bond orders on that molecule, not to widen
-  the tolerance again.
+  Note that **ORCA already prints a bond list**, and know that before extending
+  the radius table: every run writes `LOEWDIN BOND ORDERS` (manual **5.1.2**)
+  and `Mayer bond orders` (manual **5.1.4**), both on by default, each already a
+  thresholded "what is bonded to what" list of the shape this check builds by
+  hand. **Not a swap to make silently** — the radius test is geometry-derived
+  and so independent of the wavefunction under examination, while a bond order
+  comes from that run's own density. But when the Cordero table next fails on a
+  heavy-element pair, compare it against the printed bond orders on that
+  molecule rather than widening the tolerance again.
+  [evidence: EVIDENCE.md#bond-order-vs-radius-table]
 
-→ **Two optional fields close remaining blind spots** (element alone can't
-see wrong character on the right element, or a spectator standing in for a
-specific atom): `expected_active_shells` (AO shell types `s`/`p`/`d`/`f`;
-largely superseded where symmetry gives the irrep directly — keep for C1)
-and `expected_active_atoms` (0-indexed, ORCA's LOEWDIN numbering). Neither
-inferred by majority vote; set only when sizing rationale pins down
-shell/atoms. Second-pass checks, tried only when the weight-based check
-finds nothing. **`expected_active_atoms` has a delocalization trap**: all
-three dimensions derive from a *single dominant* Löwdin row, meaningful for
-a localized orbital (a spurious H-1s spectator really is ~68% one hydrogen)
-but not for a delocalized one (a π orbital over equivalent ring carbons has
-its "dominant atom" decided by noise — verified, the assignment varies
-arbitrarily per MO, and declaring a *subset* of a conjugated system flags a
-perfectly good π orbital). This is a symmetry problem in disguise — atoms
-equivalent by symmetry have no dominant one; under `! UseSym`, check the
-irrep, not the atom. Declare every atom the orbitals are genuinely
-delocalized over, or none at all; prefer leaving it empty for delocalized π
-systems, whose real value is catching a localized spectator standing in for
-the chromophore atom it represents.
+→ **Two optional fields close remaining blind spots** (element alone can't see
+wrong character on the right element, or a spectator standing in for a specific
+atom): `expected_active_shells` (AO shell types `s`/`p`/`d`/`f`; largely
+superseded where symmetry gives the irrep directly — keep for C1) and
+`expected_active_atoms` (0-indexed, ORCA's LOEWDIN numbering). Neither inferred
+by majority vote; set only when the sizing rationale pins down shell/atoms.
+Second-pass checks, tried only when the weight-based check finds nothing.
+**`expected_active_atoms` has a delocalization trap**: all three dimensions
+derive from a *single dominant* Löwdin row, meaningful for a localized orbital
+but not for a delocalized one, whose "dominant atom" is decided by noise —
+declaring a *subset* of a conjugated system flags a perfectly good π orbital.
+This is a symmetry problem in disguise: under `! UseSym`, check the irrep, not
+the atom. Declare every atom the orbitals are genuinely delocalized over, or
+none at all; prefer empty for delocalized π systems, whose real value is
+catching a localized spectator standing in for the chromophore atom it
+represents. [evidence: EVIDENCE.md#composition-check-calibration]
+
+### D.6 Blocks
+
+**Run both multiplicities in ONE job when a triplet is the target.** A
+triplet-only block reports gaps from its own lowest triplet, not from the
+singlet ground, and its lowest root sits above closed-shell HF by construction —
+the HF gate becomes inapplicable, not failed. Joining blocks restores both gates
+and puts singlet+triplet in **one orbital set**, the precondition for comparing
+their configurations at all: matching a triplet against a *sibling run's* CI
+string has picked a different root than matching within its own job (NOON
+ordering exchanged two orbitals) — a textbook readback-4 case.
 
 **E. CASSCF converges cleanly, but the requested space — orbitals or roots —
 is clipping correlation**
@@ -999,13 +971,12 @@ is clipping correlation**
 **least**-occupied one above `EDGE_VIRTUAL_MAX` (**0.05**) — `max(noons)`/
 `min(noons)`, not `noons[0]`/`noons[-1]` (identical when ORCA's ordering is
 monotonic, strictly more conservative otherwise). It is deliberately not a
-per-orbital test: these thresholds delimit the *correlated* range, so "is any
-orbital correlated" is true of every healthy space by construction and would
-expand every molecule until budget ran out — only the manifold's **edges**
-carry the "correlation is being clipped" signal. Do not reinstate a "band"
-test firing on orbitals *just outside* the window — it is anti-correlated
-with the truth, since a barely-correlating edge orbital means the window
-already reached the end of the manifold. [evidence: EVIDENCE.md#rule-e-band-test]
+per-orbital test: those thresholds delimit the *correlated* range, so "is any
+orbital correlated" is true of every healthy space and would expand every
+molecule until budget ran out — only the manifold's **edges** carry the
+"correlation is being clipped" signal. Do not reinstate a "band" test firing on
+orbitals *just outside* the window; it is anti-correlated with the truth.
+[evidence: EVIDENCE.md#rule-e-band-test]
 
 **The occupied side is unreliable, and this is enforced in code.** A low
 most-occupied NOON means that orbital correlates strongly — it does *not*
@@ -1057,12 +1028,51 @@ group mid-way instead of stopping at a natural gap. For each multiplicity,
 take the top root of its requested window (from ORCA's `SA-CASSCF TRANSITION
 ENERGIES` table) — if the gap to the root just below is under
 `config.NROOTS_EDGE_GAP_EV` (**0.3 eV**), the window likely stopped inside a
-near-degenerate manifold. (Originally 0.05 eV by analogy; a validation sweep
-found the top root of each window scoring ~2x worse than every root below —
-exactly what an under-sized window predicts — and 0.05 eV let nearly all of
-it through; widened to 0.3, still well under typical valence spacing.
-Per-molecule figures deliberately not reproduced here — this file is read
-while deciding, see "Databases".)
+near-degenerate manifold. (0.3 eV is calibrated, not analogical, and is well
+under typical valence spacing. [evidence: EVIDENCE.md#nroots-bound-figures])
+
+**THE GAP TEST DETECTS TRUNCATION, NOT ABSENCE — and absence is the bigger
+failure.** The check above fires only when the window's top root has a *close
+neighbour*. A window that stops cleanly, well below states the reference does
+list, never trips it. Measured across an arm, the largest group of reference
+states never produced were **simply outside a window whose top gap was
+unremarkable** — more than the space could not build, and far more than were
+missing a multiplicity block. Truncation is the rarer problem; stopping short is
+the common one, and nothing here was looking for it.
+[evidence: EVIDENCE.md#coverage-failure-modes]
+
+→ **Add a structural floor, checked before the gap test.** From the *realised*
+  space (readback 3), with `o` active orbitals below the frontier and `v` above,
+  the low manifold holds on the order of `o*v` symmetry-distinct single
+  excitations per multiplicity. Where the requested `nroots` is far below that,
+  the window is not near the end of the manifold whatever its top gap says.
+  Widen on that ground, and say in the verdict that the trigger was the floor
+  and not a gap.
+
+**Do not read this as "request more roots everywhere."** Measured on the same
+arm, the median request already *exceeded* the reference's median state count in
+every multiplicity. The shortfall is not uniform — it concentrates in dense manifolds (azines,
+open-shell radicals), where the worst cases requested well under half the states
+the manifold holds. A blanket increase would dilute every well-behaved molecule
+to fix a minority, which is what the narrow-window finding above forbids. `o*v`
+is the discriminator: small for a carbonyl n->pi\*, large for exactly the
+systems that failed.
+
+**And size it at attempt 0, because +1 per attempt cannot catch up.** This rule
+expanded one root per attempt, while the measured shortfall on the molecules
+that fail is several roots — the budget was spent before the window arrived,
+every attempt a full job. That is fixed below by tying the step size to the
+trigger, but the cheaper move is still to size to the floor at attempt 0 rather
+than to discover it converged. Where the floor says the manifold is dense, ask
+for it at attempt 0 rather than walking there.
+
+**A doublet ground state has a low-lying QUARTET manifold — run a block for
+it.** Nothing else in this file prompts that, and it was the single most
+systematic omission measured: **every one of the 39 "no block of that
+multiplicity" misses was a quartet on an open-shell doublet**, where `mults 2`
+was run alone. It is the cheapest fix available in this rule — one extra block, no
+change to the space. Decide it from the configuration, as for any spin manifold;
+do not infer it from whether a reference happens to list quartets.
 
 **Bare atoms are a known weak spot**: with no point-group symmetry, an
 isolated atom's degenerate p/d/f manifolds and Rydberg series appear as
@@ -1091,7 +1101,8 @@ averaged density; matching counts is one variable, one job; (2) **unbalanced
 active space** — if those blocks hold different active-orbital counts, no root
 count reaches that. **Read the realised per-irrep counts before touching
 `nroots`** — on a balanced space, symmetrising counts has repeatedly closed
-splits of 0.1–0.2 eV to a few meV; on an unbalanced one the same change is
+splits of a few tenths of an eV to the meV level; on an unbalanced one the same
+change is
 *guaranteed* to do nothing (readback 3 would have shown this for free).
 
 **That per-block convention is a CONTROL whenever you are reproducing another
@@ -1106,31 +1117,24 @@ establish which convention the reference used — and say which one you used.
 
 **The signature is a residual that sorts by state-average shape, not by
 chemistry.** If the balanced state-averages in a set reproduce their reference
-and only the unbalanced ones are off — same molecule, same basis, same
-geometry, same space — suspect the weighting convention before touching an
-orbital. It is the cheapest thing in this whole file to test: one keyword, one
-job, and it either collapses the residual or rules itself out.
+and only the unbalanced ones are off — same molecule, basis, geometry and space
+— suspect the weighting convention before touching an orbital. It is the
+cheapest thing in this file to test: one keyword, one job, and it either
+collapses the residual or rules itself out.
 
 **Weights are a lever on the REALISED ACTIVE SPACE too, not only on energies —
 so a per-irrep space that the default weighting fails to realise is a cue to
 vary the weights, never a reason to stop computing it (user decision).**
 
-A published per-irrep space that ORCA's default state-average does not
-reproduce is **not** thereby unreachable. The weights change the averaged
-density; the averaged density sets the active natural orbitals' occupations;
-and those occupations feed the orbital ordering that any subsequent window is
-cut from. So sweep the weights and read back the realised space each time,
-the same way you would sweep a guess ordering.
-
-Do not shortcut this with the argument that "the active space is frozen from
-the guess before averaging, so weights cannot matter." That is true of a
-single run in isolation and false of the staged construction actually used to
-build these spaces, where the *previous* run's averaged density is the next
-run's guess. The ordering ORCA writes into a `.gbw` is documented in this very
-file as **not predictable** (see "Indices and configuration positions are
-run-local"), which is precisely why the effect of a weight change on the
-realised space has to be measured rather than reasoned about.
-[evidence: EVIDENCE.md#state-average-weighting]
+A published per-irrep space that ORCA's default state-average does not reproduce
+is **not** thereby unreachable. The weights change the averaged density; that
+density sets the active natural orbitals' occupations; and those occupations
+feed the orbital ordering any subsequent window is cut from. So sweep the
+weights and read back the realised space each time, the same way you would sweep
+a guess ordering — and do **not** shortcut it with "the space is frozen from the
+guess before averaging, so weights cannot matter", which is true of a single run
+in isolation and false of the staged construction these spaces are actually
+built by. [evidence: EVIDENCE.md#state-average-weighting]
 
 Practically: when the realised per-irrep counts miss the published ones,
 `bweight` and `weights[i]` join the guess orderings on the list of things to
@@ -1163,11 +1167,74 @@ fault is the space, not the root count — a genuine degenerate pair is one
 physical excitation through two symmetry blocks and can't differ in orbitals
 changed. Check rank first; it's sharper and cheaper than the energy gap.
 
-→ Request one more root for *that multiplicity only* (`nroots` is
-  comma-parallel to `mults`) and resubmit from the same converged `.gbw` —
-  the orbital space is unchanged, only the averaging, so no fresh guess
-  needed. If both sub-checks fire together, the orbital-boundary fix takes
-  priority — one change per attempt still applies.
+→ **The step size follows the trigger, and the two triggers differ.**
+  Resubmit from the same converged `.gbw` either way — the orbital space is
+  unchanged, only the averaging, so no fresh guess is needed. If both sub-checks
+  fire together the orbital-boundary fix takes priority, and one change per
+  attempt still applies.
+
+  - **Gap trigger** (the top of the window has a close neighbour): **+1 root for
+    that multiplicity only**. You are probing the edge of a manifold whose
+    extent you cannot see, so each step is a measurement and the next gap tells
+    you whether to take another.
+  - **Floor trigger** (the window holds far fewer roots than the space can
+    support): **go to the floor in one step.** The shortfall here is not
+    unknown — it is computed from the realised space before submitting — so
+    walking to it one root at a time spends the attempt budget to rediscover a
+    number you already had. Widening the average is also not variationally
+    self-rewarding the way enlarging `norb` is, which is why "never jump
+    straight to a much larger space" governs orbitals and not roots.
+
+  **This is why the budget needs neither raising nor an exemption for root
+  widening.** An exemption would uncap the one action in this rule that can
+  recur indefinitely — see the bare-atom case above, where "one more root" never
+  terminates — and the only non-counting category, infrastructure failure, is
+  justified by the run never having been performed, which is not true of a
+  widening attempt: it ran, and it returned states. Raising the budget globally
+  would pay across every molecule to fix a minority and would still be walking.
+  Arrive at the right window instead.
+
+**WHERE THE EXPANSION SAYS THE DESCRIPTION IS INADEQUATE, COMPETE TWO SETUPS AND
+DECIDE ON INTERNAL EVIDENCE.** The identification section's read of the leading
+configurations is the trigger, and it is cheap enough to run on every converged
+root. Escalate to a second calculation only on what it shows:
+
+- no dominant configuration;
+- two roots sharing the same dominant configuration at comparable weight;
+- leading configurations pressed against the window edge;
+- leading configurations of comparable weight and different character, where the
+  mixture may be physical or may be the space failing to separate two states.
+
+→ **Run the same target states under two named, fully-specified setups** —
+  differing in one thing, per the isolate-variables rule — and argue the
+  comparison out in `verdict.md` before banking either. This is the same
+  already-determined fork the guess-ordering exception allows to be submitted in
+  parallel: two candidates being tested, not two guesses at what to try next.
+
+**Decide it on INTERNAL evidence only.** Every criterion below reads the runs
+themselves, so the judgement stays valid in an arm with no reference and stays
+auditable by another chemist from the same output:
+
+- **weight concentration** on the target root — the better description
+  concentrates it;
+- **donor and acceptor properly inside the space**, not at the window edge;
+- **symmetry consistency** — the irrep from the CI configuration agreeing with
+  the transition-dipole polarisation;
+- **degeneracy partners** returning at the same energy where the point group
+  requires it;
+- **stability of the state across the two setups** — a description that barely
+  moves is converged with respect to the thing that was varied; one that moves
+  by volts was never determined by it;
+- **the readbacks** — ground below HF for the same species, healthy ground CI
+  weight, realised space as intended.
+
+**What must not settle it: agreement with an expected answer.** Not a reference
+energy, not a remembered magnitude, not "the one that looks more like the
+literature". That is the fitting-to-answers this file forbids, and it is
+especially tempting here because two candidates invite picking the closer one.
+If the internal evidence does not separate them, say so and record both — an
+undecided fork honestly reported is worth more than a coin flip presented as a
+finding.
 
 **FIRST ASK WHICH REGIME THIS IS** — the root count is set two entirely
 different ways:
@@ -1223,42 +1290,56 @@ more root-count increases each return zero rank-2 states, that's the
 stopping signal — the state needs a space/window built to carry a double
 directly, not a third identical increase.
 
-**But that check fires only on "a target that is itself a doubly-excited
-state" — which presupposes you already know one is there. So run the RANK
-CENSUS on every converged run, unconditionally.** Rule G had to make exactly
-this correction for Rydberg states and says why in its own words: *"whether a
-molecule has low-lying Rydberg states must come out of the probe, never go
-into it, or the rule becomes circular (a lookup on molecules already known to
-need them, not a procedure)."* The identical argument applies here, and the
-paragraph above is currently on the wrong side of it. Nothing in rules A–H
-can discover an unsuspected double: rule E's edge tests read boundary NOONs,
-and a missing double does not move them; the root-count sub-check widens a
-window that *"can keep returning only single-excitation roots at any
-practical root count"*; rule D evicts on composition, which a double does not
-offend; and rule H then signs off on "orbitals sensible, occupations clean,
-literature-consistent" — not one of which can see a state that was never
-computed.
+**But that check presupposes you already know a double is there. So run the RANK
+CENSUS on every converged run, unconditionally.** Rule G made exactly this
+correction for Rydberg states — *"whether a molecule has low-lying Rydberg
+states must come out of the probe, never go into it, or the rule becomes
+circular"* — and the identical argument applies here: nothing in rules A–H can
+discover an unsuspected double. E's edge tests read boundary NOONs, which a
+missing double does not move; the root-count sub-check widens a window that can
+keep returning only singles; D evicts on composition, which a double does not
+offend; and H then signs off on states that were never computed.
 
-**Unlike rule G, this costs no probe job.** Rydberg needed MCRPA because the
-Löwdin table rule D reads is the **reduced** one, which aggregates over
-principal quantum number, so a diffuse 3s is indistinguishable from a valence
-2s there (see rule G, which now carries the qualification). Rank is not
-hidden: ORCA already
-prints the configurations with their weights for every root, governed by
-`TPrint` (default 1e-3) and `PrintWF` (`0` = CFGs only, or `csf`/`det` for
-the full expansion) — manual **3.13.3.5**. The census reads output every
-converged run has already written.
+**Unlike rule G, this costs no probe job.** Rank is not hidden — the CI
+expansion is printed for every root on every converged run (see "Identifying a
+computed state from its own output" for the print controls and for what else the
+expansion tells you). The census reads output already on disk.
+[evidence: EVIDENCE.md#rank-census-unconditional]
 
 → **Census**: for each root, compare its dominant configuration with the
   ground root's and count how many orbital occupations differ — one = single,
-  two = double (the same classification the scoring section already requires,
-  just moved from scoring time to decision time, where it can still change
-  what you run). Record the rank distribution of the window in
+  two = double (the classification defined under "Identifying a computed state
+  from its own output", applied at decision time where it can still change what
+  you run). Record the rank distribution of the window in
   `verdict.md`, per calculation.
 → **A window containing zero rank-2 roots is a FINDING, recorded as such** —
   never silence. It says either that this molecule has no low-lying double
   (correct, and it cost nothing to establish) or that the window cannot
   build one. Which, is decided by the next check, not assumed.
+→ **And where the space COULD carry one, zero rank-2 roots is an ACTION, not
+  just a record.** This is the largest single source of error measured in this
+  project. A reference state with real doubly-excited character, returned by us
+  as a rank-1 single carries an error **almost an order of magnitude larger**
+  than an ordinary single. Such states are a small minority of everything scored
+  and carry a large fraction of all absolute error, and they make up much of the
+  extreme tail. Computing the double instead brings the same class back into the
+  ordinary range, and closing it is the largest single MAE lever measured here.
+  [evidence: EVIDENCE.md#doubles-dominate-the-error]
+
+  So a window with no rank-2 root, in a space that structurally admits one, is a
+  *predicted large error* on whatever states that window did return — not a
+  clean negative. Treat it as rule E's own trigger: grow or re-place the space
+  so a double can form, and re-run, before the states are believed. The
+  chemistry is concentrated and recognisable from the chromophore: cyclic
+  conjugated ketones and thiones, and transition-metal diatomics, dominated the
+  failures.
+
+  **What does NOT work as the trigger, measured:** our own rank census as an
+  error predictor. Roots we compute *as* rank 2 are not the bad ones — in one
+  arm they scored *better* than singles. The signal is the **absence** of a
+  double where one belongs, never the presence of one. Nor does the PT2 gate
+  reach this class — it catches only a small fraction of the extreme residuals.
+  Both are worth running; neither is this check.
 → **Can the space carry a double at all?** A double needs a donor it can
   doubly vacate and an acceptor it can doubly occupy, both active. Check
   that explicitly against the realised space (readback 3) before concluding
@@ -1295,18 +1376,15 @@ many is too many" but **"are these states degenerate with each other?"** —
 keep a degenerate group together at any size, never pool well-separated
 groups.
 
-**Get the bound from `literature.csv`, not a constant** — the right number
-is a system property (an organic's count is wrong for a metal by a large
-factor). `propose()` prints `nroots_per_mult` for candidate rows; read it
-for `grounded_in` entries and comparable systems, and let their range set
-the ceiling. Recompute rather than trust a remembered figure — the database
-grows and numbers go stale silently:
-```
-python code/literature_check.py
-```
-recomputes the per-class distribution and degenerate-irrep convention
-against what this file claims and exits non-zero on drift. It is a report,
-not a gate — **the rule is about degeneracy, not a count.**
+**Get the bound from `literature.csv`, not a constant** — the right number is a
+system property (an organic's count is wrong for a metal by a large factor).
+`propose()` prints `nroots_per_mult` for candidate rows; read it for
+`grounded_in` entries and comparable systems, and let their range set the
+ceiling. Recompute rather than trust a remembered figure — the database grows
+and numbers go stale silently. `python code/literature_check.py` recomputes the
+per-class distribution and the degenerate-irrep convention against what this
+file claims and exits non-zero on drift. It is a report, not a gate — **the rule
+is about degeneracy, not a count.**
 [evidence: EVIDENCE.md#nroots-bound-figures]
 
 → Past the bound, the answer is **another calculation**, not a wider one:
@@ -1315,13 +1393,45 @@ not a gate — **the rule is about degeneracy, not a count.**
   exception: never split a degenerate manifold across two jobs — keep it
   whole, split only between manifolds.
 
-**A molecule is not the unit of work.** The ladder assumes one molecule ->
-one space -> one state-average -> converged, and `state.json` encodes that —
-but where a molecule's states genuinely want different spaces (a valence
-n->pi* and a diffuse state aren't well served by the same orbitals), running
-them as separate calculations is both more accurate and cheaper (several
-small CI problems cost less than one covering everything). Prefer the
-smallest space and window that hold the states you're after, and repeat.
+**A molecule is not the unit of work, and this is the DEFAULT SHAPE, not an
+escalation.** The ladder assumes one molecule -> one space -> one state-average
+-> converged, and `state.json` encodes that. Read literally it produces one wide
+calculation per molecule, which is the wrong shape: measured against a protocol
+that reproduces its own published values, a wide-single-calculation arm covers
+far fewer states, and within that protocol the *narrower* calculations reproduce
+better than the wider ones. Several small CI problems also cost less than one
+covering everything.
+
+→ **Decide the SET of calculations at sizing time, not the calculation.** Before
+  attempt 0, group the states you are after and expect the answer to be more
+  than one job for most molecules. Two states belong in the same calculation
+  when they are **near-degenerate** (a degenerate term's components, a d/f
+  manifold — truncating one biases every member, so these must be averaged
+  whole) or when they are **built from the same orbitals**. Otherwise they
+  belong in separate ones: a valence n->pi\* and a diffuse state are not served
+  by one orbital set, and averaging them together compromises the orbitals for
+  both.
+→ **Take each state from the narrowest window that holds it.** Widening an
+  existing window to reach one more state is the move to distrust; adding a
+  calculation is usually the better one.
+→ The one thing never split: a degenerate manifold. Split **between** manifolds,
+  never through one.
+
+Nothing here licenses copying another study's job layout — the grouping follows
+from which states share orbitals, which is visible from the chemistry and from a
+first converged run, and it has to be derived per molecule like everything else.
+[evidence: EVIDENCE.md#narrow-calculations-beat-wide]
+
+**Splitting needs a trigger, or it never happens.** The bound above comes from
+`literature.csv`, which is exactly what is missing where sizing is hardest — so
+as written this rule is unreachable in the case that needs it, and an arm run
+without it split **nothing** — one calculation per molecule throughout, where an
+arm that did split averaged well over one. Use a trigger that needs no reference: **when rule G's MCRPA
+probe shows the low manifold mixing valence and Rydberg acceptors, split into a
+valence calculation and a Rydberg one** rather than growing one space to span
+both. That is the concrete form of this paragraph, it is decided from a probe
+this policy already runs on every molecule, and Rydberg states were a large
+share of the misses measured. [evidence: EVIDENCE.md#coverage-failure-modes]
 
 
 **F. Converged, but state ordering or relative energies disagree
@@ -1330,15 +1440,40 @@ sharply with `literature.csv`** (see cross-check below)
   discrepancy noted — this needs a human chemist's judgment, not another
   automatic resubmission.
 
+**An NEVPT2 residual is not purely a statement about the active space.** The
+PT2 correction is itself basis-sensitive in a way the underlying wavefunction is
+not — it degrades as the basis shrinks even where the wavefunction stays
+qualitatively well described. So where a comparison crosses basis sets — against
+a reference computed in a different one, or after any basis change of our own —
+some of the residual belongs to the basis, and attributing all of it to the
+space is wrong. This project's arms run aug-cc-pVTZ to match the reference set,
+which is why this usually does not bite; it bites the moment that stops being
+true. [evidence: EVIDENCE.md#nevpt2-basis-sensitivity]
+
 **G. Rydberg states — the ladder cannot reach them by expanding, and has to
 be told to go get them.**
 
 Rules A–F are structurally incapable of producing a Rydberg state — not
 occasionally, but never (a reference set of low-lying states can easily be a
-quarter Rydberg). They are outside the window and invisible to every test
+substantially Rydberg). They are outside the window and invisible to every test
 here: a converged valence window `lo–hi` typically has the lowest diffuse
 orbital sitting at `hi+1` — the valence space stops just where the Rydberg
 manifold starts, so the ladder falls one orbital short by construction.
+
+**NO AUTOMATED ACTIVE-SPACE SELECTOR FIXES THIS, so this rule can never be
+outsourced to one.** Every such scheme — orbital entropies from DMRG, and the
+cheap approximations to them — ranks orbitals by how much *static correlation*
+they carry, and a Rydberg acceptor carries almost none (NOON ~ 0 until a state
+occupying it enters the average, the same reason rule E's virtual-side test
+cannot discover one). An importance ranking therefore puts the orbital this rule
+exists to find at the **bottom** of its list, and used as a check would argue
+for evicting it. [evidence: EVIDENCE.md#no-selector-finds-rydberg]
+
+Two consequences. Any importance-based ranking adopted here must **skip
+`state.diffuse_active_orbitals`**, exactly as rule D's element/shell/atom checks
+do — otherwise it condemns every correct rule-G space in the set. And the MCRPA
+probe below is not a stopgap awaiting a better selector: it asks which orbital a
+*particular excited state* needs, which is not what any selector does.
 
 **But do not assume the diffuse manifold begins above the valence
 virtuals.** In an augmented basis it often begins *at the LUMO*, interleaved
@@ -1406,26 +1541,22 @@ outright) — an irrep for a state or acceptor must come from elsewhere.
 
 **Three ways the probe misleads.**
 
-- **Complex RPA roots on open-shell references.** Full RPA aborts with
-  `found complex root pair(s). Not handled yet!`, usually after
-  `Metric became linearly dependent by N vectors` — a response matrix that is
-  not positive definite. Common on open-shell references, unobserved on
-  closed-shell ones. **`TDA true` (manual 5.8) is the documented fix.** Do NOT
-  conclude open-shell is unsupported: manual 5.8 says MCRPA is *"primarily for
-  open-shell and strongly correlated systems"*, and open-shell probes do
-  sometimes run cleanly under plain RPA. TDA shifts excitation energies
-  slightly and this rule takes no energies from MCRPA, so the cost of setting
-  it unnecessarily is nil — use it by default on open-shell probes.
+- **Complex RPA roots on open-shell references.** Full RPA aborts with `found
+  complex root pair(s). Not handled yet!`, usually after `Metric became linearly
+  dependent by N vectors`. **`TDA true` (manual 5.8) is the documented fix.** Do
+  NOT conclude open-shell is unsupported — manual 5.8 says MCRPA is *"primarily
+  for open-shell and strongly correlated systems"*. This rule takes no energies
+  from MCRPA, so setting TDA unnecessarily costs nothing; use it by default on
+  open-shell probes.
 - **Unnormalisable eigenvectors.** A printed contribution is a *squared*
-  coefficient and **cannot exceed 1**. A pathological run breaches that by
-  orders of magnitude, usually with the Davidson solver restarting repeatedly.
-  **Check the largest weight in the whole run before reading any state**, since
-  this is invisible per state: an individual state can look entirely reasonable
-  while the same run carries an impossible weight elsewhere.
-- **Spurious null roots.** Some runs open with states at `E = 0.000000`
-  carrying unnormalisable coefficients. Discard them **by energy, never by
-  position** — the count varies between runs of the same method, so "skip the
-  first two" throws away real states more often than not.
+  coefficient and **cannot exceed 1**; a pathological run breaches that by orders
+  of magnitude. **Check the largest weight in the whole run before reading any
+  state** — an individual state can look entirely reasonable while the same run
+  carries an impossible weight elsewhere.
+- **Spurious null roots.** Some runs open with states at `E = 0.000000` carrying
+  unnormalisable coefficients. Discard them **by energy, never by position** —
+  the count varies between runs, so "skip the first two" throws away real states
+  more often than not.
 
 **Scan every state, not the first few.** A molecule's low states can all be
 inactive→active (valence) with the Rydberg signature not appearing until
@@ -1458,34 +1589,28 @@ they are what actually happened here.
 
 **Diffuseness measure, from data the run already wrote.** Set `DoNTO true`
 (free) and MCRPA saves each root's acceptor natural transition orbital as a
-`.gbw`. Manual 5.8.3: NTOs are basis-independent of any unitary
-transformation of the MO sections, immune to the orbital-basis mismatch
-between an MCRPA run (CASSCF orbitals) and a symmetry probe (HF orbitals),
-where MO index *i* differs between the two. Convert with `orca_2mkl
-<basename> -molden` and score by **smallest Gaussian exponent per (atom,
-angular momentum)** — the augmenting function of an aug- basis is the
-lowest-exponent one, listed explicitly in the molden file, no guessing
-needed. The two classes separate by an order of magnitude: valence n→π\*
-carries well under 0.1 diffuse weight, Rydberg carries 0.8–1.0; anything
-between is a genuinely mixed state, not a borderline metric call. **Do not
-score by basis-function INDEX instead** — in an augmented basis the virtual
-space is largely *spanned* by diffuse functions, so index-weight
-over-reports badly (flags the LUMO and much of the whole virtual space).
-Exponent is the physical quantity; index is bookkeeping. Treat the result as
-a spectrum: one molecule's lowest state landed squarely in the ambiguous
-middle, genuinely mixed — a threshold will mislabel such states wherever
-it's put.
+`.gbw`. Manual 5.8.3: NTOs are invariant to any unitary transformation of the MO
+sections, so they survive the orbital-basis mismatch between an MCRPA run
+(CASSCF orbitals) and a symmetry probe (HF orbitals). Convert with `orca_2mkl
+<basename> -molden` and score by **smallest Gaussian exponent per (atom, angular
+momentum)** — the augmenting function of an aug- basis is the lowest-exponent
+one, listed explicitly in the molden file. The two classes separate by an order
+of magnitude: valence n→π\* carries well under 0.1 diffuse weight, Rydberg
+0.8–1.0; anything between is a genuinely mixed state, not a borderline metric
+call. **Do not score by basis-function INDEX instead** — in an augmented basis
+the virtual space is largely *spanned* by diffuse functions, so index-weight
+over-reports badly. Exponent is the physical quantity; index is bookkeeping.
+Treat the result as a spectrum: a threshold will mislabel genuinely mixed states
+wherever it is put.
 
 **An untested route, deliberately not adopted.** The unreduced Löwdin table
-(`LOEWDIN ORBITAL POPULATIONS PER MO`, `Print[P_OrbPopMO_L]`, manual
-**5.1.2.1**) resolves the shell the reduced table hides, and `! LargePrint`
-already prints it — so it looks like a free replacement for the exponent
-score. It is not yet: scored both ways on the same run the two disagree
-materially per MO, and which is wrong has not been established. **MCRPA plus
-the exponent score remain rule G's method.** Anyone adopting the unreduced
-route owes it the sensitivity check every derived classifier here owes — a
-known-Rydberg and a known-valence MO, agreement to an order of magnitude —
-before a single verdict is quoted.
+(`Print[P_OrbPopMO_L]`, manual **5.1.2.1**, also printed by `! LargePrint`)
+resolves the shell the reduced table hides, so it looks like a free replacement
+for the exponent score — but scored both ways on the same run the two disagree
+materially per MO, and which is wrong has not been established. **MCRPA plus the
+exponent score remain rule G's method.** Anyone adopting the unreduced route
+owes it the sensitivity check every derived classifier here owes, before a
+single verdict is quoted.
 [evidence: EVIDENCE.md#diffuse-manifold-position]
 
 **DIFFUSE IS NOT ENOUGH — THE ANGULAR MOMENTUM HAS TO MATCH THE TARGET.** The
@@ -1503,14 +1628,13 @@ the required type sitting several positions further out, so a fixed increment
 stops short of the orbitals actually needed. **Size the extension by measuring
 where the required orbital TYPE is, not by the increment below.**
 
-Expect the two symmetry cases to behave differently, for a reason worth
-knowing. A **totally symmetric** Rydberg acceptor (`3dz2`, `3s`) mixes freely
-with the many diffuse s orbitals of its own irrep, so its character comes back
-smeared across several roots with no clean assignment available. A
-**non-totally-symmetric** one (`3dxy`, `3dx2-y2`) is often the only diffuse
-orbital of its symmetry and comes back essentially pure. **A
-smeared acceptor is a reason to doubt an identification, not a licence to take
-the best-matching energy.** [evidence: EVIDENCE.md#angular-momentum-match]
+Expect the two symmetry cases to behave differently. A **totally symmetric**
+acceptor (`3dz2`, `3s`) mixes freely with the many diffuse s orbitals of its own
+irrep and comes back smeared across several roots; a **non-totally-symmetric**
+one (`3dxy`, `3dx2-y2`) is often the only diffuse orbital of its symmetry and
+comes back essentially pure. **A smeared acceptor is a reason to doubt an
+identification, not a licence to take the best-matching energy.**
+[evidence: EVIDENCE.md#angular-momentum-match]
 
 → **Action**: extend `norb` to swallow the identified acceptors (often, but
   NOT reliably, contiguous just above the window — see the angular-momentum
@@ -1534,11 +1658,9 @@ the best-matching energy.** [evidence: EVIDENCE.md#angular-momentum-match]
   cost** — the ≥5 threshold is a chemistry finding (below it the state
   doesn't form, not "forms worse"); raise resources instead, and record
   "reduced coverage" only when unaffordable at the cluster's own limits,
-  stating dimension, resources tried, and the limit hit. If recalibrating,
-  count only blocks that *have* Rydberg states to find — pooling in
-  zero-state blocks flattens the trend and makes a working threshold look
-  like a coin flip (an after-the-fact scoring step, never consulted while
-  deciding).
+  stating dimension, resources tried, and the limit hit. If recalibrating the
+  threshold, count only blocks that *have* Rydberg states to find.
+  [evidence: EVIDENCE.md#diffuse-manifold-position]
 
 → **Declare the diffuse orbitals so D leaves them alone.** Set
   `diffuse_active_orbitals` in `state.json` to the deliberately-placed MO
@@ -1548,23 +1670,21 @@ the best-matching energy.** [evidence: EVIDENCE.md#angular-momentum-match]
   skip them too — a declared diffuse orbital at NOON ≈ 0 is the expected
   outcome, not a passenger.
 
-**WHERE A RECIPE ALREADY EXISTS, THIS WHOLE RULE IS THE WRONG TOOL.** Rule G
-is for *discovering* a Rydberg state when nothing tells you it is there or
-which orbital carries it. When a source states the space and the
-state-average that produced the state — a benchmark table being reproduced,
-a cited protocol — then the state IS reachable at that size and the job is to
-realise it, not to enlarge it. Extending `norb` there answers a different
-question and quietly produces a number from a different calculation.
+**WHERE A RECIPE ALREADY EXISTS, THIS WHOLE RULE IS THE WRONG TOOL.** Rule G is
+for *discovering* a Rydberg state when nothing tells you it is there or which
+orbital carries it. When a source states the space and the state-average that
+produced the state — a benchmark table being reproduced, a cited protocol — the
+state IS reachable at that size, and the job is to realise it, not to enlarge
+it. Extending `norb` there answers a different question and quietly produces a
+number from a different calculation.
 
-The construction such sources typically use is worth knowing because it is
-much cheaper than this rule: successive Rydberg states along one symmetry are
-reached by adding **one orbital of that irrep and one root** per state, so the
-target is the *highest* root of its block and the state-average covers every
-lower state of that symmetry. It needs the target's symmetry and its position
-in the series — which discovery does not have, and which is exactly why this
-rule exists for the case where they are unknown. **Take the sizes from the
-source being reproduced, never from here**; a worked series would be that
-source's data, not policy.
+The construction such sources typically use is much cheaper than this rule:
+successive Rydberg states along one symmetry are reached by adding **one orbital
+of that irrep and one root** per state, so the target is the *highest* root of
+its block and the state-average covers every lower state of that symmetry. It
+needs the target's symmetry and its position in the series — which discovery
+does not have, and which is exactly why this rule exists for the unknown case.
+**Take the sizes from the source being reproduced, never from here.**
 
 So when a run of a *stated* space fails to contain the state, the defect is
 which orbitals fill the window, and the tools are rule D's (guess ordering,
@@ -1584,7 +1704,7 @@ better excitation energies) not cost.
 
 **Verify by character before believing any of it.** A run only produced a
 Rydberg state if some state's dominant CI configuration actually occupies
-one of the added orbitals — expect this to catch roughly half of runs that
+one of the added orbitals — expect it to catch a large share of runs that
 converge cleanly under this rule and produce nothing anyway (too few
 orbitals added). A run failing this gate is `NOT_COMPUTED`, never matched by
 energy order. **The gate needs both halves**: occupying a newly added
@@ -1602,7 +1722,7 @@ that changed the window's size.
 literature-consistent**
 → `status = converged`. Done.
 
-**Two things must be on record before H may fire**, because neither is
+**Three things must be on record before H may fire.** The first two are not
 detectable by anything in H's own list — H signs off on the states you *have*,
 and both of these are about states you may not have. Rule G's MCRPA probe
 (run on every molecule, however it came out) and rule E's **rank census** (the
@@ -1610,6 +1730,55 @@ window's single/double distribution, and if zero rank-2 roots, whether the
 space could carry one at all). Both are cheap, both can return "nothing here"
 as a valid and useful answer, and a molecule closed without them is closed on
 the absence of evidence rather than on evidence of absence.
+
+**The third is the PT2-vs-CASSCF reliability gate, and it needs no reference
+data.** For each scored state compare the excitation energy at the two levels:
+where `|dE(NEVPT2) − dE(CASSCF)| >= 1.1 eV`, the result is unreliable and H
+must not fire on it. Both numbers are already parsed and kept separate
+(`state_energies` vs `nevpt2_state_energies`), so this costs nothing and is
+computable on every finished run.
+
+**A tripped gate must name an ACTION, or it deadlocks the ladder.** A run that
+converged cleanly matches none of A–D, so "H may not fire" alone would leave
+the molecule cycling with nothing to do. What a large PT2-vs-CASSCF gap says is
+that the zeroth-order description is inadequate *for that state* — the
+reference wavefunction is doing too little of the work and PT2 too much. So the
+action is rule E's, aimed at the flagged state: check first whether it is
+**mis-identified** (readback 2's configuration check, and the identification
+routes above —
+cheaper, and a mis-paired state can manufacture an arbitrary gap), then treat
+it as a **sizing** problem — the flagged state's donor or acceptor is missing
+or under-described. Record the gap in `verdict.md` with the state it belongs
+to, since it is per-state, not per-molecule: one bad state does not condemn the
+other roots in the same window.
+
+It is a genuine addition rather than a restatement: the four readbacks check
+the total energy, the CI weight, the realised space and index locality, and
+none of them sees a state whose two levels of theory disagree wildly.
+The gate is Bao & Truhlar's step-3 test, quantified independently by King &
+Gagliardi and **measured here before adoption** on this project's own scored
+states, where flagged states carried materially more error than the rest. A
+threshold scan across a wide range keeps the separation in the same direction at
+every cut, so the effect is not an artefact of where 1.1 eV sits.
+[evidence: EVIDENCE.md#pt2-casscf-reliability-gate]
+
+**It is a LADDER TRIGGER, never a scoring filter.** Dropping flagged states
+from a reported aggregate would lower this project's headline MAE while
+improving no chemistry, and a number removed because it
+looked bad is exactly the fitting-to-answers this file forbids elsewhere.
+Flagging says "try another fix", not "delete the evidence".
+
+**Two plausible-looking quality proxies are MEASURED NULL — do not build
+them.** The same comparison found **no significant correlation** with
+excitation-energy error for the CASSCF-to-CASCI energy drop `E_CASSCF − E_CASCI`
+or for the number of **macro-iterations** the orbital optimiser took. Both look
+like they should work and neither does. (This says nothing about the
+macro-count's *other* uses here: detecting a doomed or stalled job is a
+scheduling judgement about wall-clock, not a claim about accuracy.) A third
+estimator in that comparison is one this file already runs — rule D's AVAS
+space-survival SVD — and it is real but weak, useful as calibration for a check
+already in place, not a substitute for the PT2 gate.
+[evidence: EVIDENCE.md#pt2-casscf-reliability-gate]
 
 **Stopping: `attempt >= max_attempts` (default 8), and nothing else.**
 
@@ -1657,6 +1826,23 @@ rule-E sequence look like divergence. Only converged attempts carry
 comparable energies at all — a non-converged CASSCF's numbers can be a
 partial read from an iteration that never settled.
 
+**But STRUCTURE converges long before the energy does, and that asymmetry is
+usable.** The sentence above is about *energies*; it does not mean nothing in an
+unconverged run can be trusted. Composition, occupations and the realised
+per-irrep counts are qualitative facts that settle early — "only about two
+decimals" — while the energy is still moving in its last ones. Stein & Reiher
+rely on exactly this for active-space selection: "a qualitatively correct, but
+energy-wise not fully converged" wavefunction serves
+(J. Comput. Chem. 2019, 40, 2216).
+
+Practical consequence: a mid-run `.out` can answer "is this the space I asked
+for, built from the atoms I declared" before the job finishes — readbacks 3
+and rule D's composition check do not need the converged banner, and the
+`Determined orbital ranges` block and `N(occ)` line print every macro. That is
+worth using when deciding whether to let a long job continue or kill and
+resubmit. It does **not** extend to readback 1, the energy gate, which is the
+one thing that genuinely needs convergence.
+
 ## Literature cross-check (step F, and as a sanity check at convergence)
 
 Before declaring `converged`, look up `literature.csv` for rows with the
@@ -1681,20 +1867,17 @@ Two sources may ground chemistry decisions during a run:
 
 - `database/literature.csv` — analogous-system precedent (rule F and the
   convergence sanity check).
-- `manual/orca/` — ORCA keyword syntax (see "ORCA manual" below).
+- `manual/orca/` — ORCA keyword syntax (see `ORCA-KEYWORDS.md`).
 
 A third route, **chemical intuition, may ground a decision at any point in a
-run, and may overrule the escalation ladder and the literature cross-check
-when the chemistry in front of you says they are wrong.**
-
-The ladder is for guidance and
-`literature.csv` is precedent from systems that are similar to
-yours. Neither is evidence about *this* molecule. Where the output in hand
-contradicts them — an orbital whose composition says the ladder's next
-action is pointless, a state whose character says the analogous entry was
-describing something else — follow the chemistry. A rule applied against the
-evidence is not rigour; it is the "one procedure over many molecules" failure
-this file opens by warning about, wearing a rulebook.
+run, and may overrule the escalation ladder and the literature cross-check when
+the chemistry in front of you says they are wrong.** The ladder is guidance and
+`literature.csv` is precedent from *similar* systems; neither is evidence about
+*this* molecule. Where the output in hand contradicts them — an orbital whose
+composition says the ladder's next action is pointless, a state whose character
+says the analogous entry described something else — follow the chemistry. A rule
+applied against the evidence is not rigour; it is this file's opening failure
+wearing a rulebook.
 
 What that permission costs, every time it is used:
 
@@ -1720,7 +1903,7 @@ What that permission costs, every time it is used:
 
 Chemical intuition is also the documented route for initial active-space
 sizing when nothing in `literature.csv` is genuinely analogous — see
-"Starting a new molecule", which additionally requires stating the intent as
+`SIDECAR.md`, which additionally requires stating the intent as
 target orbitals and letting the count follow, so the claim stays auditable.
 
 ## SLURM partitions and walltime
@@ -1770,15 +1953,13 @@ dim = C(norb, n_alpha) * C(norb, n_beta)
 ```
 
 which grows combinatorially in `norb` and is almost independent of how many roots
-are requested. Sizing on root count instead has cost multiple job-cycles,
-and the mistake is easy to make because `nroots` is the number you were just
-editing. A 4-root job looks cheap and gets a short walltime on that basis, while
-at CAS(14,13) it is millions of determinants and hits the wall regardless of how
-few states were asked for. The dimension also moves fast with `norb` — dropping
-three orbitals can be four orders of magnitude — which is worth knowing when a
-space is genuinely oversized, but is **not** a licence to trim one the chemistry
-requires. A `%maxcore` inherited unchanged from a small valence job is a common
-cause of "Not enough memory for NEVPT2". [evidence: EVIDENCE.md#ci-dimension]
+are requested. Sizing on root count instead has cost multiple job-cycles, and
+the mistake is easy to make because `nroots` is the number you were just
+editing. The dimension also moves fast with `norb` — dropping three orbitals can
+be four orders of magnitude — which is worth knowing when a space is genuinely
+oversized, but is **not** a licence to trim one the chemistry requires. A
+`%maxcore` inherited unchanged from a small valence job is a common cause of
+"Not enough memory for NEVPT2". [evidence: EVIDENCE.md#ci-dimension]
 
 So: compute `dim` before submitting and **tier walltime, cores and `%maxcore` on
 it**. Then submit. There is no dimension above which a space is refused on cost
@@ -1815,122 +1996,22 @@ CI-dimension sizing above on top of it.
 
 ## ORCA manual (keywords beyond the template)
 
-`manual/orca/text/` holds the relevant ORCA 6.1 chapters as greppable plain
-UTF-8 — the model chemistries (CASSCF/RAS-ORMAS, ICE-CI, DMRG, NEVPT2,
-CASPT2, CASDFT, MRCI) and the essential elements every input needs (input
-format, coordinates, basics, parallel, SCF, basis sets, RI, numerical
-integration, relativistic, symmetry, initial guess), plus 5.1 population
-analysis, 5.2 NBO and 5.8 MCRPA. Each file marks
-headings with
-`<<<SECTION n.n.n>>>` and fences input examples between `<<<INPUT>>>` and
-`<<<END INPUT>>>`, so a hit can be cited by section and the examples found
-directly. Add a chapter in `CHAPTERS` and re-run
-`code/orca_manual_fetch.py`. See `manual/orca/README.md` for provenance and
-for the legacy PDF copies.
+You are not limited to the keywords already in the template. **Read
+`ORCA-KEYWORDS.md` before using any option the template has no field for, and
+before building any mechanism of your own** — ORCA has probably already built
+it. Two standing rules from that file bind every such use: **verify the syntax
+in `manual/orca/text/` first, never guess** (if it is not in those chapters it
+is a `needs_review`, not a guess), and **cite the section** in the `verdict.md`
+reasoning, e.g. `shiftup 2.0 (manual 3.13.3.1)`.
 
-**NBO and NPA are documented but NOT AVAILABLE on this cluster — do not
-propose them.** Chapter 5.2 and section 5.1.5 both require Weinhold's
-stand-alone `gennbo` executable, located through the `NBOEXE` environment
-variable; ORCA "will skip the NPA analysis" when it is absent (manual
-5.1.5). Checked on this cluster: `NBOEXE` is unset, no `gennbo` on `PATH`, no
-NBO module and no NBO install under `/apps`. So `! NBO` and `! NPA` are
-inert here, and this is worth recording precisely because the NAO table
-those chapters show is tantalising for rule G — it labels every natural
-atomic orbital `Cor( 1s)` / `Val( 2p)` / `Ryd( 3p)` with the principal
-quantum number, which is the valence-vs-Rydberg discriminator rule G
-currently reconstructs from Gaussian exponents. It would be the right tool
-if it existed on this machine. It does not, and a run requesting it will
-silently produce no NPA rather than fail, which is the worse outcome.
+`ORCA-KEYWORDS.md` also carries the chapter provenance and grep recipes, the
+fact that **NBO and NPA are unavailable on this cluster** (a run requesting them
+silently produces nothing rather than failing), two aborts with documented
+remedies (redundant auxiliary basis; the NEVPT2 `ReIndex failed to read I_AV`
+transformation abort), and the rule that a limitation you infer from the options
+you happen to know about is a hypothesis, not a finding.
 
-You are not limited to the keywords already in the template. When the
-escalation ladder's fix for a category isn't working, or a molecule needs
-an option the template has no field for (level shifts, `trafostep`,
-alternative CI solvers, frozen-core changes, ...), you may use any option —
-under two rules:
-
-- **Verify syntax in the manual first, never guess.** Grep
-  `manual/orca/text/` for the keyword, read the surrounding page, and only
-  use spellings/blocks/values the manual actually shows. If it's not in
-  these chapters, don't invent it — that's a `needs_review`, not a guess.
-- **Cite it.** The verdict.md reasoning for any manual-sourced option
-  names the source by section, e.g. `shiftup 2.0 (manual 3.13.3.1)`.
-
-**Before building any mechanism, search the manual for it. ORCA has probably
-already built it.** A rule, not advice: when the next step is something to be
-*constructed* rather than configured — orbital bookkeeping, a selection
-procedure, a geometry manipulation, a way to hold something fixed — grep
-`manual/orca/text/` first, and only start building once that search comes back
-empty. The rule above stops a guessed spelling; this one stops the far more
-expensive mistake of writing machinery for a problem ORCA already solves, and a
-hand-rolled mechanism is usually *worse* because it lacks the constraints the
-built-in one enforces.
-
-```
-grep -rn -iE "<what you want to do>" manual/orca/text/     # e.g. "active space", "guess"
-grep -rn -A4 "<<<SECTION 3.13" manual/orca/text/           # section headings of a chapter
-```
-
-Search by **intent** ("select active orbitals", "initial guess", "constrain",
-"freeze") rather than by the keyword you expect to exist — the useful hit is
-usually a feature name you had not thought of. And read the **option list** of a
-block you are already using.
-
-**Two aborts with documented remedies, recorded so the next occurrence costs a
-grep rather than a round of substitutions.**
-
-- **Redundant auxiliary basis.** `WARNING! Potentially linear dependencies in
-  the auxiliary basis` / `SHARK is not equipped to deal with this`, raised during
-  the RI/J metric decomposition and therefore *before* CASSCF starts. Substituting
-  a different auxiliary set does **not** fix it: the redundancy is a property of
-  the geometry and the diffuse functions sitting on it, not of which auxiliary
-  set was chosen, and one job spent refuting that is worth it before reaching for
-  a third substitution. Manual **2.7.10.2** gives the actual remedy, a pivoted
-  Cholesky trim of the nullspace shells:
-
-      %basis
-        PCDTrimAuxJ  Coulomb
-        PCDTrimAuxC  Coulomb
-        PCDThresh    -1
-      end
-
-  `-1` is the documented automatic threshold — do not hand-pick one. This trims
-  the **auxiliary** basis only, so the orbital basis, which is a control, is
-  untouched and results stay comparable with the rest of the set. That is the
-  reason to prefer it over shrinking the basis, which would fix the abort and
-  make the molecule incomparable. Verify on one calculation before applying it to
-  the rest, and confirm it engaged (`PCD(Thresh=Auto)-ok`) rather than assuming.
-
-- **NEVPT2 integral-transformation abort** (`ReIndex failed to read I_AV`)
-  following a clean, below-HF CASSCF. Not a resource limit — the transformation
-  itself reports done. Where it has been separated cleanly it tracked the *shape
-  of the state-average*: calculations with a single block, or with two blocks
-  identical in multiplicity and root count, completed; those whose blocks
-  differed in either aborted. `TrafoStep RI` (manual 3.16) is the only documented
-  option that changes which transformation runs. Note the CASSCF numbers are
-  already in hand when this fires — it is the PT2 step that failed — so the run
-  is not necessarily a loss.
-
-**On an error, search the manual before diagnosing.** An ORCA error message is
-a search string — grep it in `manual/orca/text/` before reasoning about what it
-might mean. The message is often exact about a restriction that is documented in
-full nearby, and the surrounding page usually says what to do instead. Guessing
-at a cause and testing the guess costs a job cycle each time; the grep costs
-nothing.
-
-**And when you conclude a thing "cannot be expressed", treat that as a
-hypothesis, not a finding.** A limitation inferred from the options you happen
-to know about is a statement about your reading, not about the program — and
-it has already cost a set of molecules excluded on a restriction the manual
-did not impose. Before recording something as impossible, re-read the full
-option list of the block involved.
-[evidence: EVIDENCE.md#cannot-be-expressed]
-
-**A documented incompatibility is cheaper than an experiment, but only if the
-manual states it.** Where the manual is silent on whether two features combine,
-that is genuinely unknown — test it on one molecule rather than assume, and
-record the result here.
-
-Three injection points, all in `state.json`:
+Three injection points, all in `state.json` — the ladder renders through these:
 
 - `extra_convergence_keywords` — simple-input keywords appended to the `!`
   line (not just convergence ones, despite the name).
@@ -1939,10 +2020,10 @@ Three injection points, all in `state.json`:
 - `extra_input_blocks` — list of whole `%block ... end` strings rendered
   verbatim before `%casscf`, e.g. `["%method\n   FrozenCore FC_NONE\nend"]`.
 
-All three persist across attempts (unlike one-shot `rotate_pairs`) — clear
-them in `state.json` when no longer wanted. The ladder still governs *when*
-to act and one-change-at-a-time still applies; the manual only widens
-*which* change is available within a category.
+All three persist across attempts (unlike one-shot `rotate_pairs`) — clear them
+in `state.json` when no longer wanted. The ladder still governs *when* to act
+and one-change-at-a-time still applies.
+
 
 ## Symmetry: `! UseSym`
 
@@ -1987,18 +2068,15 @@ is invariant); idealisation isn't, since the geometry is normally held fixed
 across a sweep so a residual measures the active space.
 
 **DO NOT use `CleanUpCoords False` to protect it — on this ORCA 6.1 install
-that keyword silently corrupts the SCF by several hartree.** ORCA reorients
-the molecule into its canonical symmetry frame and builds the
-symmetry-adapted orbitals *there*; the keyword then suppresses the coordinate
-update, so the SALCs no longer match the coordinates the integrals use. The
-projected basis stops being orthonormal and the variational principle stops
-binding, so energies come back **below** the true minimum — with clean
-convergence banners, plausible excitation energies and correct per-irrep
-active-space counts. Only the total-energy gate catches it. `! UseSym` on its
-own is sound. Manual 2.19.6 does **not** document that the reorientation is
-skipped along with the idealisation, so treat this as measured behaviour of
-the installed build rather than a documented restriction — and re-check it
-after an ORCA upgrade. [evidence: EVIDENCE.md#cleanupcoords-corruption]
+that keyword silently corrupts the SCF by several hartree.** ORCA builds the
+symmetry-adapted orbitals in its canonical frame; the keyword suppresses the
+coordinate update, so the SALCs no longer match the coordinates the integrals
+use and energies come back **below** the true minimum — with clean banners,
+plausible excitation energies and correct per-irrep counts. Only the
+total-energy gate catches it. `! UseSym` on its own is sound. Manual 2.19.6 does
+**not** document this, so treat it as measured behaviour of the installed build
+and re-check after an ORCA upgrade.
+[evidence: EVIDENCE.md#cleanupcoords-corruption]
 
 **Protect the geometry by reading it back instead**, which measures what the
 keyword only promised. ORCA's `SYMMETRY HANDLING SETUP` block prints
@@ -2124,18 +2202,15 @@ run-local (readback 4). Note the CASSCF module prints
 `NormalPrint`, so rule D's ordinary composition check needs no probe at all;
 the probe is for labelling MOs *outside* the active space.
 
-**Reduced vs unreduced is the distinction rule G turns on.** A "reduced
-orbital population" is a population **per angular-momentum type**, summed
-over every shell of that type on the atom — manual **5.1.1.1**: "the sum of
-populations of each p\(_z\) orbital at a given atom is the reduced orbital
-population of the p\(_z\) function." That is why the reduced table shows
-`0 C  s` / `0 C  pz` with no principal quantum number, and why it cannot
-tell a diffuse 3s from a valence 2s. The **unreduced** table
-(`Print[P_OrbPopMO_L]`, manual 5.1.2.1 — also printed by `! LargePrint`)
-does not aggregate: its rows are `0C 1s / 2s / 3s / 4s / 5s`,
-`0C 1pz / 2pz / …`, one per contracted shell, in the order the shells appear
-in `BASIS SET IN INPUT FORMAT` in the same output. See rule G for what that
-does and does not buy.
+**Reduced vs unreduced is the distinction rule G turns on.** A "reduced orbital
+population" is summed **per angular-momentum type** over every shell of that
+type on the atom (manual **5.1.1.1**), which is why its rows read `0 C  s` /
+`0 C  pz` with no principal quantum number, and why it cannot tell a diffuse 3s
+from a valence 2s. The **unreduced** table (`Print[P_OrbPopMO_L]`, manual
+5.1.2.1, also printed by `! LargePrint`) does not aggregate: its rows are
+`0C 1s / 2s / 3s / 4s / 5s`, `0C 1pz / 2pz / …`, one per contracted shell, in
+the order the shells appear in `BASIS SET IN INPUT FORMAT` in the same output.
+See rule G for what that does and does not buy.
 
 **Open-shell SCF under `! UseSym`: run the reproducibility check, don't
 assume it fails.** Change nothing but a verbosity keyword, confirm the
@@ -2169,150 +2244,21 @@ defect.
 
 ## Scoring a finished sweep against the benchmark
 
-How states are paired with references dominates the reported error — the
-same runs score several times worse under naive pairing than under
-character-aware pairing, with nothing about the chemistry different.
-**Decide the pairing rule before looking at any number.**
+**Read `SCORING.md` in full before pairing a single computed state with a
+reference, and decide the pairing rule before looking at any number.** How
+states are paired dominates the reported error — the same runs score several
+times worse under naive pairing than under character-aware pairing, with nothing
+about the chemistry different.
 
-### Identifying a computed state
+**It is read only at the end of a sweep, with the key in hand** — nothing in the
+ladder calls into it mid-run, and a blind arm reads "Identifying a computed
+state from its own output" instead.
 
-**Match by character, never by energy order.** Sorting both sides and
-pairing them off asserts you computed the same states in the same order.
-Where a whole class is missing (Rydberg, say), every pairing past the gap
-shifts onto the wrong partner and reports a *coverage* failure as an
-*accuracy* failure. Partition both sides into valence/double/Rydberg first,
-pair only within a class and multiplicity. **"Valence" is too coarse** —
-n→π\* and π→π\* are both valence and not the same state; sub-partition by
-the donor/acceptor character the reference names in its own term symbol.
-Where a reference specifies a state by **irrep**, the irrep is the
-discriminator and nothing else will do. **An irrep and multiplicity alone
-do not identify a state** — a molecule routinely has several states of the
-same symmetry/multiplicity (a valence n→π\* and a Rydberg n→3p can both be
-the second A2 singlet); keying by symmetry label alone silently selects
-whichever comes first and mis-assigns its class. Require whatever the
-reference names beyond symmetry — `(n,π\*)`, `(π,3s)`, `(n²,π\*²)` — to
-agree too.
-
-Four independent identification routes, roughly strongest first:
-
-1. **Degeneracy** — strongest with no symmetry label. A state degenerate in
-   the true point group must return at the same energy in the subgroup
-   blocks the reduction names (linear-in-C2v: Pi = B1+B2, Delta = A1+A2,
-   Sigma non-degenerate). It **confirms** a state with no other label, and
-   **refuses** one that would otherwise be banked — a reference that must
-   be non-degenerate can't be matched by a computed *pair*, however close
-   the energy. Make it the acceptance condition, written down before the
-   job runs. [evidence: EVIDENCE.md#degeneracy-identification]
-2. **Irrep from the CI configuration** — in an abelian group the irrep of a
-   configuration is the product of the irreps of the orbitals that differ
-   from the reference, computable from the CI string alone with symmetry
-   off. Earns its keep where several near-degenerate states share one donor
-   with different acceptors (or vice versa): nearest-energy pairing can
-   cross-match a whole family with every residual still small and
-   plausible. Script this once and reuse it — done by hand it isn't applied
-   consistently, and states a script would have identified go unmatched.
-   [evidence: EVIDENCE.md#ci-derived-irrep]
-3. **Transition-dipole polarisation** — each dipole component spans a known
-   irrep in an abelian group, so from a totally symmetric ground state
-   polarisation names the excited state's symmetry directly (ORCA prints
-   DX/DY/DZ per root even with `! UseSym` off, free). Degrades with the
-   point group: in C2v only one irrep is dark (nearly everything gets
-   labelled); in D2h five of eight irreps are dark, mutually
-   indistinguishable. Decide *before* dropping symmetry whether target
-   states are reachable by polarisation in this group.
-4. **CI configuration borrowed from a sibling run** — weakest, since two
-   runs order active orbitals independently, so a configuration string
-   means something only inside one run. Free test: a triplet cannot lie
-   above the singlet of the same orbital excitation — if the borrowed
-   mapping implies it does, the mapping is wrong.
-
-**The totally-symmetric block is the least reliable place to read a
-degenerate term's energy** — every other state of that overall symmetry
-lives there too. Read the degeneracy check and reported energy from the
-non-totally-symmetric components, exclusive to the term.
-
-Where nothing disambiguates, record **unmatched** — costs coverage; a
-wrongly matched state costs coverage *and* poisons the error.
-
-### Classifying the computed side
-
-**Classify by CI configuration.** Dominant configuration vs. the ground
-gives excitation rank directly (one orbital changed = single, two =
-double). Pairing a computed single against a doubly-excited reference is
-the same error as pairing across classes, invisible unless the computed
-side is classified at all — reference sets are disproportionately
-interested in doubles. **A root with no dominant configuration can't be
-classified by rank** — where weight is spread thin with nothing clearly
-ahead, the underlying problem is a poorly defined active space; fix that
-before scoring. Related symptom: two adjacent roots sharing the *same*
-dominant configuration at comparable weight is one physical state split
-across two roots, invisible to any energy-based check.
-
-### Pairing rules
-
-**A reference with no like-character computed counterpart is
-NOT_COMPUTED** — never matched to something else to shrink an error term.
-**The converse matters just as much: a COMPUTED state with no reference
-counterpart must be DROPPED, not paired.** A reference set is often a
-curated subset, so a correct calculation routinely produces states it
-doesn't list; energy-order pairing inside a class then assigns your lowest
-computed state to the reference's lowest listed one. Signature: a large
-**negative** error, whole eV not tenths, concentrated in the class with
-fewest reference states — no active-space change will move it. **A
-repeated state label carrying a footnote marker is one state, not two** —
-score the primary value, record the alternative as a footnote, never a
-missing state. **Report per-molecule coverage alongside the error** —
-computing only a class's first few states and pairing against its lowest
-references assumes those are the lowest-energy ones, which partial coverage
-doesn't guarantee. Where several small "errors" on a labelled cluster
-reorganise into one large, internally consistent pattern under
-character-based re-pairing, that's the signature of a wholesale identity
-swap, not several unrelated inaccuracies.
-
-### Reading the numbers
-
-**Exclude physically impossible values from the aggregate, but do not let
-that end the molecule.** A computed relative state energy above
-`config.MAX_PLAUSIBLE_EXCITATION_EV` (30 eV), at either CASSCF or NEVPT2
-level, is a corrupted result — an intruder-state PT2 breakdown or worse —
-not a real excitation energy. One such value left in a set can dominate its
-aggregate error by itself, so drop it from the scoring with the reason
-recorded. This is a **scoring** rule: it says the number is unusable, not
-that the molecule is finished. The attempt budget is unaffected, and the
-next attempt tries a different fix as usual.
-
-**Parse NEVPT2 energies by the ROOT column, never by position** — NEVPT2
-reorders states relative to CASSCF. Three consecutive attempts here were
-wrong in different ways, each producing plausible output: positional reads
-silently swapped states; taking only the last `NEVPT2 TRANSITION ENERGIES`
-block left the other multiplicity holding CASSCF energies (mixing levels of
-theory, inflating every error by the dynamic-correlation size); scanning to
-end-of-file let absorption-spectrum tables overwrite entries, putting a
-state *below* its own ground state. **Check the ground state comes out
-lowest** before trusting any aggregate — one line, catches nearly
-everything. [evidence: EVIDENCE.md#nevpt2-parsing]
-**Reference every block to the ground multiplicity** — a
-single-multiplicity run reports transitions against its own lowest root
-(triplet-only reports T→T gaps); combine blocks through absolute energies,
-`dE(m,k) = E(m,k) − E(ground_mult, 0)`.
-
-**Prefer narrower state-averaged windows** (quantified under rule E).
-Splitting multiplicities into separate blocks is cheap; separate *jobs*
-also work, at the cost that each relaxes its own orbitals so `dE` becomes a
-difference between two orbital sets — note it when it happens. How large
-that cost is isn't established: a whole-arm comparison suggested several
-tenths of an eV, but re-running with blocks joined showed the apparent bias
-was **mis-paired states**, not orbital relaxation. Two lessons: a
-systematic aggregate offset is a *hypothesis about a mechanism*, since the
-aggregate can't distinguish "computed wrong" from "matched wrong"; and once
-scoring is known to mis-pair, every pattern in the output is suspect,
-including the ones that look physical. [evidence: EVIDENCE.md#block-splitting-cost]
-
-**Do not state a verdict from a partial sample.** An effect read off
-finished runs will change sign, size, or evaporate as the rest land — runs
-don't finish in random order, so an early sample is biased toward whatever
-converges fastest. Fix the stopping point in advance; report partial
-results as partial.
+`SCORING.md` carries what needs the key: pairing a named state to a reference
+(match by character, never energy order; refusing coarse keys), the pairing
+outcomes (`NOT_COMPUTED`, the converse `DROPPED`, per-molecule coverage), and
+reading the aggregate (the plausibility cut, block-splitting cost, reporting the
+tail alongside the mean, and not stating a verdict from a partial sample).
 
 ## Things to never do
 
@@ -2344,6 +2290,15 @@ results as partial.
   - **a derived classifier needs a sensitivity check before its verdicts are
     quoted, not after.** If the answer moves when the cut moves across a
     plausible range, it is a threshold, not a measurement.
+  - **prefer a cut RELATIVE to the same calculation over an absolute one.**
+    Where a quantity's scale varies by system, a fixed number is a transferable
+    threshold only by luck. Stein & Reiher's active-space selection turns on
+    exactly this, scaling each orbital's entropy to the largest one in that same
+    calculation. This file already reached that instinct once, for readback 2,
+    and then wrote every other threshold as an absolute. Those are not wrong —
+    several were calibrated here — but when one next misfires, **re-expressing
+    it relative to the same run's own distribution is the first thing to try,
+    ahead of widening it.** [evidence: EVIDENCE.md#relative-vs-absolute-cuts]
 
   [evidence: EVIDENCE.md#probe-before-grep]
 - **Never treat an empty grep as an answer without confirming the search path
@@ -2352,6 +2307,38 @@ results as partial.
   directory being searched; before concluding it is present, read the matched
   line in context. `grep -c` returning 0 or 1 is not a measurement until both
   are done. [evidence: EVIDENCE.md#probe-before-grep]
+- **Never name a benchmark system, spec or state in this file, `SIDECAR.md`,
+  `SCORING.md`, `ORCA-KEYWORDS.md` or `EVIDENCE.md`.** These are read while
+  deciding, so an example drawn from a previous test — "molecule X needed a
+  bigger space", "the failures were A, B and C" — hands a blind arm the answer
+  for those systems and quietly converts judgment into recall. It contaminates
+  every arm that reads the file, including ones that do not yet exist.
+
+  **The same applies to measured magnitudes**, not only to names. A figure from
+  a previous sweep — an MAE for some class of state, an error ratio, a hit rate,
+  a count of how many states failed — is an expected answer for this benchmark,
+  and a rule quoting one invites the next run to be judged against a remembered
+  number instead of against its own output. That is the fitting-to-answers this
+  file forbids, arriving through the policy rather than through the data.
+
+  Findings still belong here; identities and magnitudes do not. Record the
+  **class** and the **direction** — "cyclic conjugated ketones and thiones",
+  "the worst cases requested well under half the states the manifold holds",
+  "this class carries an error almost an order of magnitude larger than an
+  ordinary single". A class is transferable chemistry and is what makes a rule
+  applicable to a molecule never seen; a name is a lookup, and a magnitude is an
+  expected answer. The same goes for spec ids and concrete state labels.
+
+  **Scope is the five shared policy files.** An arm's own `TASK.md`/`SETUP.md`
+  may name the molecules that arm was *given* — its input is not a leak, and
+  geometry provenance has to stay auditable. What an arm file still may not
+  carry is which of its molecules proved hard, what their answers are, or how a
+  previous sweep scored them.
+
+  Audit by searching all five files for the reference set's own molecule names,
+  and for sweep-derived magnitudes (`MAE`, `n of m`, ratios, error ranges in eV
+  or %). Expected count: zero. Operational thresholds are not examples and stay
+  — a NOON bound, a weight floor, a gate in eV, a documented ORCA tolerance.
 - Never restart the attempt counter or re-run an already-`converged`
   molecule without being asked.
 - **Never resolve a missing input file by searching for its name.** A wildcard

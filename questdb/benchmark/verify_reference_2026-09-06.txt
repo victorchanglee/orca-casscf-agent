@@ -1,5 +1,0 @@
-self-test: all checks pass
-
-558 reference rows over 83 molecules
-  problems: 1  ({'pair': 1})
-  acetone__s04           3A1(pi,pi*)                [pair] CASSCF 6.218 / SC-NEVPT2 6.28 on no mult-3 row of acetone

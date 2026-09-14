@@ -96,6 +96,15 @@ CHAPTERS = {
     # 5.2 -- NBO/NPA, an orbital-composition route independent of the Loewdin
     # partitioning rule D's checks currently rely on. Added 2026-08-26.
     "Natural Bond Orbital (NBO) Analysis": "spectroscopyproperties/nbo.html",
+    # 3.1 -- wavefunction types, and specifically 3.1.3 "UNO, UCO and QROs
+    # input", the ! UNO / ! UCO keywords and the .uno/.uco files they write.
+    # Added 2026-09-09: 2.6 SCF forward-references this section by name and
+    # the chapter was absent, so a grep for the UNO input syntax came back
+    # empty from a set that never contained it. Wanted for the high-spin UHF
+    # natural-orbital guess (Bao & Truhlar, JCTC 2019, 15, 5308) -- a guess
+    # ordering distinct from every one this project has tried, all of which
+    # are ground-spin-state.
+    "Wavefunction types (RHF, UHF, ROKS)": "modelchemistries/hftype.html",
 }
 
 MANUAL_VERSION = "ORCA 6.1"

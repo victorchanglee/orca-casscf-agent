@@ -36,7 +36,74 @@ that standing is part of the finding. Do not promote such a passage into a rule.
 
 ---
 
+# Working method
+
+<a id="one-method-over-many"></a>
+## one-method-over-many
+
+*Supports: "There is no universal method. Deciding per molecule IS the task."*
+
+**Every sweep in this repo that was run as one method over many molecules
+failed, and each failed on a different subset.** Three, by the shape of the
+failure:
+
+- a **frontier-filled** space (count requested, ORCA fills from the frontier)
+  silently got the wrong orbitals;
+- an **AO-targeted** space (AVAS) was too small for one class of system and too
+  large for another;
+- an **occupation-ordered** space (correlated natural orbitals) suited some
+  molecules and scattered on others.
+
+In each case the method itself was fine. Applying it universally was not, and
+the expense is that it always *half*-works — so it keeps looking like it needs
+one more patch rather than like the wrong question.
+
+**The second-order version is just as wrong and harder to spot:** a **rule that
+selects the rule** ("if the space is contiguous use method A, else method B").
+That is still one procedure over all molecules, one level up, and it has the
+same failure shape.
+
 # Readbacks
+
+<a id="trah-output-parsing"></a>
+## trah-output-parsing
+
+*Supports: step 5's four convergence banners and the `N(occ)` fallback.*
+
+**ORCA 6.1 signals CASSCF convergence four different ways, and matching only the
+first makes a genuinely converged run parse as failed.**
+
+| phrasing | printed by |
+|---|---|
+| `THE CAS-SCF ENERGY   HAS CONVERGED` | energy criterion, ETol |
+| `THE CAS-SCF GRADIENT HAS CONVERGED` | gradient criterion, GTol |
+| `THE CASSCF CALCULATION HAS CONVERGED` | older versions |
+| `CASSCF CONVERGED AFTER <n> CYCLES` | **TRAH only**, as a SUCCESS banner, with none of the other three anywhere in the file |
+
+Any of the four counts; `parsing.CASSCF_CONVERGED_RE` matches all of them. The
+failure case is an iteration count hitting `maxiter` with none present. A run
+that reached NEVPT2 necessarily converged — ORCA refuses to start PT2 otherwise
+— so NEVPT2 output contradicting a "not converged" verdict means the parse is
+wrong, not the run.
+
+**The TRAH form is not exotic, and the mis-parse is quiet.** Rule C's escalation
+switches `orbstep` to TRAH, so this policy reaches that output style *by being
+followed*. A run that converged and ran NEVPT2 to completion then parses as
+failed, and the ladder proposes escalating `orbstep` again rather than reading
+the result it already has.
+
+**TRAH also prints no `N(occ)=` line at all**, which silently disables *every*
+occupation-based check in the ladder — a converged run judged on no occupation
+evidence whatsoever. The occupations are not missing, only that summary line.
+`parsing` falls back to the `Determined orbital ranges:` block, which every
+orbstep prints, and slices those MOs out of the LOEWDIN populations already
+parsed.
+
+That range is the right anchor precisely because it is **declared, not
+inferred**. Filtering instead for occupations that merely *look* fractional
+would drop an active orbital pinned at exactly 2.0000 or 0.0000 — which is the
+rule-D spectator case — and misalign the whole window.
+
 
 <a id="ci-weight-outlier"></a>
 ## ci-weight-outlier
@@ -72,6 +139,44 @@ is what makes it dangerous: an error already inside an acceptable band is drawn
 from exactly the population this pattern hides inside.
 
 ---
+
+# Rule C — convergers
+
+<a id="converger-failure-directions"></a>
+## converger-failure-directions
+
+*Supports: rule C's "TRAH to converge, SuperCI_PT to finish".*
+
+**The two convergers fail in opposite directions, so neither is a global
+default.** From outside they look identical — no converged banner, an iteration
+count at the ceiling, a job that dies on the wall — and they take opposite
+fixes.
+
+**TRAH will not stop when it is already converged.** It imposes its *own*
+gradient-norm threshold of **1.00e-05**, printed in its `TRAH setting` block and
+25x tighter than CASSCF's own **2.50e-04** (printed as `Orbital gradient
+convergence`). A block that plateaus between the two iterates toward its
+500-macro ceiling on converged orbitals and never reaches NEVPT2 — burning the
+entire walltime and producing no excitation energies from a wavefunction that
+was already good. Expect this on a noticeable minority of blocks, not as a
+rarity. Manual 3.13.3.2 documents **no settable CASSCF-TRAH tolerance** ("no
+need to play with any input parameters"), so there is no keyword to reach for.
+
+**SuperCI_PT (the default) converges too slowly on hard cases** and exhausts
+`casscf_maxiter`, reaching `MACRO-ITERATION 500` with dE still an order of
+magnitude above `etol`, at which point ORCA aborts with "This wavefunction IS
+NOT FULLY CONVERGED".
+
+**What the restart is worth.** Dropping `orbstep` and restarting from TRAH's own
+orbitals under the default SuperCI_PT — changing nothing else — has turned a
+full-walltime timeout into a job of tens of minutes to a couple of hours. An
+order-of-magnitude saving, and the difference between a result and no result.
+
+**SuperCI_PT is also the documented choice wherever active occupations sit at
+exactly 2.0 or 0.0** (manual 3.13.3.1: it "is robust with respect to orbitals
+that are exactly doubly occupied or empty", while SuperCI/DIIS/KDIIS "can
+struggle" with them). A rule-G Rydberg space is defined by orbitals at NOON ~ 0,
+so reaching for TRAH there by reflex is backwards.
 
 # Rule D — rotation, AVAS, guesses
 
@@ -396,7 +501,7 @@ and the check fires correctly.
 Cu–Cl or Zn–S (both ≈ 2.07 Å) or Al–C (≈ 1.96 Å). In a diatomic that is fatal —
 the core collapses to a single atom and the bonding partner's own orbitals read
 as remote. Radii scale with the elements involved, so the test has to as well; a
-per-element rule still correctly refuses two carbons para across a benzene ring
+per-element rule still correctly refuses two carbons para across an aromatic ring
 at 2.79 Å.
 
 **`expected_active_atoms` has a delocalization trap.** All three dimensions
@@ -423,6 +528,124 @@ symmetry* have no "dominant" one, which is why noise decides it.
 The real contaminated case sits at 32%, well clear of the 50% floor.
 
 ---
+
+<a id="high-spin-uno-ordering"></a>
+## high-spin-uno-ordering
+
+*Supports: rule D's third guess ordering, high-spin UHF natural orbitals.*
+
+**Why it is a different object, not a third swap.** Every other ordering in rule
+D is built from a **ground-spin-state** calculation — energy-ordered RHF/UHF, MP2
+natural orbitals relaxed or unrelaxed, `SymRelaxSCF`. So "both orderings are
+spent" means both *ground-state* orderings.
+
+**The motivating failure, stated by the authors of the scheme.** Bao & Truhlar
+(*JCTC* **2019**, 15, 5308): the desired orbitals "are not well optimized in a
+ground-state calculation, and therefore, the orbital energies are in a wrong
+order for use in excited-state calculations, or the desired orbital is not even
+present." They add that **"some needed Rydberg orbitals can also be occupied in
+a HS state"** — which is why this ordering touches rule G as well. A high-spin
+UHF promotes electrons into exactly those orbitals, so its natural orbitals
+carry them.
+
+**Standing:** a named lever, not a cure. Judge it on the same acceptance
+condition as every other ordering — the realised space read back, never the
+energy — and expect the same low base rate as
+[the swap measured above](#guess-swap-base-rate).
+
+<a id="chemical-intuition-sizing"></a>
+## chemical-intuition-sizing
+
+*Supports: the sidecar's chemical-intuition fallback — "state the intuition as
+target ORBITALS and let AVAS derive the count".*
+
+**Two ungrounded spaces are not equally auditable.** "CAS(8,7) looked right" is a
+bare number. "The π system spans these six atoms, so the target AOs are their
+perpendicular p orbitals" is a chemical claim that *produces* a number, and it is
+checkable three ways the bare count is not:
+
+1. **Reproducible** — another run naming the same orbitals gets the same space.
+2. **Checkable at attempt 0** — the derived `(n,o)` can be compared against
+   ordinary electron counting before anything is submitted, rather than six
+   attempts later.
+3. **Propagates into the other checks** — the claim is recorded as an AO list, so
+   `expected_active_elements` and rule D's element/shell/atom checks follow
+   directly from it instead of being invented separately.
+
+**It does not upgrade the grounding.** Deriving rigorously does not make the
+space cited: `grounded_in` stays `[]` and `grounding_type` stays
+`chemical_intuition`. What changes is that the judgement becomes one another
+chemist can audit from the same output. See
+[fitting-to-answers](#fitting-to-answers) for the opposite case — a parameter
+chosen to reproduce an expected answer, which is not auditable at all.
+
+<a id="composition-check-calibration"></a>
+## composition-check-calibration
+
+*Supports: rule D's element check (50% floor) and the `expected_active_atoms`
+delocalization trap.*
+
+**Element, not shell; summed, not dominant-row.** The two cases that fix the
+form of the test:
+
+- a real H-contaminated carbonyl orbital has `H s` as its **largest single
+  row**, but sums to only ~**32%** declared character — flagged, correctly;
+- a delocalized aromatic π orbital has its "dominant atom" decided by noise, but
+  sums to **overwhelmingly** declared character — clean, correctly.
+
+A dominant-row test gets the first right and the second wrong. Summing over
+declared elements gets both.
+
+**50% is deliberately permissive** — majority declared character passes. The
+check exists to catch an orbital built *more* from undeclared than declared
+atoms, not to enforce purity.
+
+**Never inferred by majority vote over the space's own orbitals.** A small
+deliberate space can legitimately have its true chromophore atom as a minority
+by count, so a vote would ratify a contaminated space using the contamination.
+`expected_active_elements` records what was *claimed*, and the check compares
+result against stated intent.
+
+**The `expected_active_atoms` delocalization trap, verified.** All three
+optional dimensions derive from a *single dominant* Löwdin row. For a localized
+orbital that is meaningful — a spurious H-1s spectator really is ~**68%** one
+hydrogen. For a delocalized one it is not: across the MOs of a π system over
+equivalent ring carbons the assignment varies arbitrarily per MO, so declaring a
+*subset* of a conjugated system flags a perfectly good π orbital.
+
+This is a symmetry problem in disguise — atoms equivalent by symmetry have no
+dominant one. Under `! UseSym` the irrep answers the question the dominant atom
+cannot.
+
+<a id="bond-order-vs-radius-table"></a>
+## bond-order-vs-radius-table
+
+*Supports: rule D's atom check, and the note that ORCA already prints a bond
+list.*
+
+**ORCA prints two thresholded bond lists on every run here, by default**, each
+already the shape the atom check builds by hand from Cordero radii:
+
+| print | quantity | manual | threshold keyword (`%method`) |
+|---|---|---|---|
+| `LOEWDIN BOND ORDERS (THRESH 0.050000)` | Wiberg index in the Löwdin basis | **5.1.2** | `LOEWDIN_BONDORDERTHRESH` |
+| `Mayer bond orders larger than 0.100000` | Mayer bond order | **5.1.4** | `MAYER_BONDORDERTHRESH` |
+
+(Both listed in manual 5.1.12, Table 5.3.)
+
+**Why this is recorded rather than adopted.** The radius test is
+geometry-derived and therefore **independent of the wavefunction under
+examination**, while a bond order comes from that run's own density — weaker
+evidence for policing that run's own orbitals, even though bond order reads the
+total density and the check reads single orbitals. So it is not a swap to make
+silently.
+
+**The reason to record it at all** is the failure mode the radius table already
+has: a per-element-pair Cordero table with a hand-set `COVALENT_BOND_TOLERANCE`
+of 1.2 is a hand-rolled mechanism. The next time it fails on a heavy-element
+pair, the right first move is to compare it against the printed bond orders on
+that molecule — not to widen the tolerance again. See also
+[relative-vs-absolute-cuts](#relative-vs-absolute-cuts).
 
 # Rule E — space and root sizing
 
@@ -480,6 +703,235 @@ the check fires on every attempt until the budget is exhausted, each converging
 cleanly. Not a misfire: every check is locally correct, but the assumption that
 a stopping gap exists above the wanted states does not hold there.
 
+<a id="narrow-calculations-beat-wide"></a>
+## narrow-calculations-beat-wide
+
+*Supports: rule E's "a molecule is not the unit of work, and this is the DEFAULT
+SHAPE", and the sidecar's how-many-calculations decision.*
+
+**The positive cases of the replication arm are the evidence, and the finding is
+structural rather than a matter of tuning.** Where the active space and
+state-average were *given* and the published values were reproduced, the shape
+of those calculations is consistent: many calculations per molecule, each
+averaging few roots, most over a single multiplicity block. The blind arms
+produced the inverse shape — approaching one calculation per molecule, each
+averaging several times as many roots. Roughly the same number of states in
+total, organised inside out.
+
+**Narrower is better inside the successful protocol too, not just between
+protocols.** Ranking its own specs, the ones that reproduced averaged fewer
+roots than the ones that did not. So this is not only a coverage effect from
+splitting; the narrow window is also more accurate, which is the same direction
+as the independent narrow-vs-wide comparison recorded under rule E.
+
+**Why the wide shape loses.** Averaging states that do not share orbitals
+compromises the orbitals for all of them, and a window wide enough to reach a
+high state has diluted every low one to get there. The wide arm also cannot
+express a per-state active space at all: one space must serve every state it
+covers, so a valence and a diffuse state are forced onto the same orbitals.
+
+**What this does NOT license.** The grouping is not to be copied from another
+study's job layout — that would be reproducing a protocol rather than deriving
+one, and it is unavailable to a blind arm by construction. The criterion is
+chemical and derivable per molecule: states share a calculation when they are
+near-degenerate, or when they are built from the same orbitals. A degenerate
+manifold is never split.
+
+**Reproduce:** count specs per molecule and roots per spec in the replication
+arm's spec index, against `runs/*/state.json` in each blind arm; then within the
+replication arm, compare roots per spec between the specs that reproduced and
+those that did not.
+
+<a id="coverage-failure-modes"></a>
+## coverage-failure-modes
+
+*Supports: rule E's structural root floor, the quartet-block rule, and the
+splitting trigger.*
+
+**Coverage, not accuracy, is what limits this project.** Both arms score only a
+small fraction of the reference states available to them, and the arm with the
+full ladder improves MAE over the no-policy arm while still leaving most
+reference states unpaired. The ladder is already buying accuracy. It is not
+buying states.
+
+**Attribution of the reference states never produced**, from the scored output
+joined to each run's requested `mults`/`nroots`, in rank order:
+
+1. **Too few roots in the block** — the largest group. The state lies above the
+   requested window.
+2. **Enough roots, but the space could not build it** — spread across ordinary
+   singles, Rydberg states, doubles and transition-metal cases.
+3. **No block of that multiplicity at all** — the smallest group, and entirely
+   one shape (below).
+
+**The gap test would not have fired on the largest group.** Rule E's root
+sub-check keys on a small gap at the top of the window; group 1 is states
+outside a window whose top gap was unremarkable. Truncation is the rarer
+failure; stopping short is the common one.
+
+**The shortfall is concentrated, not uniform** — which is why a blanket increase
+is the wrong fix. On average the arm *over*-requested relative to the
+reference's own median state count, in every multiplicity. The misses sit in
+dense manifolds: azines and open-shell radicals, where the worst cases asked for
+well under half the states the manifold holds.
+
+**Every missing-block failure was the same shape:** quartet states on an
+open-shell doublet, where only the doublet block was run. The no-policy arm ran
+a quartet block on well under half the molecules that have quartet reference
+states.
+
+**Splitting.** The no-policy arm split nothing — one calculation per molecule
+throughout — against an arm that split most molecules into more than one.
+
+**Standing of the splitting comparison: weak, and it is not the argument.**
+Rows on split molecules scored slightly better, but the comparison is
+confounded: a molecule is likelier to be split *because* it is hard, so the
+direction of the bias is unknown and probably understates the effect. The case
+for the splitting trigger rests on the Rydberg share of the misses — large,
+across both the too-few-roots and space-cannot-build groups — not on that
+difference.
+
+**Two limits on this analysis.**
+
+- The no-policy arm's failures are not defects in the ladder; they are failures
+  the ladder needs a **trigger** for. Where the ladder as written would have
+  fired, that is said above.
+- Of the "space could not build it" group, the doubles are what rule E's rank
+  census was added to catch, and the census postdates those runs. That subset
+  may already be closed; this data cannot tell.
+
+**Reproduce:** join the scored output to each arm's `runs/*/state.json` on the
+molecule, **case-insensitively** — the scorer lowercases while run directories
+keep the published capitalisation of element symbols, and a literal join
+silently drops a large minority of molecules and skews every count. See
+[[scorer-drops-renamed-stems]].
+
+<a id="coarse-key-pairing"></a>
+## coarse-key-pairing
+
+*Supports: `SCORING.md`'s refusal of coarse pairing keys, and rule D's
+"a residual of several eV is almost never an accuracy problem".*
+
+**Error rises monotonically as the pairing key weakens.** Grouping scored states
+by the key that matched them — multiplicity alone, coarse class, character type,
+specific term — the mean error falls at every step from the weakest key to the
+strongest, in both arms. Multiplicity alone is worst by a wide margin. That
+ordering is the finding: a weak key is not a noisier version of a strong one, it
+is pairing states that are not counterparts.
+
+**What the multi-eV residuals actually are.** Inspecting every character-matched
+residual above 2 eV in both arms:
+
+- they are overwhelmingly **negative** — the computed state lies below the
+  reference state it was matched to;
+- they are almost all **ordinary valence single excitations**, not Rydberg, not
+  transition-metal, not doubles;
+- the residual is **large at CASSCF as well as at NEVPT2**, with the same sign
+  and similar size.
+
+That last point rules out a correlation problem: if the reference wavefunction
+were sound and only the perturbation were failing, CASSCF would be close. Both
+being far out means the computed state is a **different state**.
+
+**The mechanism, read off the rows.** Three shapes, in decreasing frequency:
+
+1. **Same character label, different member of the family.** A molecule carries
+   several states of one type — several n→π\*, several π→π\* — so the type
+   selects a family rather than a state, and pairing inside it falls back to
+   energy order. Our lowest member gets matched to whichever member the
+   reference listed, which may be several eV higher.
+2. **A type mismatch admitted through a coarser fallback key.** Where the type
+   did not match, the scorer dropped to a class-level key and paired anyway —
+   producing some of the largest residuals in the set.
+3. **A reference row whose own character field is absent, "not determined", or
+   mixed**, matched against a pure type because there was nothing else to key
+   on.
+
+**Two weaker signals, recorded so they are not mistaken for the mechanism.**
+Within a character class, higher-energy members do carry more error and a more
+negative mean than the lowest — real, but a modest trend, and the extreme
+residuals are not confined to the higher members. Class ambiguity on its own
+(the class holding more than one reference state) separates only weakly. Neither
+is strong enough to be used as a gate by itself; the key strength above is.
+
+**Refusing the weak keys is bookkeeping, not chemistry.** Recording them
+`unmatched` moves their error from the accuracy column to the coverage column,
+where it belongs, and leaves a residual that measures states actually
+identified. The coverage cost is substantial and is the true state of the
+pairing. It must never be reported as an accuracy improvement — that is the
+fitting-to-answers this project forbids, and the point of the change is honesty
+about what was identified, not a smaller number.
+
+**Reproduce:** group `abs(residual_eV)` by `pairing`; then for every
+character-matched row above 2 eV, print `residual_eV` beside `residual_casscf_eV`
+and compare `benchmark_type` against `arm_type`.
+
+<a id="doubles-dominate-the-error"></a>
+## doubles-dominate-the-error
+
+*Supports: rule E's rank census — "where the space could carry one, zero rank-2
+roots is an ACTION".*
+
+**A doubly-excited state computed as a single is the largest single source of
+error measured in this project.** Cross-arm scoring was joined to the
+reference's own single-excitation percentage (`%T1`; the reference treats values
+below ~85% as carrying doubly-excited character, and genuine doubles sit far
+lower). Sorting scored states by that gives a clean separation: where the
+reference state has real double character and we returned a rank-1 single, the
+error is almost an order of magnitude larger than for ordinary singles. Nothing
+else in the scoring separates that sharply.
+
+**Computing the double is the fix, and the effect is large.** In the arm that
+did produce doubles, the same class of reference state fell back into the
+ordinary error range. The arm with no engineered policy produced a double for a
+double **never**, across every opportunity it had; the arm with the ladder
+managed it for most of them. That difference is most of the MAE gap between the
+two arms.
+
+**Leverage.** These states are a small minority of everything scored and carry a
+large fraction of all absolute error, and they make up much of the extreme tail.
+Closing the class is therefore worth more than any across-the-board improvement
+to the states that already work.
+
+**The error distribution is not Gaussian, and the mean is the wrong summary on
+its own.** The median absolute error is several times smaller than the mean,
+because a small minority of extreme residuals carries most of the total error.
+Any statement about "the MAE" that does not also say what the tail is doing
+describes almost none of the states in it.
+
+**Two predictors that do NOT work, both worth not rebuilding.**
+
+- **Our own rank census, used as an error predictor.** Roots we compute *as*
+  rank 2 are not the bad ones — in one arm they scored *better* than singles,
+  in the other only mildly worse. The signal is the **absence** of a double
+  where one belongs, never the presence of one. That is why the rule keys on an
+  empty rank-2 census in a space that structurally admits doubles, and not on a
+  rank-2 root being present.
+- **The PT2-vs-CASSCF gate, for this class.** It behaves as
+  [its own record](#pt2-casscf-reliability-gate) says, but reaches only a small
+  fraction of the extreme residuals. It is a real check for a different failure
+  mode; it is not this one.
+
+**A hypothesis the data refuted.** Error tracks pairing strength almost
+monotonically — the weakest pairing keys carry the worst errors — and most
+extreme residuals are *negative*, both of which `SCORING.md` names as the
+signature of mis-pairing. That reading was wrong, or at least not the main
+effect: the outliers are overwhelmingly low-`%T1` states while the rest are not,
+so they are concentrated in states that are genuinely hard rather than wrongly
+matched. Weak pairings should still be refused on `SCORING.md`'s own terms; it
+is simply not what moves this error.
+
+**Chemistry, not statistics.** The failures concentrate on cyclic conjugated
+ketones and thiones, and on transition-metal diatomics — the classes the
+reference itself flags for partial-double character. So the class is
+recognisable from the chromophore before the run, which is what makes the rule
+actionable rather than retrospective.
+
+**Reproduce:** join the scored output to the reference's `%T1` on
+`(molecule, state_label)`, case-insensitively on the molecule (see
+[coverage-failure-modes](#coverage-failure-modes)), and cross the
+double-character cut against the computed excitation rank.
+
 <a id="state-average-weighting"></a>
 ## state-average-weighting
 
@@ -498,7 +950,7 @@ weighted **0.50 / 0.25 / 0.25**, not a third each.
 
 **Symmetrising root counts closes real splits, but only on a balanced space.**
 Where the per-irrep active-space counts are balanced, matching root counts has
-closed splits of **0.1–0.2 eV to a few meV**, repeatedly. Where the space itself
+closed splits of **a few tenths of an eV down to the meV level**, repeatedly. Where the space itself
 is unbalanced, the same change is *guaranteed* to do nothing, and the attempts
 spent on it buy only the knowledge that the space was the fault — which
 readback 3 would have given for free.
@@ -571,6 +1023,70 @@ with the average rather than truncating, so a state present at N roots can be
 absent at N−1.
 
 ---
+
+<a id="rank-census-unconditional"></a>
+## rank-census-unconditional
+
+*Supports: rule E's rank census running on every converged run, not only where a
+double is suspected.*
+
+**The argument is rule G's, transplanted.** Rule G had to make the same
+correction for Rydberg states and states why in its own words: *"whether a
+molecule has low-lying Rydberg states must come out of the probe, never go into
+it, or the rule becomes circular (a lookup on molecules already known to need
+them, not a procedure)."* A check that fires only on "a target that is itself a
+doubly-excited state" presupposes you already know one is there.
+
+**Nothing in rules A–H can discover an unsuspected double**, checked rule by
+rule:
+
+- rule **E**'s edge tests read boundary NOONs, and a missing double does not
+  move them;
+- rule **E**'s root-count sub-check widens a window that "can keep returning only
+  single-excitation roots at any practical root count";
+- rule **D** evicts on composition, which a double does not offend;
+- rule **H** then signs off on "orbitals sensible, occupations clean,
+  literature-consistent" — not one of which can see a state that was never
+  computed.
+
+**Unlike rule G, it costs no probe job.** Rydberg needed MCRPA because the
+Löwdin table rule D reads is the **reduced** one, which aggregates over
+principal quantum number, so a diffuse 3s is indistinguishable from a valence 2s
+there. Rank is not hidden: ORCA already prints the configurations with their
+weights for every root, governed by `TPrint` (default 1e-3) and `PrintWF` (`0` =
+CFGs only, or `csf`/`det` for the full expansion) — manual **3.13.3.5**. The
+census reads output every converged run has already written.
+
+**Limits, stated so this does not become a mandate to manufacture doubles.** The
+census *reports*; it does not require that every molecule yield a rank-2 state,
+and most will not. And it is not licence to widen `nroots` indefinitely hunting
+one — the stopping signal at two failed increases still binds. What changed is
+only that the *absence* of a double is now measured and written down rather than
+never looked for.
+
+# Rule F — literature cross-check
+
+<a id="nevpt2-basis-sensitivity"></a>
+## nevpt2-basis-sensitivity
+
+*Supports: rule F's "an NEVPT2 residual is not purely a statement about the
+active space".*
+
+**Measured across 542 excitations at four basis sizes** (King, Hermes, Truhlar &
+Gagliardi, *JCTC* **2022**, 18, 6065): NEVPT2 "shows quantitatively worse
+results as the basis set is decreased **even as the wave function remains
+qualitatively well described**", because its perturbers "are less capable of
+describing dynamic correlation within a smaller basis set". MC-PDFT on the same
+wavefunctions does not degrade that way.
+
+**Consequence for attribution.** Where a comparison crosses basis sets — against
+a reference computed in a different one, or after any basis change of our own —
+some of the residual belongs to the basis, and attributing all of it to the
+active space is wrong.
+
+**Why it usually does not bite here.** This project's arms run aug-cc-pVTZ to
+match the reference set, so the basis is a control and a residual can measure
+the space. It bites the moment that stops being true.
 
 # Rule G — Rydberg states
 
@@ -697,9 +1213,9 @@ and documented it in its module docstring with a known-wrong test case. That is
 the "grep before you build" rule failing on its third instance in one session.
 
 **Complex RPA roots on open-shell references.** Measured across completed
-probes: **4 of 5 doublets** aborted with `found complex root pair(s). Not
-handled yet!` after `Metric became linearly dependent by N vectors`; **0 of 5
-singlets** did. Both retried under `TDA true` then ran. One doublet ran cleanly
+probes: **most doublet probes** aborted with `found complex root pair(s). Not
+handled yet!` after `Metric became linearly dependent by N vectors`; **no
+closed-shell probe** did. Both retried under `TDA true` then ran. One doublet ran cleanly
 under plain RPA, so the correlation is strong but not a law — and manual 5.8
 states MCRPA is *"primarily for open-shell and strongly correlated systems"*,
 which refutes the tempting inference that open-shell references are unsupported.
@@ -751,6 +1267,31 @@ its reference to 0.08 eV once the space reached it. So a smeared acceptor is a
 reason to doubt an identification, not a licence to take the closest energy.
 
 ---
+
+<a id="no-selector-finds-rydberg"></a>
+## no-selector-finds-rydberg
+
+*Supports: rule G's "no automated active-space selector fixes this".*
+
+**Every automated selector ranks orbitals by static correlation, and a Rydberg
+acceptor carries almost none.** It sits at NOON ~ 0 until a state occupying it
+enters the average — the same reason rule E's virtual-side test cannot discover
+one. So an importance ranking puts the orbital rule G exists to find at the
+**bottom** of its list, and used as a check would argue for evicting it.
+
+**The authors of the entropy-based scheme say so themselves.** Stein & Reiher
+(*J. Comput. Chem.* **2019**, 40, 2216): "Rydberg states or other highly excited
+states **cannot be constructed from active spaces that contain only the valence
+orbitals** and extensions will be needed for them". Their recommended
+minimal-basis protocol carries the qualification "unless highly excited
+(Rydberg) states are of interest".
+
+**Standing:** this is a structural property of importance ranking, not a gap in
+any particular implementation — DMRG orbital entropies and the cheap
+approximations to them fail it identically. The MCRPA probe is therefore not a
+stopgap awaiting a better selector; it asks which orbital a *particular excited
+state* needs, which is a different question from which orbitals correlate the
+ground state.
 
 # Resources
 
@@ -1149,7 +1690,7 @@ The CASSCF seeded from it aborted at CI initialisation with `NORB==0`, because
 the realised window put zero orbitals in two of the three requested irreps. That
 reads as an active-space problem and is not one.
 
-Scanning every guess probe in that sweep found **271 of 279** plausibly
+Scanning every guess probe in that sweep found **nearly all** plausibly
 negative, **1 positive**, and **3 that had *aborted* yet still left a `.gbw` on
 disk** which `%moinp` read without complaint. Four attempts had been seeded from
 an unusable guess; three failed outright and one completed **9.3 Eh above its
@@ -1246,3 +1787,98 @@ control available and differing only in which state each targets: where one
 reproduces an independent reference and its sibling does not, the residual is
 not reachable by any lever the ladder provides, because the levers are exhausted
 by construction the moment the shared controls are confirmed sound.
+
+<a id="pt2-casscf-reliability-gate"></a>
+## pt2-casscf-reliability-gate
+
+*Supports: rule H's third precondition, the `|dE(NEVPT2) − dE(CASSCF)| >= 1.1
+eV` gate, and the note that two other reference-free estimators are null.*
+
+**The claim.** Where a state's excitation energy at CASSCF and at NEVPT2
+disagree by more than the gate, that state's result is unreliable. The test uses
+only this project's own numbers — no reference value — so it is available on
+every finished run, including in an arm blind to the benchmark.
+
+**Origin.** Step 3 of the ABC2 scheme (Bao & Truhlar, *JCTC* **2019**, 15,
+5308), where it gates whether an automatically selected active space is trusted,
+and quantified independently by King & Gagliardi (*JCTC* **2021**, 17, 2817,
+§3.11) over a large set of SA-CASSCF/NEVPT2 calculations.
+
+**Measured here before adoption.** Flagged states carried materially more error
+than unflagged ones in both arms, in the same direction, though the separation
+was significant in only one — so the gate is adopted on the combination of an
+independent published result and a consistent in-house direction, not on
+in-house significance alone.
+
+**Sensitivity.** Scanning the cut across a wide range keeps the separation in
+the same direction at every value in both arms, so the effect is not an artefact
+of where the gate sits. A derived classifier owes this check before its verdicts
+are quoted; this one passes it.
+
+**Control — it is not re-finding something already checked.** The flagged rows
+contain **no** weakest-key pairings in either arm, so the gate is orthogonal to
+pairing strength. They spread across state classes and across many molecules
+rather than concentrating in one corner. None of the four readbacks sees this:
+they check the total energy, the ground CI weight, the realised space and index
+locality, and a state can pass all four while its two levels of theory disagree
+by volts.
+
+**Two other reference-free estimators from the same published comparison are
+NULL** — no significant correlation with excitation-energy error:
+
+- `E_CASSCF − E_CASCI`, the energy gained by orbital relaxation;
+- `N_iter`, the number of macro-iterations the optimiser took.
+
+Both are intuitive and neither works, which is why they are written down: the
+cost of rediscovering it is a scoring pass. (This concerns *accuracy* only. The
+macro-count remains a sound basis for scheduling judgements about whether a job
+is stalled or doomed.)
+
+A third estimator in that comparison is one this project already runs — the
+minimum singular value of the overlap between requested and realised active
+spaces, i.e. rule D's AVAS space-survival SVD. Real but weak: it separates in
+the right direction but far less sharply than the PT2 gate, so it is calibration
+for a check already in place, not a substitute for one.
+
+**Reproduce:** for each scored row with a real pairing, compute
+`abs(arm_sc_nevpt2_eV − arm_sa_casscf_eV)` and group `abs(residual_eV)` by
+whether it reaches the cut.
+
+<a id="relative-vs-absolute-cuts"></a>
+## relative-vs-absolute-cuts
+
+*Supports: "prefer a cut RELATIVE to the same calculation over an absolute
+one".*
+
+**Where a quantity's scale varies by system, a fixed number is a transferable
+threshold only by luck.** Stein & Reiher's automated active-space selection
+turns on exactly this: rather than an absolute entropy cut they scale each
+orbital's entropy to **the largest one in that same calculation** and take 10%
+of it — "a transferable threshold can be identified by scaling the individual
+single-orbital entropies to the largest single-orbital entropy of a given
+calculation", which "proved to be a reliable and rather universal definition"
+and is the *only* parameter in their algorithm (*J. Comput. Chem.* **2019**, 40,
+2216).
+
+**`CLAUDE.md` reached that instinct once and then did not generalise it.**
+Readback 2 is stated relatively — "judge against that molecule's own healthy
+runs rather than an absolute threshold; the signal is the outlier, not the
+number" — and every other threshold in the file is an absolute:
+
+| constant | value | rule |
+|---|---|---|
+| `EDGE_OCCUPIED_MIN` / `EDGE_VIRTUAL_MAX` | 1.95 / 0.05 | E |
+| `INERT_AFTER_EXPANSION_NOON` | 1.99 | E |
+| `NROOTS_EDGE_GAP_EV` | 0.3 | E |
+| `MIN_EXPECTED_ELEMENT_WEIGHT_PCT` | 50 | D |
+| `SPACE_SHELL_DOMINANCE_PCT` / `MIN_ORBITAL_SHELL_WEIGHT_PCT` | 70 / 30 | D |
+| `ACTIVE_CORE_WEIGHT_PCT` | 20 | D |
+| `COVALENT_BOND_TOLERANCE` | 1.2 | D |
+
+Those are not wrong — several are deliberately permissive and were calibrated
+here (see [shell-floor](#shell-floor), [leave-one-out](#leave-one-out),
+[rule-e-band-test](#rule-e-band-test)). The finding is about what to do when one
+of them **next misfires**: re-expressing it relative to the same run's own
+distribution comes before widening it. Widening an absolute cut is what this
+file already warns against for the covalent radius table — see
+[bond-order-vs-radius-table](#bond-order-vs-radius-table).
